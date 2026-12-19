@@ -212,6 +212,7 @@ export function createTickets({ db, config, notifications, audit }) {
     const cid = Number(db.run("INSERT INTO ticket_comments(ticket_id, user_id, kind, body, body_html, created_at) VALUES (?, ?, 'comment', ?, ?, ?)", t.id, u.id, body, renderMarkdown(body), now()).lastInsertRowid);
     if (!t.first_response_at && u.id !== t.author_id) db.run('UPDATE tickets SET first_response_at = ? WHERE id = ?', now(), t.id);
     touch(t.id);
+    audit.log('ticket.commented', { actorId: u.id, targetType: 'ticket', targetId: t.id, meta: { comment: cid } });
     const watchers = new Set([t.author_id, t.assignee_id].filter(Boolean));
     for (const w of watchers) notify(w, u, t, `новый комментарий от @${u.username}`);
     return cid;

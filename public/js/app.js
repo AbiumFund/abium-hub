@@ -583,6 +583,46 @@
     } catch (ex) { toast(ex.message, 'error'); }
   });
 
+  // Видеобаннер (DEV-33): ролик грузится, только когда баннер на экране, и стоит на паузе вне экрана.
+  // Качество — по ширине экрана; при «уменьшении движения» и экономии трафика — постер и кнопка «Смотреть».
+  document.querySelectorAll('[data-promo-video]').forEach((v) => {
+    const box = v.closest('.promo-v');
+    const chips = [...box.querySelectorAll('[data-promo-seek]')];
+    const starts = chips.map((c) => Number(c.dataset.promoSeek));
+    const btn = box.querySelector('[data-promo-toggle]');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
+    let loaded = false; let wanted = !calm; let visible = false;
+    const load = () => {
+      if (loaded) return;
+      loaded = true;
+      const w = box.querySelector('.promo-media').clientWidth * (devicePixelRatio || 1);
+      const q = w > 1000 ? 1080 : 720;
+      v.innerHTML = `<source src="${v.dataset.base}/promo-${q}.webm" type="video/webm"><source src="${v.dataset.base}/promo-${q}.mp4" type="video/mp4">`;
+      v.load();
+      v.addEventListener('loadedmetadata', () => { v.currentTime = Number(v.dataset.start) || 0; }, { once: true });
+    };
+    const sync = () => {
+      const on = wanted && visible;
+      box.classList.toggle('paused', !on);
+      btn.setAttribute('aria-label', on ? 'Пауза' : 'Смотреть');
+      if (on) { load(); v.play().catch(() => box.classList.add('paused')); } else if (!v.paused) v.pause();
+    };
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: 0.35 }).observe(box);
+    btn.addEventListener('click', () => { wanted = !wanted || v.paused; if (!visible) visible = true; sync(); });
+    chips.forEach((c, i) => c.addEventListener('click', () => { wanted = true; visible = true; load(); const go = () => { v.currentTime = starts[i]; }; v.readyState ? go() : v.addEventListener('loadedmetadata', go, { once: true }); sync(); }));
+    // прогресс по сценам
+    v.addEventListener('timeupdate', () => {
+      const t = v.currentTime;
+      chips.forEach((c, i) => {
+        const a = starts[i], b = starts[i + 1] ?? (v.duration || a + 2);
+        c.classList.toggle('on', t >= a && t < b);
+        c.classList.toggle('done', t >= b);
+        c.style.setProperty('--p', t >= a && t < b ? `${((t - a) / (b - a)) * 100}%` : '0%');
+      });
+    });
+    sync();
+  });
+
   // Присутствие «в сети»: пока вкладка открыта и видна, раз в минуту отмечаемся на сервере.
   if ($('meta[name="csrf-token"]') && document.querySelector('[data-user-menu], .user-menu, a[href="/me"]')) {
     const ping = () => { if (document.visibilityState === 'visible') fetch('/me/ping', { credentials: 'same-origin', cache: 'no-store' }).catch(() => {}); };

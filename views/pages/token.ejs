@@ -23,6 +23,10 @@
     <div class="card kpi"><p class="k">У участников форума</p><p class="v"><%= u.formatAbm(stats.circulating, { digits: 0 }) %></p><p class="xs dim">внутренний реестр</p></div>
   </div>
 
+  <div class="section">
+    <%- include('../partials/promo-video', { promo: { scene: 'reward', compact: true, eyebrow: 'ABM Reward', title: 'Каждый понедельник — ABM активным участникам', text: 'Случайные активные участники форума получают ABM на баланс. Полученное можно вывести в свой кошелёк в сети Abium.', cta: ['/forum', 'Участвовать'] } }) %>
+  </div>
+
   <section class="section">
     <div class="section-head"><div><p class="eyebrow">Архитектура</p><h2 class="mt-1">Два уровня учёта</h2><p>Быстрые операции внутри сообщества и окончательные расчёты в блокчейне.</p></div></div>
     <div class="grid g-3">

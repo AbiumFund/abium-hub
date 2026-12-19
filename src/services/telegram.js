@@ -120,12 +120,16 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
   const isAdmin = (u) => u?.role === 'admin';
   const userLang = (u) => (u?.telegram_lang === 'en' ? 'en' : 'ru');
 
-  const keyboard = (l, u = null) => {
+  // Клавиатура: «Тикеты» — разработчикам и администраторам, «Админка» — только администраторам.
+  const kbRows = (l, u) => {
     const k = T[l].kb;
     const rows = [[k.balance, k.wallet, k.me], [k.net, k.chain], [k.news, k.top, k.reward], [k.settings, k.help]];
-    if (isTeam(u) || isStaff(u)) rows.splice(3, 0, isTeam(u) ? [k.tickets, k.admin] : [k.admin]);
-    return { keyboard: rows.map((r) => r.map((text) => ({ text }))), resize_keyboard: true, is_persistent: true };
+    const team = [...(isTeam(u) ? [k.tickets] : []), ...(isAdmin(u) ? [k.admin] : [])];
+    if (team.length) rows.splice(3, 0, team);
+    return rows;
   };
+  const keyboard = (l, u = null) => ({ keyboard: kbRows(l, u).map((r) => r.map((text) => ({ text }))), resize_keyboard: true, is_persistent: true });
+  const kbSig = (l, u) => kbRows(l, u).map((r) => r.join('|')).join('/');
 
   // Каждое сообщение — картинка с подписью. file_id запоминаем, чтобы не загружать файл повторно.
   const fileIds = new Map();
@@ -145,8 +149,19 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
       return api('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
     }
   }
-  // Ответ с главной клавиатурой
-  const reply = (chatId, l, u, key, text, extra = {}) => send(chatId, text, { reply_markup: keyboard(l, u), ...extra }, imgFor(key, l));
+  // Ответ с главной клавиатурой; запоминаем, какая клавиатура у чата сейчас
+  const reply = async (chatId, l, u, key, text, extra = {}) => {
+    const res = await send(chatId, text, { reply_markup: keyboard(l, u), ...extra }, imgFor(key, l));
+    db.run('UPDATE tg_chats SET kb = ? WHERE chat_id = ?', kbSig(l, u), String(chatId));
+    return res;
+  };
+  /** У чата старая клавиатура (бот обновился, сменилась роль или язык) — присылаем новую. */
+  async function refreshKeyboard(chatId, l, u) {
+    const c = chatRow(chatId);
+    if (!c || c.kb === kbSig(l, u)) return false;
+    await reply(chatId, l, u, 'help', T[l].kbUpdated);
+    return true;
+  }
   // Ответ с кнопками под сообщением
   const show = (chatId, l, v) => send(chatId, v.text, v.rows?.length ? { reply_markup: { inline_keyboard: v.rows } } : {}, imgFor(v.img, l));
   const ipLine = (ip, l) => (ip ? stripTags(ipGeo(ip, l)).replace(/\s+/g, ' ').trim() : '—');
@@ -215,13 +230,17 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
   /** Каждое новое уведомление сайта — в Telegram (если включено в настройках). */
   function forwardNotification(userId, n) {
     if (!enabled) return;
-    // о новом тикете команда получает отдельную карточку с кнопками — дублировать не нужно
-    if (n.kind === 'ticket' && /новый тикет/.test(n.text)) return;
-    const u = db.get('SELECT telegram_id, telegram_site, telegram_lang FROM users WHERE id = ?', userId);
-    if (!u?.telegram_id || !u.telegram_site) return;
+    // по тикетам команда получает отдельные карточки с кнопками (см. onAudit) — дублировать не нужно
+    if (n.kind === 'ticket') return;
+    const u = db.get('SELECT telegram_id, telegram_site, telegram_tickets, telegram_lang FROM users WHERE id = ?', userId);
+    if (!u?.telegram_id) return;
+    // жалобы и обращения в поддержку — сигналы команды, у них своя настройка
+    const teamAlert = n.kind === 'report' || n.kind === 'support_staff';
+    if (teamAlert ? !u.telegram_tickets : !u.telegram_site) return;
     const l = userLang(u);
     const text = noEmoji(l === 'en' ? translate(n.text) : n.text);
-    deliver(u.telegram_id, T[l].siteNotif(text), { reply_markup: { inline_keyboard: [[urlBtn(T[l].open, n.link || '/me/notifications')]] } }, imgFor(NOTIF_IMG[n.kind] ?? 'notify', l));
+    const body = n.kind === 'report' ? T[l].reportAlert(text) : n.kind === 'support_staff' ? T[l].supportAlert(text) : T[l].siteNotif(text);
+    deliver(u.telegram_id, body, { reply_markup: { inline_keyboard: [[urlBtn(T[l].open, n.link || '/me/notifications')]] } }, imgFor(NOTIF_IMG[n.kind] ?? 'notify', l));
   }
 
   // ---------- Команде: тикеты, выводы, итоги раздачи ----------
@@ -234,6 +253,29 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
       status: tr(STATUS[t.status]?.label ?? t.status).toLowerCase(),
     };
   }
+  /** Комментарий, взятие в работу, назначение, смена статуса (в т.ч. закрытие) — автору, исполнителю и главным в команде. */
+  function ticketEvent(action, { actorId, targetId, meta = {} }) {
+    const t = db.get('SELECT t.*, a.username author FROM tickets t JOIN users a ON a.id = t.author_id WHERE t.id = ?', Number(targetId));
+    const actor = db.get('SELECT username FROM users WHERE id = ?', actorId);
+    if (!t || !actor) return;
+    const managers = (m) => m.role === 'admin' || (m.role === 'moderator' && Number(m.dev_rank) === 2);
+    const to = teamChats((m) => m.id !== actorId && (m.id === t.author_id || m.id === t.assignee_id || managers(m)));
+    let comment = null;
+    if (action === 'ticket.commented') comment = db.get('SELECT body FROM ticket_comments WHERE id = ?', meta.comment)?.body ?? '';
+    for (const m of to) {
+      const l = userLang(m);
+      const tr = (s) => (l === 'en' ? translate(s) : s);
+      const st = (k) => tr(STATUS[k]?.label ?? k);
+      let line;
+      if (action === 'ticket.commented') line = T[l].tkComment(actor.username, plain(comment, 500));
+      else if (action === 'ticket.assigned') {
+        const target = meta.to ? db.get('SELECT username FROM users WHERE id = ?', meta.to)?.username : null;
+        line = !target ? T[l].tkUnassigned(actor.username) : Number(meta.to) === actorId ? T[l].tkTaken(actor.username) : T[l].tkAssigned(actor.username, target);
+      } else line = T[l].tkStatus(actor.username, st(meta.from), st(meta.to), STATUS[meta.to]?.open ? '' : plain(t.resolution, 300));
+      deliver(m.telegram_id, T[l].tkEvent({ code: ticketCode(t.id), title: t.title }, line), { reply_markup: { inline_keyboard: [[urlBtn(T[l].ticketOpen, `/admin/tickets/${t.id}`)]] } }, imgFor('ticket', l));
+    }
+  }
+
   function onAudit(action, { actorId, targetId, meta }) {
     if (!enabled) return;
     if (action === 'ticket.created') {
@@ -244,6 +286,8 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
         const rows = [[...(t.assignee_id ? [] : [{ text: T[l].ticketTake, callback_data: `tk:take:${t.id}` }]), urlBtn(T[l].ticketOpen, `/admin/tickets/${t.id}`)]];
         deliver(m.telegram_id, T[l].ticket(ticketView(t, l)), { reply_markup: { inline_keyboard: rows } }, imgFor('ticket', l));
       }
+    } else if (action === 'ticket.commented' || action === 'ticket.assigned' || action === 'ticket.status') {
+      ticketEvent(action, { actorId, targetId, meta });
     } else if (action === 'abm.withdraw_requested') {
       const w = db.get('SELECT w.*, u.username FROM withdrawals w JOIN users u ON u.id = w.user_id WHERE w.id = ?', Number(targetId));
       if (!w) return;
@@ -560,7 +604,7 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
         reply_markup: { inline_keyboard: [[{ text: T[l].loginYes, callback_data: `login:ok:${r.id}` }, { text: T[l].loginNo, callback_data: `login:no:${r.id}` }]] },
       }, imgFor('login', l));
     }
-    return u ? reply(chatId, l, u, 'help', T[l].help(isTeam(u) || isStaff(u))) : reply(chatId, l, u, 'welcome', T[l].welcome(site));
+    return u ? reply(chatId, l, u, 'help', T[l].help(isTeam(u), isAdmin(u))) : reply(chatId, l, u, 'welcome', T[l].welcome(site));
   }
 
   async function onMessage(msg) {
@@ -575,6 +619,7 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     let l = langOf(u, msg.from, chatId);
     touchChat(chatId, l);
     if (button && button.lang !== l) { l = button.lang; setLang(chatId, u, l); }
+    await refreshKeyboard(chatId, l, u);
     const [, cmdRaw = '', arg = ''] = text.match(/^\/(\w+)(?:@\w+)?(?:\s+(.+))?$/) ?? [];
     let cmd = button?.cmd || cmdRaw.toLowerCase();
     let a = arg.trim();
@@ -585,7 +630,7 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     const needUser = () => (u ? null : reply(chatId, l, u, 'notLinked', T[l].notLinked));
     const bad = (key) => show(chatId, l, { text: T[l][key], img: 'error' });
     switch (cmd) {
-      case 'help': case 'menu': return reply(chatId, l, u, 'help', T[l].help(isTeam(u) || isStaff(u)));
+      case 'help': case 'menu': return reply(chatId, l, u, 'help', T[l].help(isTeam(u), isAdmin(u)));
       case 'lang': case 'language': return langPicker(chatId, l);
       case 'net': case 'status': case 'network': return show(chatId, l, await netView(l));
       case 'chain': case 'explorer': return show(chatId, l, await chainView(l, 'menu'));
@@ -616,7 +661,7 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
         return reply(chatId, l, u, 'notify', u.telegram_notify ? T[l].notifyOff : T[l].notifyOn);
       }
       case 'tickets': return needUser() ?? (isTeam(u) ? show(chatId, l, ticketsView(l, u)) : reply(chatId, l, u, 'error', T[l].noAccess));
-      case 'admin': return needUser() ?? (isTeam(u) || isStaff(u) ? show(chatId, l, await adminView(l, u)) : reply(chatId, l, u, 'error', T[l].noAccess));
+      case 'admin': return needUser() ?? (isAdmin(u) ? show(chatId, l, await adminView(l, u)) : reply(chatId, l, u, 'error', T[l].noAccessAdmin));
       case 'unlink': {
         if (!u) return needUser();
         return send(chatId, T[l].unlinkAsk, { reply_markup: { inline_keyboard: [[{ text: T[l].unlinkYes, callback_data: 'unlink:yes' }, { text: T[l].unlinkNo, callback_data: 'unlink:no' }]] } }, imgFor('unlink', l));
@@ -648,7 +693,7 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
       await answer();
       await edit(T[l].langSet);
       // новая клавиатура приходит вместе со справкой на выбранном языке
-      return u ? reply(chatId, l, u, 'help', T[l].help(isTeam(u) || isStaff(u))) : reply(chatId, l, u, 'welcome', T[l].welcome(site));
+      return u ? reply(chatId, l, u, 'help', T[l].help(isTeam(u), isAdmin(u))) : reply(chatId, l, u, 'welcome', T[l].welcome(site));
     }
     const cm = data.match(/^c:(\w+)$/);
     if (cm) { await answer(); return show(chatId, l, await chainView(l, cm[1])); }
@@ -723,6 +768,18 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     db.run("INSERT OR IGNORE INTO tg_chats(chat_id, lang) SELECT telegram_id, COALESCE(telegram_lang, 'ru') FROM users WHERE telegram_id IS NOT NULL");
     return true;
   }
+  /** После обновления бота у всех чатов появляется новая клавиатура — без нажатия /start. */
+  async function refreshAllKeyboards() {
+    let n = 0;
+    for (const c of db.all('SELECT chat_id, lang FROM tg_chats')) {
+      const u = userByChat(c.chat_id);
+      const l = langOf(u, null, c.chat_id);
+      if (c.kb === kbSig(l, u)) continue;
+      try { await refreshKeyboard(c.chat_id, l, u); n++; } catch (e) { if (e.code === 403) db.run('UPDATE tg_chats SET news = 0, kb = ? WHERE chat_id = ?', kbSig(l, u), c.chat_id); }
+      await sleep(injectedApi ? 0 : 60);
+    }
+    return n;
+  }
   function every(ms, fn) {
     let busy = false;
     timers.push(setInterval(async () => {
@@ -747,6 +804,7 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
             await api('setMyCommands', { ...(lc ? { language_code: lc } : {}), commands: COMMANDS[l].map(([command, description]) => ({ command, description })) }).catch(() => {});
           }
           logger.info?.(`[telegram] бот @${botName} запущен`);
+          refreshAllKeyboards().catch((e) => logger.warn?.(`[telegram] клавиатуры: ${e.message}`));
         }
         const updates = await api('getUpdates', { offset, timeout: 25, allowed_updates: ['message', 'callback_query'] });
         for (const up of updates) { offset = up.update_id + 1; await handleUpdate(up); }
@@ -765,6 +823,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     get botName() { return botName; },
     init, start, stop, handleUpdate,
     createLinkToken, unlink, setNotify, startLogin, checkLogin, notify, notifyLogin, notifySecurity,
-    forwardNotification, onAudit, pollNews, pollWatch, pollNetwork, broadcast,
+    forwardNotification, onAudit, pollNews, pollWatch, pollNetwork, broadcast, refreshAllKeyboards,
   };
 }

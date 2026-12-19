@@ -1,0 +1,27 @@
+<%
+  // Видеобаннер Abium Hub (DEV-33): один ролик на весь сайт, в каждом разделе — со своей сцены.
+  // Видео грузится, только когда баннер виден на экране; при «уменьшении движения» и экономии трафика — только постер и кнопка.
+  const pv = locals.promo || {};
+  const SCENES = [['intro', 0, 'Abium Hub'], ['forum', 2, 'Форум'], ['network', 4, 'Сеть'], ['reward', 6, 'ABM Reward'], ['cta', 8, 'Старт']];
+  const scene = SCENES.find((s) => s[0] === pv.scene) || SCENES[0];
+  const V = '/static/video/promo-v1';
+%>
+<section class="promo-v<%= pv.compact ? ' promo-compact' : '' %>" aria-label="Промо-ролик Abium Hub">
+  <div class="promo-media">
+    <video data-promo-video data-start="<%= scene[1] %>" data-base="<%= V %>" muted loop playsinline preload="none" disablepictureinpicture
+      poster="<%= V %>/poster-<%= scene[0] %>.jpg" aria-label="Ролик: форум, сеть Abium и ABM Reward"></video>
+    <button type="button" class="promo-toggle" data-promo-toggle aria-label="Пауза"><span class="pi-play"><%- v.icon('play', 18) %></span><span class="pi-pause"><%- v.icon('pause', 18) %></span></button>
+    <div class="promo-chips" role="group" aria-label="Сцены ролика">
+      <% SCENES.forEach(([key, t, label]) => { %><button type="button" class="promo-chip<%= key === scene[0] ? ' on' : '' %>" data-promo-seek="<%= t %>"><i></i><span><%= label %></span></button><% }) %>
+    </div>
+  </div>
+  <div class="promo-body">
+    <p class="eyebrow"><%= pv.eyebrow || 'Abium за 10 секунд' %></p>
+    <h2><%= pv.title || 'Форум, своя сеть и ABM Reward' %></h2>
+    <% if (pv.text) { %><p class="muted"><%= pv.text %></p><% } %>
+    <% if (pv.cta || pv.cta2) { %><div class="row row-wrap promo-cta">
+      <% if (pv.cta) { %><a class="btn btn-primary<%= pv.compact ? ' btn-sm' : '' %>" href="<%= pv.cta[0] %>"><%= pv.cta[1] %> <%- v.icon('arrowRight', 16) %></a><% } %>
+      <% if (pv.cta2) { %><a class="btn btn-ghost<%= pv.compact ? ' btn-sm' : '' %>" href="<%= pv.cta2[0] %>"><%= pv.cta2[1] %></a><% } %>
+    </div><% } %>
+  </div>
+</section>

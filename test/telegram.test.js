@@ -236,7 +236,7 @@ test('Telegram-бот: новый тикет — карточка команде
   await tg.handleUpdate(msg(777, '/tickets'));
 
   // уведомление сайта пересылается без эмодзи, с кнопкой
-  t.ctx.notifications.push(t.ctx.users.byName('tg_dev_admin').id, { kind: 'report', text: '🚩 Новая жалоба на @someone', link: '/admin/reports' });
+  t.ctx.notifications.push(t.ctx.users.byName('tg_dev_admin').id, { kind: 'reply', text: '💬 Ответ в теме «Сеть»', link: '/admin/reports' });
   const fw = lastText(901);
   assert.match(fw.text, /Уведомление с сайта/);
   assert.doesNotMatch(fw.text, /\p{Extended_Pictographic}/u);
@@ -264,4 +264,54 @@ test('Telegram-бот: новый тикет — карточка команде
   assert.equal(await tg.pollNews(), 0); // второй раз не шлётся
   await tg.handleUpdate(msg(901, '/news'));
   assert.match(lastText(901).text, /Запустили бота/);
+});
+
+test('Telegram-бот: клавиатура обновляется сама, «Админка» только у администраторов, события тикетов, жалобы и поддержка', async () => {
+  const tg = t.ctx.telegram;
+  const db = t.ctx.db;
+  const a = t.agent(); await registerUser(a, 'tg_dev1');
+  const b = t.agent(); await registerUser(b, 'tg_boss');
+  db.run("UPDATE users SET role = 'moderator', dev_rank = 1, telegram_id = '931', telegram_lang = 'ru' WHERE username = 'tg_dev1'");
+  db.run("UPDATE users SET role = 'admin', telegram_id = '932', telegram_lang = 'ru' WHERE username = 'tg_boss'");
+  db.run("INSERT OR IGNORE INTO tg_chats(chat_id, lang) VALUES ('931', 'ru'), ('932', 'ru')");
+  sent.length = 0;
+  // после обновления бота всем чатам приходит новая клавиатура
+  await tg.refreshAllKeyboards();
+  const kb = (chat) => lastText(chat).reply_markup.keyboard.flat().map((x) => x.text);
+  assert.match(lastText(931).text, /Меню бота обновлено/);
+  assert.ok(kb(931).includes('Тикеты') && !kb(931).includes('Админка'));
+  assert.ok(kb(932).includes('Тикеты') && kb(932).includes('Админка'));
+  const n = sent.length;
+  await tg.refreshAllKeyboards(); // второй раз не шлётся
+  assert.equal(sent.length, n);
+  // разработчику админка недоступна
+  await tg.handleUpdate(msg(931, '/admin'));
+  assert.match(lastText(931).text, /только администраторам/);
+  await tg.handleUpdate(msg(932, '/admin'));
+  assert.match(lastText(932).text, /Сводка/);
+
+  // события тикета: взяли в работу, комментарий, закрытие — автору и главным, но не самому себе
+  const dev = t.ctx.users.byName('tg_dev1');
+  const boss = t.ctx.users.byName('tg_boss');
+  const tk = t.ctx.tickets.create(boss, { title: 'Видеобаннер на главной', body: 'Добавить видео на главную страницу', type: 'task' });
+  sent.length = 0;
+  t.ctx.tickets.assign(dev, tk.id, dev.id);
+  assert.match(lastText(932).text, /Взят в работу: @tg_dev1/);
+  assert.equal(sent.filter((x) => String(x.params.chat_id) === '931').length, 0);
+  t.ctx.tickets.comment(dev, tk.id, 'Готово, проверьте на **стенде**');
+  assert.match(lastText(932).text, /Новый комментарий от @tg_dev1/);
+  assert.match(lastText(932).text, /Готово, проверьте на стенде/);
+  t.ctx.tickets.setStatus(boss, tk.id, 'resolved', { resolution: 'Видео на главной' });
+  assert.match(lastText(931).text, /→ <b>Решён<\/b>/);
+  assert.match(lastText(931).text, /Итог: Видео на главной/);
+
+  // жалобы и поддержка — сигналы команды (настройка «Тикеты»), а не «уведомления сайта»
+  db.run("UPDATE users SET telegram_site = 0 WHERE username = 'tg_boss'");
+  t.ctx.notifications.push(boss.id, { kind: 'report', text: '🚩 Новая жалоба на @spam', link: '/admin/reports' });
+  assert.match(lastText(932).text, /Новая жалоба<\/b>\n\nНовая жалоба на @spam/);
+  t.ctx.notifications.push(boss.id, { kind: 'support_staff', text: 'Новое обращение #5', link: '/admin/support/5' });
+  assert.match(lastText(932).text, /Поддержка/);
+  const m = sent.length;
+  t.ctx.notifications.push(boss.id, { kind: 'like', text: 'Лайк' });
+  assert.equal(sent.length, m);
 });
