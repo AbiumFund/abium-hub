@@ -13,6 +13,7 @@ export const T = {
     notLinked: 'Для этого нужен привязанный аккаунт. На сайте откройте Кабинет → Безопасность → Telegram и нажмите «Привязать».',
     noAccess: 'Этот раздел доступен только команде Abium Hub.',
     noAccessAdmin: 'Админка доступна только администраторам Abium Hub.',
+    menu: '<b>Меню Abium Hub</b>\n\nВыберите раздел.',
     kbUpdated: '<b>Меню бота обновлено</b>\n\nНовые разделы — на клавиатуре ниже. Все команды: /help',
     tkEvent: (t, line) => `<b>${t.code} · ${e(t.title)}</b>\n\n${line}`,
     tkComment: (u, body) => `Новый комментарий от @${e(u)}:\n\n«${e(body)}»`,
@@ -101,7 +102,7 @@ export const T = {
     netAlarmRpc: (msg) => `<b>Сбой сети Abium</b>\n\nНода не отвечает: ${e(msg)}`,
     netBack: (h) => `<b>Сеть Abium снова работает</b>\n\nБлоки идут, высота #${h}.`,
     unknown: 'Не понял. Выберите раздел на клавиатуре, пришлите номер блока, хеш или адрес — или /help.',
-    kb: { balance: 'Баланс', wallet: 'Кошелёк', me: 'Профиль', net: 'Сеть', chain: 'Блокчейн', news: 'Новости', top: 'Форум', reward: 'Награды', settings: 'Настройки', help: 'Помощь', tickets: 'Тикеты', admin: 'Админка' },
+    kb: { balance: 'Баланс', wallet: 'Кошелёк', me: 'Профиль', net: 'Сеть', chain: 'Блокчейн', news: 'Новости', top: 'Форум', reward: 'Награды', settings: 'Настройки', help: 'Помощь', tickets: 'Тикеты', admin: 'Админка', menu: 'Меню' },
     unit: { s: 'с', m: 'мин', h: 'ч', d: 'д', ago: 'назад', now: 'только что' },
   },
   en: {
@@ -113,6 +114,7 @@ export const T = {
     notLinked: 'This needs a linked account. On the site open Account → Security → Telegram and press “Link”.',
     noAccess: 'This section is only for the Abium Hub team.',
     noAccessAdmin: 'The admin section is only for Abium Hub administrators.',
+    menu: '<b>Abium Hub menu</b>\n\nChoose a section.',
     kbUpdated: '<b>The bot menu was updated</b>\n\nNew sections are on the keyboard below. All commands: /help',
     tkEvent: (t, line) => `<b>${t.code} · ${e(t.title)}</b>\n\n${line}`,
     tkComment: (u, body) => `New comment from @${e(u)}:\n\n“${e(body)}”`,
@@ -201,7 +203,7 @@ export const T = {
     netAlarmRpc: (msg) => `<b>Abium network outage</b>\n\nThe node is not responding: ${e(msg)}`,
     netBack: (h) => `<b>The Abium network is back</b>\n\nBlocks are coming in, height #${h}.`,
     unknown: 'I didn’t get that. Pick a section on the keyboard, send a block number, hash or address, or /help.',
-    kb: { balance: 'Balance', wallet: 'Wallet', me: 'Profile', net: 'Network', chain: 'Blockchain', news: 'News', top: 'Forum', reward: 'Rewards', settings: 'Settings', help: 'Help', tickets: 'Tickets', admin: 'Admin' },
+    kb: { balance: 'Balance', wallet: 'Wallet', me: 'Profile', net: 'Network', chain: 'Blockchain', news: 'News', top: 'Forum', reward: 'Rewards', settings: 'Settings', help: 'Help', tickets: 'Tickets', admin: 'Admin', menu: 'Menu' },
     unit: { s: 's', m: 'min', h: 'h', d: 'd', ago: 'ago', now: 'just now' },
   },
 };

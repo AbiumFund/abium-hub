@@ -120,14 +120,18 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
   const isAdmin = (u) => u?.role === 'admin';
   const userLang = (u) => (u?.telegram_lang === 'en' ? 'en' : 'ru');
 
-  // Клавиатура: «Тикеты» — разработчикам и администраторам, «Админка» — только администраторам.
-  const kbRows = (l, u) => {
-    const k = T[l].kb;
-    const rows = [[k.balance, k.wallet, k.me], [k.net, k.chain], [k.news, k.top, k.reward], [k.settings, k.help]];
-    const team = [...(isTeam(u) ? [k.tickets] : []), ...(isAdmin(u) ? [k.admin] : [])];
-    if (team.length) rows.splice(3, 0, team);
-    return rows;
-  };
+  // Клавиатура — одна строка: самое нужное и «Меню», остальные разделы — кнопками под сообщением меню.
+  const kbRows = (l, u) => { const k = T[l].kb; return [[u ? k.balance : k.news, k.net, k.top, k.menu]]; };
+  // «Тикеты» — разработчикам и администраторам, «Админка» — только администраторам.
+  function menuView(l, u) {
+    const k = T[l].kb; const b = (key) => ({ text: k[key], callback_data: `m:${key}` });
+    const rows = u ? [[b('balance'), b('wallet'), b('me')], [b('net'), b('chain'), b('news')], [b('top'), b('reward'), b('settings')]]
+      : [[b('net'), b('chain'), b('news')], [b('top'), b('reward'), b('settings')]];
+    const team = [...(isTeam(u) ? [b('tickets')] : []), ...(isAdmin(u) ? [b('admin')] : [])];
+    if (team.length) rows.push(team);
+    rows.push([b('help')]);
+    return { text: T[l].menu, img: 'help', rows };
+  }
   const keyboard = (l, u = null) => ({ keyboard: kbRows(l, u).map((r) => r.map((text) => ({ text }))), resize_keyboard: true, is_persistent: true });
   const kbSig = (l, u) => kbRows(l, u).map((r) => r.join('|')).join('/');
 
@@ -630,7 +634,8 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     const needUser = () => (u ? null : reply(chatId, l, u, 'notLinked', T[l].notLinked));
     const bad = (key) => show(chatId, l, { text: T[l][key], img: 'error' });
     switch (cmd) {
-      case 'help': case 'menu': return reply(chatId, l, u, 'help', T[l].help(isTeam(u), isAdmin(u)));
+      case 'help': return reply(chatId, l, u, 'help', T[l].help(isTeam(u), isAdmin(u)));
+      case 'menu': return show(chatId, l, menuView(l, u));
       case 'lang': case 'language': return langPicker(chatId, l);
       case 'net': case 'status': case 'network': return show(chatId, l, await netView(l));
       case 'chain': case 'explorer': return show(chatId, l, await chainView(l, 'menu'));
@@ -695,6 +700,9 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
       // новая клавиатура приходит вместе со справкой на выбранном языке
       return u ? reply(chatId, l, u, 'help', T[l].help(isTeam(u), isAdmin(u))) : reply(chatId, l, u, 'welcome', T[l].welcome(site));
     }
+    // кнопка из «Меню» — как будто нажали команду
+    const mm = data.match(/^m:(\w+)$/);
+    if (mm) { await answer(); return onMessage({ chat: { id: chatId, type: 'private' }, from: q.from, text: `/${mm[1] === 'top' ? 'forum' : mm[1]}` }); }
     const cm = data.match(/^c:(\w+)$/);
     if (cm) { await answer(); return show(chatId, l, await chainView(l, cm[1])); }
     const bm = data.match(/^b:(\d+|latest)$/);

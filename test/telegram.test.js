@@ -113,7 +113,7 @@ test('Telegram-бот: язык не привязанного чата сохр�
   assert.match(lastText(555).text, /This is the/);
   await tg.handleUpdate(cb(555, 'lang:ru'));
   assert.match(lastText(555).text, /Это бот/);
-  assert.equal(lastText(555).reply_markup.keyboard[0][0].text, 'Баланс');
+  assert.equal(lastText(555).reply_markup.keyboard[0][0].text, 'Новости');
   await tg.handleUpdate(msg(555, 'Сеть', { language_code: 'en' }));
   assert.match(lastText(555).text, /Сеть Abium/);
   await tg.handleUpdate(msg(555, '/help', { language_code: 'en' }));
@@ -279,8 +279,17 @@ test('Telegram-бот: клавиатура обновляется сама, «�
   await tg.refreshAllKeyboards();
   const kb = (chat) => lastText(chat).reply_markup.keyboard.flat().map((x) => x.text);
   assert.match(lastText(931).text, /Меню бота обновлено/);
-  assert.ok(kb(931).includes('Тикеты') && !kb(931).includes('Админка'));
-  assert.ok(kb(932).includes('Тикеты') && kb(932).includes('Админка'));
+  // клавиатура компактная — одна строка с «Меню»; разделы команды — в меню под сообщением
+  assert.deepEqual(kb(931), ['Баланс', 'Сеть', 'Форум', 'Меню']);
+  assert.equal(lastText(931).reply_markup.keyboard.length, 1);
+  const menu = async (chat) => { await tg.handleUpdate(msg(chat, 'Меню')); return lastText(chat).reply_markup.inline_keyboard.flat().map((x) => x.text); };
+  const m1 = await menu(931); const m2 = await menu(932);
+  assert.ok(m1.includes('Тикеты') && !m1.includes('Админка'));
+  assert.ok(m2.includes('Тикеты') && m2.includes('Админка'));
+  // кнопка меню открывает раздел
+  sent.length = 0;
+  await tg.handleUpdate({ update_id: 99001, callback_query: { id: 'q1', from: { id: 932 }, data: 'm:admin', message: { message_id: 1, chat: { id: 932, type: 'private' } } } });
+  assert.match(lastText(932).text, /Сводка/);
   const n = sent.length;
   await tg.refreshAllKeyboards(); // второй раз не шлётся
   assert.equal(sent.length, n);
