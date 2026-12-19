@@ -718,7 +718,6 @@
 "сообщений": "posts",
 "свой": "our own",
 "стек": "stack",
-"Go · C++ · Rust. Не форк — собственная сеть.": "Go · C++ · Rust. Not a fork — our own network.",
 "Наведите на сферу. Кликните, чтобы пересобрать.": "Hover over the sphere. Click to rebuild it.",
 "Листайте": "Scroll",
 "[ НАПРАВЛЕНИЯ ]": "[ AREAS ]",
@@ -767,7 +766,6 @@
 "все действия команды": "all team actions",
 "Готовы присоединиться?": "Ready to join?",
 "Регистрация занимает минуту. Бонус ABM — сразу на баланс.": "Sign-up takes a minute. An ABM bonus goes straight to your balance.",
-"Собственный стек": "Our own stack",
 "Листать дальше": "Scroll on",
 "Рейтинг участников": "Member leaderboard",
 "Самые полезные, активные и обеспеченные ABM участники сообщества.": "The most helpful, active and ABM-rich members of the community.",
@@ -1914,7 +1912,6 @@
 "Сеть и ноды": "Network and nodes",
 "Запуск ноды, работа сети Abium, отчёты и вопросы по узлам.": "Running a node, operating the Abium network, reports and questions about nodes.",
 "Разработка": "Development",
-"Go-нода, консенсус на C++, криптография на Rust, API и SDK.": "Go node, C++ consensus, Rust cryptography, API and SDK.",
 "Идеи и предложения": "Ideas and suggestions",
 "Как улучшить Abium и сообщество. Лучшие идеи попадают в дорожную карту.": "How to improve Abium and the community. The best ideas make it onto the roadmap.",
 "Помощь": "Help",
@@ -2290,5 +2287,10 @@
 "Скриншотов: {}. Загрузятся сразу после создания тикета.": "Screenshots: {}. They are uploaded right after the ticket is created.",
 "Тикет создан. Загружаю скриншоты: {} из {}…": "Ticket created. Uploading screenshots: {} of {}…",
 "Не удалось создать тикет": "Could not create the ticket",
-"Тикет создан, но {} из {} скриншотов не загрузились — приложите их на странице тикета.": "The ticket was created, but {} of {} screenshots failed to upload — attach them on the ticket page."
+"Тикет создан, но {} из {} скриншотов не загрузились — приложите их на странице тикета.": "The ticket was created, but {} of {} screenshots failed to upload — attach them on the ticket page.",
+"2 с": "2 s",
+"блок": "block",
+"сети": "time",
+"Своя EVM-сеть Abium: Proof of Authority, chain id 7177.": "Our own Abium EVM network: Proof of Authority, chain id 7177.",
+"Нода сети Abium (EVM, Proof of Authority), смарт-контракты, сайт, API и SDK.": "Abium network node (EVM, Proof of Authority), smart contracts, website, API and SDK."
 }

@@ -91,7 +91,7 @@ export function loadConfig(overrides = {}) {
       rewardsAddress: env.ABM_REWARDS_ADDRESS ?? '',
       /** Ключ подписанта ваучеров на вывод (роль SIGNER_ROLE в ABMRewards). Никогда не коммитить. */
       signerKey: env.ABM_SIGNER_PRIVATE_KEY ?? '',
-      /** Нативная сеть Abium (Go-нода, regtest/testnet). Только чтение статуса. */
+      /** Нативная сеть Abium (нода abium-node на Node.js + EthereumJS). Только чтение статуса. */
       nativeRpcUrl: env.ABIUM_NODE_RPC_URL ?? '',
       nativeCookieFile: env.ABIUM_NODE_COOKIE_FILE ?? '',
     },
