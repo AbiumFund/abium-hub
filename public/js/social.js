@@ -470,7 +470,13 @@
     if (m.image) {
       const a = document.createElement('a'); a.className = 'photo'; a.href = m.image.url; a.dataset.photo = '';
       const img = document.createElement('img'); img.src = m.image.url; img.alt = 'Фото'; img.loading = 'lazy';
-      if (m.image.w && m.image.h) { img.width = m.image.w; img.height = m.image.h; a.style.aspectRatio = `${m.image.w} / ${m.image.h}`; }
+      if (m.image.w && m.image.h) {
+        // компактный размер, как в мессенджерах: не шире 280 px и не выше 320 px, пропорции сохраняются
+        const k = Math.min(1, 280 / m.image.w, 320 / m.image.h);
+        const w = Math.max(120, Math.round(m.image.w * k));
+        img.width = w; img.height = Math.round(m.image.h * k);
+        a.style.width = `${w}px`; a.style.aspectRatio = `${m.image.w} / ${m.image.h}`;
+      }
       a.append(img); b.append(a);
     }
     const t = document.createElement('span'); t.className = 'txt';
@@ -777,58 +783,127 @@
   // ---------- Фото: кнопка, вставка из буфера, перетаскивание ----------
   const photoDlg = $('[data-photo-dialog]');
   const fileIn = $('[data-attach-input]');
-  let photoFile = null;
-  function openPhoto(file) {
-    if (!file || !photoDlg) return;
-    if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(file.type)) return toast('Поддерживаются JPG, PNG, WebP, GIF, AVIF', 'error');
-    if (file.size > 10 * 1024 * 1024) return toast('Фото больше 10 МБ', 'error');
+  // До 20 фото за раз, каждое не больше 10 МБ; уходят отдельными сообщениями по очереди.
+  const PHOTO_MAX = 20;
+  const PHOTO_MB = 10;
+  let photoFiles = [];
+  let sendingPhotos = false;
+  const grid = $('[data-photo-grid]', photoDlg ?? document);
+  function renderPhotos() {
+    if (!grid) return;
+    grid.classList.toggle('single', photoFiles.length === 1);
+    grid.replaceChildren(...photoFiles.map((f, i) => {
+      const cell = document.createElement('div'); cell.className = 'pd-cell';
+      const img = document.createElement('img'); img.alt = ''; img.src = f.url;
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'pd-rm'; rm.dataset.rm = String(i); rm.setAttribute('aria-label', 'Убрать фото'); rm.textContent = '×';
+      cell.append(img, rm);
+      return cell;
+    }));
+    const n = photoFiles.length;
+    const t = $('[data-photo-title]', photoDlg); if (t) t.textContent = n > 1 ? `Отправить ${n} фото` : 'Отправить фото';
+    const more = $('[data-photo-more]', photoDlg); if (more) more.classList.toggle('hidden', n >= PHOTO_MAX);
+  }
+  function dropPhotos() { photoFiles = []; }
+  // превью через data:-адрес: blob: запрещён политикой безопасности сайта (CSP)
+  const readUrl = (file) => new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(''); fr.readAsDataURL(file); });
+  async function openPhotos(list) {
+    if (!photoDlg) return;
+    const files = [...(list ?? [])].filter((f) => f && f.type?.startsWith('image/'));
+    if (!files.length) return;
     if (!canWrite()) return toast('Сейчас писать в этот чат нельзя', 'error');
-    photoFile = file;
-    const img = $('[data-photo-preview]', photoDlg);
-    img.removeAttribute('src');
-    const fr = new FileReader(); fr.onload = () => { if (photoFile === file) img.src = fr.result; }; fr.readAsDataURL(file);
-    $('[data-photo-caption]', photoDlg).value = ta.value.trim();
-    photoDlg.showModal();
+    const wasOpen = photoDlg.open;
+    if (!wasOpen) dropPhotos();
+    let skipped = 0, big = 0, over = false;
+    for (const file of files) {
+      if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(file.type)) { skipped++; continue; }
+      if (file.size > PHOTO_MB * 1024 * 1024) { big++; continue; }
+      if (photoFiles.length >= PHOTO_MAX) { over = true; break; }
+      photoFiles.push({ file, url: await readUrl(file) });
+    }
+    if (over) toast(`За раз можно отправить не больше ${PHOTO_MAX} фото`, 'error');
+    if (big) toast(`Фото больше ${PHOTO_MB} МБ не отправляются (пропущено: ${big})`, 'error');
+    if (skipped) toast('Поддерживаются JPG, PNG, WebP, GIF, AVIF', 'error');
+    if (!photoFiles.length) return;
+    renderPhotos();
+    if (!wasOpen) {
+      $('[data-photo-caption]', photoDlg).value = ta.value.trim();
+      photoDlg.showModal();
+    }
     $('[data-photo-caption]', photoDlg).focus();
   }
+  grid?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rm]');
+    if (!b || sendingPhotos) return;
+    photoFiles.splice(Number(b.dataset.rm), 1);
+    if (!photoFiles.length) photoDlg.close(); else renderPhotos();
+  });
+  $('[data-photo-more]', photoDlg ?? document)?.addEventListener('click', () => fileIn?.click());
+  photoDlg?.addEventListener('close', () => { if (!sendingPhotos) dropPhotos(); });
   $('[data-attach]')?.addEventListener('click', () => fileIn?.click());
-  fileIn?.addEventListener('change', () => { openPhoto(fileIn.files[0]); fileIn.value = ''; });
+  fileIn?.addEventListener('change', () => { openPhotos(fileIn.files); fileIn.value = ''; });
   ta?.addEventListener('paste', (e) => {
-    const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith('image/'));
-    if (f) { e.preventDefault(); openPhoto(f); }
+    const fs = [...(e.clipboardData?.files ?? [])].filter((x) => x.type.startsWith('image/'));
+    if (fs.length) { e.preventDefault(); openPhotos(fs); }
   });
   chatSec?.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.types ?? [])].includes('Files') && canWrite()) { e.preventDefault(); chatSec.classList.add('drop'); } });
   chatSec?.addEventListener('dragleave', (e) => { if (!chatSec.contains(e.relatedTarget)) chatSec.classList.remove('drop'); });
   chatSec?.addEventListener('drop', (e) => {
     chatSec.classList.remove('drop');
-    const f = [...(e.dataTransfer?.files ?? [])].find((x) => x.type.startsWith('image/'));
-    if (f) { e.preventDefault(); openPhoto(f); }
+    const fs = [...(e.dataTransfer?.files ?? [])].filter((x) => x.type.startsWith('image/'));
+    if (fs.length) { e.preventDefault(); openPhotos(fs); }
   });
   $$('[data-photo-close]', photoDlg).forEach((b) => b.addEventListener('click', () => photoDlg.close()));
   photoDlg?.addEventListener('click', (e) => { if (e.target === photoDlg) photoDlg.close(); });
   $('[data-photo-caption]', photoDlg)?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('[data-photo-form]', photoDlg).requestSubmit(); } });
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function uploadPhoto(file, caption, reply) {
+    for (let attempt = 0; ; attempt++) {
+      const res = await fetch(`${base}/photo`, {
+        method: 'POST', credentials: 'same-origin', body: file,
+        headers: { 'Content-Type': file.type, Accept: 'application/json', 'X-CSRF-Token': csrf(), 'X-Caption': encodeURIComponent(caption), ...(reply ? { 'X-Reply-To': String(reply) } : {}) },
+      });
+      const d = await res.json().catch(() => ({}));
+      // защита от флуда на сервере (5 сообщений за 2 с): подождать и повторить
+      if (res.status === 429 && attempt < 4) { await pause(1200); continue; }
+      if (!res.ok) throw Object.assign(new Error(d.error || `Ошибка ${res.status}`), { status: res.status });
+      return d.message;
+    }
+  }
   $('[data-photo-form]', photoDlg)?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!photoFile) return;
+    if (!photoFiles.length || sendingPhotos) return;
     if (!spamGate()) return;
     const btn = $('[data-photo-send]', photoDlg);
     const caption = $('[data-photo-caption]', photoDlg).value.trim();
-    btn.disabled = true; btn.classList.add('loading');
+    const queue = [...photoFiles];
     const reply = ctx?.mode === 'reply' ? ctx.id : null;
+    sendingPhotos = true;
+    btn.disabled = true; btn.classList.add('loading');
+    let sent = 0;
     try {
-      const res = await fetch(`${base}/photo`, {
-        method: 'POST', credentials: 'same-origin', body: photoFile,
-        headers: { 'Content-Type': photoFile.type, Accept: 'application/json', 'X-CSRF-Token': csrf(), 'X-Caption': encodeURIComponent(caption), ...(reply ? { 'X-Reply-To': String(reply) } : {}) },
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw Object.assign(new Error(d.error || `Ошибка ${res.status}`), { status: res.status });
+      for (const [i, p] of queue.entries()) {
+        const started = Date.now();
+        // подпись и ответ — у первого фото, как у альбома
+        append(await uploadPhoto(p.file, i === 0 ? caption : '', i === 0 ? reply : null));
+        sent++;
+        if (queue.length > 1) $('[data-photo-title]', photoDlg).textContent = `Отправлено ${sent} из ${queue.length}`;
+        const left = 420 - (Date.now() - started);
+        if (i < queue.length - 1 && left > 0) await pause(left);
+      }
+      sendingPhotos = false;
       photoDlg.close();
       if (caption && caption === ta.value.trim()) { ta.value = ''; autosize(); saveDraft(); }
       if (reply) setCtx(null);
-      append(d.message);
     } catch (err) {
-      if (err.status === 429) slowDown(); else toast(err.message, 'error');
-    } finally { btn.disabled = false; btn.classList.remove('loading'); photoFile = photoDlg.open ? photoFile : null; }
+      // уже отправленные убираем из списка, чтобы повтор их не продублировал
+      photoFiles.splice(0, sent);
+      if (sent) { $('[data-photo-caption]', photoDlg).value = ''; renderPhotos(); }
+      toast(sent ? `Отправлено ${sent} из ${queue.length}: ${err.message}` : err.message, 'error');
+    } finally {
+      sendingPhotos = false;
+      btn.disabled = false; btn.classList.remove('loading');
+      if (!photoDlg.open) dropPhotos();
+    }
   });
 
   // Просмотр фото

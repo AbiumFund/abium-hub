@@ -373,7 +373,7 @@ export function createChats({ db, config, notifications, friends, audit }) {
       if (!IMG_FORMATS.has(meta.format)) throw new HttpError(400, 'Поддерживаются JPG, PNG, WebP, GIF, AVIF');
       friends.antiSpam(me.id);
       const { data, info } = await sharp(buf, { limitInputPixels: 60e6, animated: false }).rotate()
-        .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
+        .resize(1280, 1280, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 78 }).toBuffer({ resolveWithObject: true });
       const name = `gm-${chat.id}-${randomToken(12).replace(/[^\w-]/g, '')}.webp`;
       fs.writeFileSync(path.join(mediaDir, name), data, { mode: 0o600 });
       const t = now();

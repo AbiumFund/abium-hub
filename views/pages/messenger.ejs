@@ -146,8 +146,8 @@
         <div class="dm-emoji" data-dm-emoji><%- include('../partials/emoji-pop') %></div>
         <form class="composer<%= writable ? '' : ' hidden' %>" method="post" action="<%= view === 'dm' ? `/me/messages/${peer.username}` : `/me/chats/${info.chat.id}` %>" data-composer>
           <%- csrfIn %>
-          <button type="button" class="attach-btn" data-attach aria-label="Прикрепить фото" title="Прикрепить фото"><%- v.icon('image', 20) %></button>
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden data-attach-input>
+          <button type="button" class="attach-btn" data-attach aria-label="Прикрепить фото" title="Прикрепить фото (до 20, каждое до 10 МБ)"><%- v.icon('image', 20) %></button>
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden data-attach-input>
           <button type="button" class="attach-btn" data-emoji-toggle aria-expanded="false" aria-label="Эмодзи и стикеры" title="Эмодзи и стикеры"><img src="/static/emoji/joy.svg" alt="" width="20" height="20"></button>
           <label class="sr-only" for="msg-body">Сообщение</label>
           <textarea id="msg-body" class="input" name="body" rows="1" maxlength="<%= max %>" placeholder="<%= view === 'group' ? 'Написать в беседу…' : 'Написать сообщение…' %>" required></textarea>
@@ -258,8 +258,9 @@
 </dialog>
 <dialog class="report-dialog photo-dialog" data-photo-dialog aria-label="Отправить фото">
   <form class="rd-form" data-photo-form>
-    <div class="rd-head"><span class="rd-ic" style="color:var(--accent-soft);background:var(--accent-a)"><%- v.icon('image', 20) %></span><div class="grow"><h2>Отправить фото</h2><p class="xs dim"><%= view === 'dm' ? `Фото увидите только вы и @${peer.username}` : 'Фото увидят участники беседы' %></p></div><button type="button" class="btn-icon" data-photo-close aria-label="Закрыть"><%- v.icon('x', 20) %></button></div>
-    <div class="pd-preview"><img alt="Превью фото" data-photo-preview></div>
+    <div class="rd-head"><span class="rd-ic" style="color:var(--accent-soft);background:var(--accent-a)"><%- v.icon('image', 20) %></span><div class="grow"><h2 data-photo-title>Отправить фото</h2><p class="xs dim"><%= view === 'dm' ? `Фото увидите только вы и @${peer.username}` : 'Фото увидят участники беседы' %></p></div><button type="button" class="btn-icon" data-photo-close aria-label="Закрыть"><%- v.icon('x', 20) %></button></div>
+    <div class="pd-grid" data-photo-grid></div>
+    <button type="button" class="btn btn-ghost btn-sm mt-2" data-photo-more>+ Добавить ещё</button>
     <textarea class="input mt-3" rows="2" maxlength="1024" placeholder="Подпись (необязательно)…" data-photo-caption aria-label="Подпись к фото"></textarea>
     <div class="row mt-3" style="justify-content:flex-end;gap:.5rem"><button type="button" class="btn btn-ghost" data-photo-close>Отмена</button><button type="submit" class="btn btn-primary" data-photo-send><%- v.icon('send', 16) %> Отправить</button></div>
   </form>

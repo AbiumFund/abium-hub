@@ -306,7 +306,7 @@ export function createFriends({ db, config, notifications, audit }) {
       if (!IMG_FORMATS.has(meta.format)) throw new HttpError(400, 'Поддерживаются JPG, PNG, WebP, GIF, AVIF');
       antiSpam(me.id);
       const { data, info } = await sharp(buf, { limitInputPixels: 60e6, animated: false }).rotate()
-        .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
+        .resize(1280, 1280, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 78 }).toBuffer({ resolveWithObject: true });
       const name = `dm-${me.id}-${randomToken(12).replace(/[^\w-]/g, '')}.webp`;
       fs.writeFileSync(path.join(mediaDir, name), data, { mode: 0o600 });
       const id = Number(db.run('INSERT INTO direct_messages(sender_id, recipient_id, body, created_at, reply_to, image_file, image_w, image_h) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
