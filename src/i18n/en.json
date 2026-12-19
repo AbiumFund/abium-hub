@@ -2262,5 +2262,6 @@
 "Сейчас писать в этот чат нельзя": "You can't write to this chat right now",
 "{} — выберите чат": "{} — choose a chat",
 "Переслано: {}": "Forwarded: {}",
-"Язык": "Language"
+"Язык": "Language",
+"MetaMask не дал сайту доступ к аккаунту. В MetaMask нажмите значок сайта вверху → «Подключить» (Connect), отметьте нужный аккаунт и сеть Abium, затем нажмите кнопку ещё раз.": "MetaMask did not give the site access to your account. In MetaMask tap the site icon at the top → Connect, select the account and the Abium network, then press the button again."
 }

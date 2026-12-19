@@ -285,32 +285,52 @@
    * Привязать кошелёк к аккаунту подписью (без газа). Используется на странице кошелька
    * и после кнопки «Добавить сеть и ABM в MetaMask» на страницах токена и сети.
    */
+  // 4100 — «The requested account and/or method has not been authorized by the user»: сайту не выдан доступ
+  // к аккаунту (в новом MetaMask — ещё и к сети). Это не отказ пользователя, а повод запросить доступ заново.
+  const notAuthorized = (e) => e?.code === 4100 || /not been authorized|unauthorized|address|account/i.test(e?.message || '');
+  const NO_ACCESS = 'MetaMask не дал сайту доступ к аккаунту. В MetaMask нажмите значок сайта вверху → «Подключить» (Connect), отметьте нужный аккаунт и сеть Abium, затем нажмите кнопку ещё раз.';
+  async function askAccess(chainHex) {
+    // Новый MetaMask выдаёт доступ к сетям отдельно (endowment:permitted-chains); другие кошельки такого разрешения не знают
+    const perms = chainHex ? [{ eth_accounts: {}, 'endowment:permitted-chains': { caveats: [{ type: 'restrictNetworkSwitching', value: [chainHex] }] } }] : null;
+    if (perms) { try { await eth().request({ method: 'wallet_requestPermissions', params: perms }); return; } catch (e) { if (e?.code === 4001) throw e; } }
+    await eth().request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] });
+  }
+  /**
+   * Привязать кошелёк к аккаунту подписью (без газа). Используется на странице кошелька
+   * и после кнопки «Добавить сеть и ABM в MetaMask» на страницах токена и сети.
+   */
   async function linkWallet(chainId, base = '/me/wallet') {
     if (!eth()) throw new Error('Кошелёк не найден. Установите MetaMask или откройте сайт в браузере кошелька.');
-    // Сначала переключаемся на сеть Abium: MetaMask выдаёт сайту доступ к аккаунту отдельно для каждой сети.
-    if (chainId) await ensureChain(chainId).catch(() => {});
-    // Мобильный MetaMask иногда отдаёт пустой список, пока сайт не подключён: запрашиваем разрешение явно.
-    let accounts = await eth().request({ method: 'eth_requestAccounts' }).catch(() => []);
+    const chainHex = chainId ? `0x${Number(chainId).toString(16)}` : null;
+    // Сначала подключаемся (отказ пользователя — 4001 — показываем как есть), потом переключаем сеть:
+    // переключение и подпись без подключения MetaMask отклоняет с кодом 4100.
+    let accounts = [];
+    try { accounts = await eth().request({ method: 'eth_requestAccounts' }); } catch (e) { if (e?.code === 4001) throw e; }
     if (!accounts?.length) {
-      await eth().request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] }).catch(() => {});
-      accounts = await eth().request({ method: 'eth_accounts' });
+      await askAccess(chainHex).catch((e) => { if (e?.code === 4001) throw e; });
+      accounts = await eth().request({ method: 'eth_accounts' }).catch(() => []);
     }
-    const address = accounts?.[0] ?? eth().selectedAddress;
-    if (!address) throw new Error('Кошелёк не передал адрес. В MetaMask разрешите сайту доступ к аккаунту (значок сайта вверху → Connect) и нажмите ещё раз.');
-    const ch = await post(`${base}/challenge`, { address });
-    const hexMsg = `0x${[...new TextEncoder().encode(ch.message)].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
-    let signature;
+    let address = accounts?.[0] ?? eth().selectedAddress;
+    if (!address) throw new Error(NO_ACCESS);
+    if (chainId) await ensureChain(chainId).catch(() => {});
+    const sign = async (addr) => {
+      const ch = await post(`${base}/challenge`, { address: addr });
+      const hexMsg = `0x${[...new TextEncoder().encode(ch.message)].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+      return { nonce: ch.nonce, signature: await eth().request({ method: 'personal_sign', params: [hexMsg, addr] }) };
+    };
+    let signed;
     try {
-      signature = await eth().request({ method: 'personal_sign', params: [hexMsg, address] });
+      signed = await sign(address);
     } catch (e) {
-      if (e?.code === 4001 || !/address/i.test(e?.message || '')) throw e;
-      // Адрес не разрешён сайту в текущей сети — просим разрешение заново и повторяем подпись
-      await eth().request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] });
-      const [again] = await eth().request({ method: 'eth_accounts' });
-      if (!again || again.toLowerCase() !== address.toLowerCase()) throw new Error(`В MetaMask выберите аккаунт ${address} и нажмите ещё раз`);
-      signature = await eth().request({ method: 'personal_sign', params: [hexMsg, again] });
+      if (e?.code === 4001 || !notAuthorized(e)) throw e;
+      // Доступ к аккаунту не выдан — просим разрешение заново и подписываем тем аккаунтом, который выбрал пользователь
+      try { await askAccess(chainHex); } catch (e2) { throw e2?.code === 4001 ? e2 : new Error(NO_ACCESS); }
+      const [again] = await eth().request({ method: 'eth_accounts' }).catch(() => []);
+      if (!again) throw new Error(NO_ACCESS);
+      address = again;
+      try { signed = await sign(address); } catch (e3) { throw e3?.code === 4001 || !notAuthorized(e3) ? e3 : new Error(NO_ACCESS); }
     }
-    await post(`${base}/link`, { nonce: ch.nonce, signature });
+    await post(`${base}/link`, signed);
     return address;
   }
   window.abiumLinkWallet = linkWallet;
