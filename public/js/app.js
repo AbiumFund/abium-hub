@@ -597,7 +597,7 @@
       loaded = true;
       const w = box.querySelector('.promo-media').clientWidth * (devicePixelRatio || 1);
       const q = w > 1000 ? 1080 : 720;
-      v.innerHTML = `<source src="${v.dataset.base}/promo-${q}.webm" type="video/webm"><source src="${v.dataset.base}/promo-${q}.mp4" type="video/mp4">`;
+      v.innerHTML = `<source src="${v.dataset.base}-${q}.webm" type="video/webm"><source src="${v.dataset.base}-${q}.mp4" type="video/mp4">`;
       v.load();
       v.addEventListener('loadedmetadata', () => { v.currentTime = Number(v.dataset.start) || 0; }, { once: true });
     };
