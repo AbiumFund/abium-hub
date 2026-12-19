@@ -12,7 +12,7 @@ import { handleForm, wantsJson, intParam } from './helpers.js';
 import { SUPPORT_CATEGORIES, supportCategoryLabel } from '../services/support.js';
 import { ORDER_STATUS, formatCoin } from '../services/exchange.js';
 
-export function cabinetRoutes({ support, userReports, db, users, ledger, forum, wallet, notifications, audit, settings, chain, limits, config, automod, media }) {
+export function cabinetRoutes({ telegram, support, userReports, db, users, ledger, forum, wallet, notifications, audit, settings, chain, limits, config, automod, media }) {
   const r = Router();
   r.use(requireUser);
   // Отметка присутствия: вкладка шлёт раз в минуту, сеанс обновляет last_seen_at.
@@ -190,6 +190,26 @@ export function cabinetRoutes({ support, userReports, db, users, ledger, forum, 
       res.redirect('/me/security');
     });
   });
+  // ---------- Telegram-бот (DEV-31) ----------
+  r.post('/telegram/link', limits.write, (req, res) => {
+    if (!telegram?.enabled || !telegram.botName) throw new HttpError(503, 'Telegram-бот сейчас недоступен');
+    res.json({ ok: true, ...telegram.createLinkToken(req.user.id) });
+  });
+  r.get('/telegram/state', (req, res) => {
+    const u = db.get('SELECT telegram_id, telegram_username FROM users WHERE id = ?', req.user.id);
+    res.set('Cache-Control', 'no-store').json({ linked: Boolean(u?.telegram_id), username: u?.telegram_username ?? null });
+  });
+  r.post('/telegram/unlink', (req, res) => {
+    telegram?.unlink(req.user.id, { ip: clientIp(req) });
+    res.flash('ok', 'Telegram отвязан');
+    res.redirect('/me/security#telegram');
+  });
+  r.post('/telegram/notify', (req, res) => {
+    telegram?.setNotify(req.user.id, req.body.on === '1');
+    res.flash('ok', req.body.on === '1' ? 'Уведомления в Telegram включены' : 'Уведомления в Telegram выключены');
+    res.redirect('/me/security#telegram');
+  });
+
   r.post('/security/sessions/revoke-others', (req, res) => {
     users.destroyOtherSessions(req.user.id, req.session.id_hash);
     audit.log('auth.sessions_revoked', { actorId: req.user.id, targetType: 'user', targetId: req.user.id, ip: clientIp(req) });

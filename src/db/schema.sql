@@ -529,3 +529,21 @@ CREATE TABLE IF NOT EXISTS support_messages (
   created_at  INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_support_msg ON support_messages(request_id, id);
+
+-- Telegram-бот (DEV-31): одноразовые ссылки привязки и входа (храним только хеш токена)
+CREATE TABLE IF NOT EXISTS tg_link_tokens (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tg_logins (
+  id          INTEGER PRIMARY KEY,
+  token_hash  TEXT NOT NULL UNIQUE,
+  browser_hash TEXT NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'pending',
+  user_id     INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  ip          TEXT,
+  ua          TEXT,
+  created_at  INTEGER NOT NULL,
+  expires_at  INTEGER NOT NULL
+);

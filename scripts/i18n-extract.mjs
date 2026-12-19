@@ -93,7 +93,8 @@ export function collect() {
   };
   for (const f of walk(path.join(ROOT, 'views'), ['.ejs'])) for (const s of ejsStrings(fs.readFileSync(f, 'utf8'))) add(s, f);
   for (const f of [...walk(path.join(ROOT, 'src'), ['.js']), ...walk(path.join(ROOT, 'public/js'), ['.js'])]) {
-    if (f.includes('/i18n/')) continue;
+    // тексты Telegram-бота переведены в нём самом (ru/en), словарь сайта им не нужен
+    if (f.includes('/i18n/') || f.endsWith('services/telegram.js')) continue;
     for (const s of jsStrings(fs.readFileSync(f, 'utf8'))) add(s, f);
   }
   return found;

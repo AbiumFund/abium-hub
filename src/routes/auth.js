@@ -5,7 +5,7 @@ import { HttpError, clientIp } from '../lib/util.js';
 import { handleForm } from './helpers.js';
 import { z } from 'zod';
 
-export function authRoutes({ users, audit, limits, config }) {
+export function authRoutes({ users, audit, limits, config, telegram }) {
   const r = Router();
 
   const startSession = (req, res, user, remember) => {
@@ -14,7 +14,38 @@ export function authRoutes({ users, audit, limits, config }) {
     req.rotateCsrf();
     users.markLogin(user.id, clientIp(req));
     audit.log('auth.login', { actorId: user.id, targetType: 'user', targetId: user.id, ip: clientIp(req) });
+    telegram?.notifyLogin(user, { ip: clientIp(req), ua: req.get('user-agent') });
   };
+
+  // ---------- Вход через Telegram (DEV-31): подтверждение кнопкой в боте ----------
+  const TG_COOKIE = 'abm_tg';
+  const tgCookieOpts = { httpOnly: true, sameSite: 'lax', secure: config.secureCookies, path: '/login', maxAge: 5 * 60_000 };
+  r.post('/login/telegram', limits.login, (req, res) => {
+    if (!telegram?.enabled || !telegram.botName) throw new HttpError(503, 'Вход через Telegram сейчас недоступен');
+    const t = telegram.startLogin({ ip: clientIp(req), ua: req.get('user-agent') });
+    res.cookie(TG_COOKIE, JSON.stringify({ id: t.id, b: t.browser, remember: req.body?.remember === 'on' || req.body?.remember === true, next: safeNext(req.body?.next) }), tgCookieOpts);
+    res.json({ ok: true, url: t.url });
+  });
+  r.post('/login/telegram/check', (req, res) => {
+    let c = {};
+    try { c = JSON.parse(req.cookies[TG_COOKIE] ?? '{}'); } catch { /* ignore */ }
+    if (!telegram?.enabled || !c.id) return res.json({ status: 'missing' });
+    const r2 = telegram.checkLogin(c.id, c.b);
+    if (r2.status !== 'approved') return res.json({ status: r2.status });
+    res.clearCookie(TG_COOKIE, { path: '/login' });
+    const user = r2.user;
+    if (!user) return res.json({ status: 'missing' });
+    if (user.totp_enabled) {
+      // Telegram заменяет пароль, но не второй фактор: код 2FA всё равно спрашиваем
+      const s = users.createSession(user.id, { mfaPending: true, ip: clientIp(req), ua: req.get('user-agent') });
+      setSessionCookie(res, config, { ...s, remember: false });
+      res.cookie('abm_2fa', JSON.stringify({ remember: !!c.remember, next: safeNext(c.next) }), { httpOnly: true, sameSite: 'lax', secure: config.secureCookies, path: '/login', maxAge: 5 * 60_000 });
+      return res.json({ status: 'approved', next: '/login/2fa' });
+    }
+    startSession(req, res, user, !!c.remember);
+    audit.log('auth.login_telegram', { actorId: user.id, targetType: 'user', targetId: user.id, ip: clientIp(req) });
+    res.json({ status: 'approved', next: safeNext(c.next) });
+  });
 
   r.get('/register', (req, res) => {
     if (req.user) return res.redirect('/me');

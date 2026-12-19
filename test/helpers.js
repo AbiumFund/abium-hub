@@ -4,10 +4,10 @@ import path from 'node:path';
 import { createApp } from '../src/app.js';
 
 /** Поднимает приложение на случайном порту с БД в памяти и простым «браузером» с cookie. */
-export async function startApp(overrides = {}) {
+export async function startApp(overrides = {}, opts = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'abium-test-'));
   const quiet = { info() {}, warn() {}, error: (e) => console.error(e) };
-  const { app, ctx } = createApp({ DB_PATH: ':memory:', DATA_DIR: dataDir, APP_SECRET: 'x'.repeat(40), DISABLE_RATE_LIMIT: 'true', SITE_URL: 'http://127.0.0.1', ...overrides }, { logger: quiet });
+  const { app, ctx } = createApp({ DB_PATH: ':memory:', DATA_DIR: dataDir, APP_SECRET: 'x'.repeat(40), DISABLE_RATE_LIMIT: 'true', SITE_URL: 'http://127.0.0.1', ...overrides }, { logger: quiet, ...opts });
   const server = app.listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
   const base = `http://127.0.0.1:${server.address().port}`;

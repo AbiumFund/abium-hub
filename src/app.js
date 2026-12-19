@@ -23,6 +23,7 @@ import { createChats } from './services/chats.js';
 import { createUserReports } from './services/userReports.js';
 import { createTickets } from './services/tickets.js';
 import { createChain, createNativeNode } from './services/chain/index.js';
+import { createTelegram } from './services/telegram.js';
 import { createAbiumChain } from './services/chain/abium.js';
 import { createWallet } from './services/wallet.js';
 import { createMailer } from './lib/mailer.js';
@@ -44,7 +45,7 @@ import { exchangeRoutes } from './routes/exchange.js';
 import { createSupport } from './services/support.js';
 import { createStaffBadges } from './services/staffBadges.js';
 
-export function createApp(overrides = {}, { logger = console, exchangeAdapters = null, rateSource = null } = {}) {
+export function createApp(overrides = {}, { logger = console, exchangeAdapters = null, rateSource = null, telegramApi = null } = {}) {
   const config = loadConfig(overrides);
   const db = openDb(config.dbPath);
   // выбранные анимированные рамки аватаров — в память, их рисует view.avatar()
@@ -70,13 +71,15 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
   const media = createMedia({ db, config, settings, audit });
   const chain = config.chain.mode === 'abium' ? createAbiumChain(config.chain, logger) : createChain(config.chain, logger);
   const native = createNativeNode(config.chain);
+  const telegram = createTelegram({ db, config, chain, audit, logger, api: telegramApi });
+  users.onSecurityNotice((u, text) => telegram.notifySecurity(u, text));
   const wallet = createWallet({ db, config, chain, ledger, settings, notifications, audit, users });
   seedCategories(db);
   const weeklyReward = createWeeklyReward({ db, ledger, settings, notifications, audit, logger });
   const exchange = createExchange({ db, ledger, settings, notifications, audit, logger,
     adapters: exchangeAdapters ?? createChainAdapters(config.exchange), rateSource: rateSource ?? createRateSource(config.exchange) });
 
-  const ctx = { config, db, settings, audit, content, automod, media, ledger, mailer, notifications, users, forum, friends, chats, userReports, tickets, support, chain, native, wallet, weeklyReward, exchange, limits: rateLimits(config), logger };
+  const ctx = { config, db, settings, audit, content, automod, media, ledger, mailer, notifications, users, forum, friends, chats, userReports, tickets, support, chain, native, telegram, wallet, weeklyReward, exchange, limits: rateLimits(config), logger };
 
   const app = express();
   app.set('trust proxy', /^\d+$/.test(config.trustProxy) ? Number(config.trustProxy) : config.trustProxy);
@@ -190,6 +193,8 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
     res.locals.assetV = assetV;
     res.locals.asset = asset;
     res.locals.v = view;
+    res.locals.tgBot = telegram.botName; // пусто, пока бот не настроен
+
     res.locals.path = req.path;
     res.locals.query = req.query;
     res.locals.settings = settings.all();

@@ -71,6 +71,8 @@ export function loadConfig(overrides = {}) {
         insecure: bool(env.SMTP_INSECURE, false),
       } : null,
     },
+    // Telegram-бот (DEV-31): токен ставится на сервере командой abium-telegram-setup, в git и чат не попадает
+    telegram: { token: env.TELEGRAM_BOT_TOKEN ?? '' },
     // Покупка ABM: публичные узлы для проверки оплат и источник курсов (можно заменить своими)
     exchange: {
       ethRpc: env.EXCHANGE_ETH_RPC ?? '',

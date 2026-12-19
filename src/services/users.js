@@ -90,6 +90,10 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
   }
 
   // ---- Сессии: в cookie — случайный токен, в БД — только его SHA-256 ----
+  let securityHook = null;
+  /** Дополнительный канал для уведомлений безопасности (Telegram-бот). */
+  function onSecurityNotice(fn) { securityHook = fn; }
+
   function createSession(userId, { remember = false, mfaPending = false, ip, ua } = {}) {
     const token = randomToken(32);
     const t = now();
@@ -237,6 +241,7 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
   }
   /** Письмо и уведомление о важном действии с аккаунтом (пароль, 2FA, кошелёк). */
   function securityNotice(u, text) {
+    try { securityHook?.(u, text); } catch { /* Telegram не критичен */ }
     try { mailer.send({ to: u.email, subject: 'Безопасность аккаунта — Abium Hub', text: `Здравствуйте, ${u.username}!\n\n${text}\n\nЕсли это были вы — ничего делать не нужно.\n\nAbium Hub` }); } catch { /* письмо не критично */ }
     db.run('INSERT INTO notifications(user_id, kind, actor_id, text, created_at) VALUES (?, ?, NULL, ?, ?)', u.id, 'system', text.slice(0, 300), now());
   }
@@ -269,7 +274,7 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
   }
 
   return {
-    byId, byName, searchByName, byLogin, register, authenticate, createSession, sessionFromToken, touchSession, liftExpiredBan,
+    byId, byName, searchByName, byLogin, register, authenticate, onSecurityNotice, createSession, sessionFromToken, touchSession, liftExpiredBan,
     destroySession, destroySessionHash, destroyOtherSessions, listSessions, markLogin, sendVerification,
     requestPasswordReset, resetPassword, setPassword, changePassword, checkPassword, beginTotp, pendingTotpSecret,
     enableTotp, verifySecondFactor, noteSecondFactorFail, securityNotice, disableTotp, promoteSession, updateProfile, verifyEmail,

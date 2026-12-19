@@ -18,6 +18,12 @@ export function openDb(file) {
   addCol('avatar_file', 'TEXT');
   addCol('banner_file', 'TEXT');
   addCol('avatar_frame', "TEXT NOT NULL DEFAULT ''");
+  // Telegram-бот (DEV-31): привязанный чат, язык бота, уведомления
+  addCol('telegram_id', 'TEXT');
+  addCol('telegram_username', 'TEXT');
+  addCol('telegram_lang', "TEXT NOT NULL DEFAULT 'ru'");
+  addCol('telegram_notify', 'INTEGER NOT NULL DEFAULT 1');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_telegram_id ON users(telegram_id) WHERE telegram_id IS NOT NULL');
   addCol('hide_balance', 'INTEGER NOT NULL DEFAULT 0');
   addCol('hide_online', 'INTEGER NOT NULL DEFAULT 0');
   addCol('level_override', 'INTEGER');

@@ -310,6 +310,69 @@
     viewer().open(list, i);
   });
 
+  // ---------- Telegram-бот (DEV-31): привязка в «Безопасности» и вход через Telegram ----------
+  const postJson = async (url, body = {}) => {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf() }, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Не удалось выполнить действие');
+    return data;
+  };
+  // окно открываем сразу по клику (иначе браузер заблокирует всплывающее окно), адрес подставляем после ответа
+  const openTg = (url, w) => { if (w && !w.closed) w.location.href = url; else window.open(url, '_blank', 'noopener'); };
+
+  $('[data-tg-link]')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const st = $('[data-tg-link-status]');
+    const w = window.open('about:blank', '_blank'); if (w) w.opener = null;
+    btn.disabled = true;
+    try {
+      const d = await postJson('/me/telegram/link');
+      openTg(d.url, w);
+      st.classList.remove('hidden');
+      st.innerHTML = '';
+      st.append('Откройте бота и нажмите «Start» — привязка завершится сама. ');
+      const a = document.createElement('a'); a.href = d.url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'accent'; a.textContent = 'Открыть бота';
+      st.append(a);
+      const until = Date.now() + 10 * 60_000;
+      const tick = async () => {
+        if (Date.now() > until) { st.textContent = 'Ссылка устарела. Нажмите «Привязать Telegram» ещё раз.'; btn.disabled = false; return; }
+        const r = await fetch('/me/telegram/state', { headers: { Accept: 'application/json' } }).then((x) => x.json()).catch(() => ({}));
+        if (r.linked) { toast('Telegram привязан'); location.reload(); return; }
+        setTimeout(tick, 2500);
+      };
+      setTimeout(tick, 2500);
+    } catch (ex) { w?.close(); btn.disabled = false; toast(ex.message, 'error'); }
+  });
+
+  $('[data-tg-login]')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const box = $('[data-tg-login-box]');
+    const st = $('[data-tg-login-status]');
+    const open = $('[data-tg-login-open]');
+    const form = document.querySelector('form[action="/login"]');
+    const w = window.open('about:blank', '_blank'); if (w) w.opener = null;
+    btn.disabled = true;
+    box.classList.remove('hidden');
+    st.className = 'small';
+    st.textContent = 'Готовим вход…';
+    try {
+      const d = await postJson('/login/telegram', { remember: form?.remember?.checked ? 'on' : '', next: form?.next?.value || new URLSearchParams(location.search).get('next') || '' });
+      openTg(d.url, w);
+      open.href = d.url; open.classList.remove('hidden');
+      st.textContent = 'Подтвердите вход в Telegram: бот пришлёт кнопку «Да, это я». Ждём подтверждения…';
+      const until = Date.now() + 5 * 60_000;
+      const tick = async () => {
+        const r = await postJson('/login/telegram/check').catch(() => ({ status: 'pending' }));
+        if (r.status === 'approved') { st.textContent = 'Вход подтверждён, открываем…'; location.href = r.next || '/me'; return; }
+        const stop = (text) => { st.textContent = text; st.className = 'small err'; open.classList.add('hidden'); btn.disabled = false; };
+        if (r.status === 'denied') return stop('Вход отклонён в Telegram.');
+        if (r.status === 'expired' || r.status === 'missing' || r.status === 'used' || Date.now() > until) return stop('Время на подтверждение вышло. Нажмите «Войти через Telegram» ещё раз.');
+        setTimeout(tick, 2000);
+      };
+      setTimeout(tick, 2000);
+    } catch (ex) { w?.close(); st.textContent = ex.message; st.className = 'small err'; btn.disabled = false; }
+  });
+
   // Профиль: цвет аватара
   const hue = $('[data-hue]');
   hue?.addEventListener('input', () => {

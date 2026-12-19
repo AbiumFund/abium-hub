@@ -41,6 +41,24 @@
         <% } %>
       </div>
 
+      <% if (tgBot || user.telegram_id) { %>
+      <div class="card card-pad" id="telegram" data-tg-card>
+        <div class="row between row-wrap">
+          <div class="row"><span class="cat-ico" style="--c:<%= user.telegram_id ? '#4fd1a5' : '#5b8cff' %>"><%- v.icon('send', 20) %></span><div><h3 style="font-size:1.05rem">Telegram-бот</h3>
+            <p class="xs dim"><% if (user.telegram_id) { %>Привязан<% if (user.telegram_username) { %>: <span data-noi18n>@<%= user.telegram_username %></span><% } %> · <span>Баланс, статус сети, вход на сайт и уведомления о входах.</span><% } else { %>Баланс ABM и статус сети в Telegram, вход на сайт без пароля и уведомления о каждом входе в аккаунт.<% } %></p></div></div>
+          <% if (!user.telegram_id) { %><button type="button" class="btn btn-primary btn-sm" data-tg-link>Привязать Telegram</button><% } %>
+        </div>
+        <p class="xs mt-2 hidden" data-tg-link-status role="status" aria-live="polite"></p>
+        <% if (user.telegram_id) { %>
+        <div class="row row-wrap mt-3">
+          <% if (tgBot) { %><a class="btn btn-ghost btn-sm" href="https://t.me/<%= tgBot %>" target="_blank" rel="noopener">Открыть бота</a><% } %>
+          <form method="post" action="/me/telegram/notify"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="on" value="<%= user.telegram_notify ? '0' : '1' %>"><button class="btn btn-ghost btn-sm"><%= user.telegram_notify ? 'Выключить уведомления' : 'Включить уведомления' %></button></form>
+          <form method="post" action="/me/telegram/unlink"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" data-confirm="Отвязать Telegram? Уведомления и вход через Telegram перестанут работать.">Отвязать</button></form>
+        </div>
+        <% } %>
+      </div>
+      <% } %>
+
       <form method="post" action="/me/security/password" class="card card-pad">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <h3 style="font-size:1.05rem" class="row"><%- v.icon('key', 18) %> Смена пароля</h3>

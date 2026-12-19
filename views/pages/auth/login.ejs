@@ -22,6 +22,15 @@
       <div class="field"><label class="check"><input type="checkbox" name="remember"<% if (d.remember) { %> checked<% } %>><span>Запомнить меня на 30 дней</span></label></div>
       <button class="btn btn-primary btn-block mt-3" type="submit">Войти</button>
     </form>
+    <% if (tgBot) { %>
+    <div class="or-sep mt-3"><span>или</span></div>
+    <button type="button" class="btn btn-ghost btn-block mt-3 btn-tg" data-tg-login><%- v.icon('send', 17) %> Войти через Telegram</button>
+    <div class="tg-login-box mt-2 hidden" data-tg-login-box>
+      <p class="small" data-tg-login-status role="status" aria-live="polite"></p>
+      <a class="btn btn-primary btn-sm mt-2 hidden" data-tg-login-open target="_blank" rel="noopener">Открыть Telegram</a>
+    </div>
+    <p class="xs dim mt-2">Работает, если Telegram уже привязан к аккаунту в разделе «Безопасность».</p>
+    <% } %>
     <p class="xs dim mt-3"><%- v.icon('lock', 13) %> Соединение и сеанс защищены. Никогда не вводите пароль на сайтах, адрес которых отличается от адреса Abium Hub.</p>
   </div>
 </div>

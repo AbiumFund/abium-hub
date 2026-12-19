@@ -23,6 +23,9 @@ if (ctx.chain.native) {
   }, 4000);
 }
 
+// Telegram-бот (DEV-31): включается, когда на сервере задан TELEGRAM_BOT_TOKEN (abium-telegram-setup)
+if (ctx.telegram.enabled) ctx.telegram.start();
+
 const server = app.listen(config.port, config.host, () => {
   logger.info(`Abium Hub: ${config.siteUrl} (слушает ${config.host}:${config.port}, ${config.production ? 'production' : 'development'})`);
   const ci = ctx.chain.publicInfo();
@@ -32,6 +35,7 @@ const server = app.listen(config.port, config.host, () => {
 });
 
 const shutdown = () => {
+  ctx.telegram.stop();
   server.close(() => { ctx.db.close(); process.exit(0); });
   setTimeout(() => process.exit(1), 5000).unref();
 };

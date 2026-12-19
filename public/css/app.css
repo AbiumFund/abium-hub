@@ -1759,3 +1759,11 @@ dialog.pv, dialog.pv[open] { animation: none; transform: none; box-shadow: none;
 .tk-shot-add:hover { background: rgb(255 255 255 / .05); color: var(--fg); }
 [data-tk-new-status].err { color: var(--danger, #e5484d); }
 .ip-geo { margin-left: .35rem; white-space: nowrap; color: var(--fg-2); font-family: var(--font-sans); }
+
+/* Telegram-бот (DEV-31): вход и привязка */
+.or-sep { display: flex; align-items: center; gap: .8rem; color: var(--fg-3, var(--fg-2)); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; }
+.or-sep::before, .or-sep::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.btn-tg { gap: .55rem; }
+.btn-tg svg { color: #2aabee; }
+.tg-login-box { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 1rem; background: rgb(42 171 238 / .06); }
+.tg-login-box .err, [data-tg-login-status].err { color: var(--danger, #e5484d); }
