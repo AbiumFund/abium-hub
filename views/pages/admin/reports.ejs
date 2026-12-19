@@ -28,7 +28,7 @@
                 <div><p class="xs dim mb-2"><%- v.icon('chat', 12) %> Сообщения из личного чата (<%= r.messages.length %>), копия на момент жалобы:</p>
                 <div class="ur-msgs"><% r.messages.forEach((m) => { %><div class="rd-msg"><span class="txt"><%= m.body %></span><span class="xs dim nowrap"><%= u.formatDate(m.sent_at, true) %></span></div><% }) %></div></div>
               <% } %>
-              <% if (r.image_file) { %><a class="ur-photo" href="/admin/report-media/<%= r.image_file %>" target="_blank" rel="noopener"><img src="/admin/report-media/<%= r.image_file %>" alt="Фото к жалобе #<%= r.id %>" loading="lazy"></a><% } %>
+              <% if (r.image_file) { %><a class="ur-photo" href="/admin/report-media/<%= r.image_file %>"><img src="/admin/report-media/<%= r.image_file %>" alt="Фото к жалобе #<%= r.id %>" loading="lazy"></a><% } %>
               <% if (status === 'open') { %>
                 <form method="post" action="/admin/user-reports/<%= r.id %>" class="verdict"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                   <textarea class="input" name="comment" rows="2" maxlength="1000" placeholder="Ответ автору жалобы (необязательно) — он придёт ему в уведомления"></textarea>

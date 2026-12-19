@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 /** Хелперы для шаблонов: иконки (stroke-SVG в стиле lucide), аватары, бейджи. Всё, что попадает в HTML, экранируется. */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -95,6 +96,30 @@ export function verified(u) {
 }
 /** Совместимость: раньше была плашка «Официальный» — теперь галочка выводится рядом с именем. */
 export function officialBadge() { return ''; }
+
+// ---------- Страна по IP (DEV-42): офлайн-база GeoLite2 из пакета geoip-country, без запросов наружу ----------
+const require_ = createRequire(import.meta.url);
+let geoip = null;
+try { geoip = require_('geoip-country'); } catch { geoip = null; }
+const regionNames = { ru: new Intl.DisplayNames(['ru'], { type: 'region' }), en: new Intl.DisplayNames(['en'], { type: 'region' }) };
+const PRIVATE_IP = /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|fc|fd|fe80)/i;
+/** Код страны ('RU') для IP или null. */
+export function ipCountry(ip) {
+  const addr = String(ip || '').replace(/^::ffff:/, '');
+  if (!addr || !geoip || PRIVATE_IP.test(addr)) return null;
+  try { return geoip.lookup(addr)?.country || null; } catch { return null; }
+}
+/** IP с флагом и страной: «137.184.184.52 🇺🇸 США». Страна определяется примерно (по VPN — страна VPN). */
+export function ipGeo(ip, lang = 'ru') {
+  if (!ip) return '';
+  const cc = ipCountry(ip);
+  const addr = `<span class="mono">${esc(ip)}</span>`;
+  if (!cc) return addr;
+  const flag = String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0)));
+  let name = cc;
+  try { name = (regionNames[lang] || regionNames.ru).of(cc) || cc; } catch { /* оставляем код */ }
+  return `${addr} <span class="ip-geo" title="${esc(name)} · ${cc}" data-noi18n><span aria-hidden="true">${flag}</span> ${esc(name)}</span>`;
+}
 
 /** Анимированные рамки вокруг аватара (выбираются в профиле). Ключ хранится в users.avatar_frame. */
 export const AVATAR_FRAMES = [

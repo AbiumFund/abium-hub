@@ -237,6 +237,79 @@
     toast('Скопировано');
   }));
 
+  // ---------- Просмотр фото в том же окне (вложения тикетов, жалобы, картинки в постах) ----------
+  // Ссылка на картинку больше не открывает новую вкладку: фото раскрывается поверх страницы,
+  // листается стрелками/свайпом, закрывается Esc, кликом по фону или крестиком.
+  const IMG_URL = /\.(webp|png|jpe?g|gif|avif)(\?.*)?$|\/(media|report-media|chat-media|dm-media)\//i;
+  const svg = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  let pv = null;
+  function viewer() {
+    if (pv) return pv;
+    const d = document.createElement('dialog');
+    d.className = 'pv';
+    d.setAttribute('aria-label', 'Просмотр фото');
+    d.innerHTML = `<figure class="pv-fig"><img class="pv-img" alt=""><figcaption class="pv-cap"></figcaption></figure>
+      <button type="button" class="pv-btn pv-close" aria-label="Закрыть">${svg('<path d="M18 6 6 18M6 6l12 12"/>')}</button>
+      <button type="button" class="pv-btn pv-prev" aria-label="Предыдущее фото">${svg('<path d="m15 18-6-6 6-6"/>')}</button>
+      <button type="button" class="pv-btn pv-next" aria-label="Следующее фото">${svg('<path d="m9 18 6-6-6-6"/>')}</button>
+      <div class="pv-bar"><span class="pv-count"></span><a class="pv-orig" target="_blank" rel="noopener">Оригинал</a></div>`;
+    document.body.append(d);
+    const img = $('.pv-img', d);
+    const state = { list: [], i: 0 };
+    const show = (i) => {
+      state.i = (i + state.list.length) % state.list.length;
+      const it = state.list[state.i];
+      img.classList.remove('in'); void img.offsetWidth; img.classList.add('in');
+      img.src = it.src; img.alt = it.alt || '';
+      $('.pv-cap', d).textContent = it.alt && !/^(Вложение|Фото)/.test(it.alt) ? it.alt : '';
+      $('.pv-orig', d).href = it.src;
+      const many = state.list.length > 1;
+      $('.pv-count', d).textContent = many ? `${state.i + 1} / ${state.list.length}` : '';
+      d.classList.toggle('pv-many', many);
+    };
+    $('.pv-close', d).addEventListener('click', () => d.close());
+    $('.pv-prev', d).addEventListener('click', (e) => { e.stopPropagation(); show(state.i - 1); });
+    $('.pv-next', d).addEventListener('click', (e) => { e.stopPropagation(); show(state.i + 1); });
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.classList.contains('pv-fig')) d.close(); });
+    d.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(state.i - 1);
+      if (e.key === 'ArrowRight') show(state.i + 1);
+    });
+    let x0 = null;
+    d.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+    d.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 50 && state.list.length > 1) show(state.i + (dx < 0 ? 1 : -1));
+    });
+    d.addEventListener('close', () => { img.removeAttribute('src'); document.documentElement.classList.remove('pv-lock'); });
+    pv = { open(list, i) { state.list = list; d.showModal(); document.documentElement.classList.add('pv-lock'); show(i); } };
+    return pv;
+  }
+  const photoOf = (el) => {
+    const a = el.closest('a');
+    const im = el.tagName === 'IMG' ? el : a?.querySelector('img');
+    const src = a && a.origin === location.origin && IMG_URL.test(a.pathname) ? a.href : im?.currentSrc || im?.src;
+    return src ? { src, alt: im?.alt || '' } : null;
+  };
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const img = e.target.closest('img');
+    if (!img || img.closest('.pv, [data-lightbox], .avatar, .avatar-official, .av-fx, .emoji, .sticker, .msg, [data-no-pv]')) return;
+    const a = img.closest('a');
+    // картинка-ссылка на другую страницу (профиль, тема) — не трогаем
+    if (a && !(a.origin === location.origin && IMG_URL.test(a.pathname))) return;
+    // без ссылки раскрываем только картинки из текста постов и тикетов
+    if (!a && !img.closest('.prose, .post-body, .tk-body, .md')) return;
+    const scope = img.closest('.tk-files, .prose, .post-body, .tk-body, .md, .ur-photos, .card, main') || document.body;
+    const imgs = [...scope.querySelectorAll('img')].filter((x) => !x.closest('.avatar, .avatar-official, .av-fx, .emoji, .sticker') && (x.closest('a') ? IMG_URL.test(x.closest('a').pathname) : x.closest('.prose, .post-body, .tk-body, .md')));
+    const list = imgs.map(photoOf).filter(Boolean);
+    const i = Math.max(0, imgs.indexOf(img));
+    if (!list.length) return;
+    e.preventDefault();
+    viewer().open(list, i);
+  });
+
   // Профиль: цвет аватара
   const hue = $('[data-hue]');
   hue?.addEventListener('input', () => {

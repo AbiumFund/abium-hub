@@ -1,10 +1,10 @@
-**Что сделано:**
+**What was done:**
 
-**Как проверить:**
+**How to check:**
 
-**Тикет:** DEV-
+**Ticket:** DEV-
 
-- [ ] `npm test` — без новых падений
-- [ ] `npm run build` проходит
-- [ ] новые строки интерфейса переведены в `src/i18n/en.json`
-- [ ] в коммитах нет секретов, `.env`, баз и ключей
+- [ ] `npm test`: no new failures
+- [ ] `npm run build` passes
+- [ ] new UI strings are translated in `src/i18n/en.json`
+- [ ] no secrets, `.env`, databases or keys in the commits

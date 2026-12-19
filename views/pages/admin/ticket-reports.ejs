@@ -149,12 +149,12 @@
           <h3 style="font-size:1rem">Просроченные</h3>
           <% if (!rep.overdueList.length) { %><p class="small ok mt-2"><%- v.icon('check', 14) %> Просроченных тикетов нет.</p><% } %>
           <ul class="tk-mini mt-2">
-            <% rep.overdueList.forEach((t) => { %><li><a href="/admin/tickets/<%= t.id %>"><span class="tk-prio" style="--c:<%= T.PRIORITY[t.priority].color %>"></span><span class="mono xs dim"><%= t.code %></span> <%= t.title %></a><span class="xs danger nowrap">срок <%= u.timeAgo(t.deadline) %></span></li><% }) %>
+            <% rep.overdueList.forEach((t) => { %><li><a href="/admin/tickets/<%= t.id %>"><span class="tk-prio" style="--c:<%= T.PRIORITY[t.priority].color %>"></span><span class="mono xs dim"><%= t.code %></span><span class="tk-mini-t"><%= t.title %></span></a><span class="xs danger nowrap">срок <%= u.timeAgo(t.deadline) %></span></li><% }) %>
           </ul>
-          <h3 style="font-size:1rem" class="mt-3">Самые старые открытые</h3>
+          <h3 style="font-size:1rem" class="mt-4">Самые старые открытые</h3>
           <% if (!rep.oldest.length) { %><p class="small dim mt-2">Открытых тикетов нет.</p><% } %>
           <ul class="tk-mini mt-2">
-            <% rep.oldest.forEach((t) => { %><li><a href="/admin/tickets/<%= t.id %>"><span class="tk-prio" style="--c:<%= T.PRIORITY[t.priority].color %>"></span><span class="mono xs dim"><%= t.code %></span> <%= t.title %></a><span class="xs dim nowrap"><%= u.timeAgo(t.created_at) %></span></li><% }) %>
+            <% rep.oldest.forEach((t) => { %><li><a href="/admin/tickets/<%= t.id %>"><span class="tk-prio" style="--c:<%= T.PRIORITY[t.priority].color %>"></span><span class="mono xs dim"><%= t.code %></span><span class="tk-mini-t"><%= t.title %></span></a><span class="xs dim nowrap"><%= u.timeAgo(t.created_at) %></span></li><% }) %>
           </ul>
         </div>
       </div>

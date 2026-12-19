@@ -162,7 +162,7 @@ textarea.input { min-height: 160px; resize: vertical; line-height: 1.55; }
 .menu { position: relative; }
 .menu > summary { list-style: none; cursor: pointer; border-radius: 12px; padding: 2px; }
 .menu > summary::-webkit-details-marker { display: none; }
-.menu-pop { position: absolute; right: 0; top: calc(100% + 10px); width: 250px; padding: .5rem; z-index: 50; box-shadow: 0 25px 60px rgb(0 0 0 / .5); }
+.menu-pop { position: absolute; right: 0; top: calc(100% + 10px); width: max(250px, 15.6rem); padding: .5rem; z-index: 50; box-shadow: 0 25px 60px rgb(0 0 0 / .5); }
 .menu-pop a, .menu-pop button { display: flex; width: 100%; align-items: center; gap: .65rem; padding: .6rem .7rem; border-radius: .7rem; color: var(--fg-2); font: 500 .9rem var(--font-sans); background: none; border: 0; cursor: pointer; text-align: left; }
 .menu-pop a:hover, .menu-pop button:hover { background: rgb(255 255 255 / .05); color: var(--fg); }
 .menu-pop .who { padding: .6rem .7rem .75rem; border-bottom: 1px solid var(--line); margin-bottom: .35rem; }
@@ -1258,7 +1258,13 @@ dialog::backdrop { background: rgb(5 9 18 / .45); backdrop-filter: blur(10px) sa
 /* длинные адреса и хеши не распирают карточки на телефоне */
 .grid > * { min-width: 0; }
 .tk-dl dd { min-width: 0; overflow-wrap: anywhere; }
-.tk-mini li a { display: block; flex: 1 1 auto; }
+.tk-mini li a { display: flex; align-items: center; gap: .55rem; flex: 1 1 auto; overflow: hidden; }
+.tk-mini { gap: .15rem; margin-top: .75rem !important; }
+.tk-mini li { align-items: center; padding: .45rem .55rem; margin: 0 -.55rem; border-radius: .7rem; transition: background .15s; }
+.tk-mini li:hover { background: rgb(255 255 255 / .05); }
+.tk-mini li a .tk-prio { flex: none; }
+.tk-mini li a .mono { flex: none; }
+.tk-mini-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
 .tk-mini li > span { flex-shrink: 0; }
 .tk-mini li, .tk-mini li a { min-width: 0; }
 /* Всплывающие меню лежат внутри стеклянных шапки/карточек, где размытие не работает (вложенный backdrop-filter),
@@ -1540,7 +1546,7 @@ html.will-3d:not(.has-3d) .x-fallback, html.will-3d .token-fallback { display: n
 /* Переключатель языка в меню профиля */
 .menu-lang { display: flex; align-items: center; justify-content: space-between; gap: .65rem; padding: .45rem .5rem .45rem .7rem; color: var(--fg-2); font: 500 .9rem var(--font-sans); }
 .menu-lang > span:first-child { display: flex; align-items: center; gap: .65rem; }
-.menu-pop .lang-toggle { display: inline-flex; padding: 3px; border-radius: 999px; background: rgb(0 0 0 / .25); box-shadow: inset 0 1px 2px rgb(0 0 0 / .4); }
+.menu-pop .lang-toggle { display: inline-flex; flex: none; white-space: nowrap; padding: 3px; border-radius: 999px; background: rgb(0 0 0 / .25); box-shadow: inset 0 1px 2px rgb(0 0 0 / .4); }
 .menu-pop .lang-toggle a { width: auto; padding: .22rem .65rem; border-radius: 999px; font: 600 .75rem var(--font-sans); letter-spacing: .04em; color: var(--fg-3, var(--fg-2)); box-shadow: none; }
 .menu-pop .lang-toggle a[aria-current] { background: var(--accent, #5b8cff); color: #fff; box-shadow: 0 2px 8px rgb(91 140 255 / .35); }
 .menu-pop .lang-toggle a:not([aria-current]):hover { background: rgb(255 255 255 / .08); color: var(--fg); }
@@ -1700,3 +1706,56 @@ body.page-messenger > main { flex: 1; min-height: 0; display: flex; }
 .frame-pick label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
 .frame-pick label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .av-fx::before, .av-fx::after { animation: none !important; } }
+
+/* ---------- Просмотр фото поверх страницы (DEV-39) ---------- */
+.pv { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; color: #fff; }
+.pv[open] { display: grid; place-items: center; }
+.pv::backdrop { background: rgb(4 8 18 / .9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.pv-fig { margin: 0; width: 100%; height: 100%; display: grid; place-items: center; align-content: center; gap: .8rem; padding: 4.5rem 1rem 4.5rem; box-sizing: border-box; }
+.pv-img { max-width: min(94vw, 1800px); max-height: calc(100dvh - 9rem); object-fit: contain; border-radius: .9rem; box-shadow: 0 30px 90px -20px rgb(0 0 0 / .8); background: rgb(255 255 255 / .03); }
+.pv-img.in { animation: pv-in .28s cubic-bezier(.2, 1.1, .35, 1); }
+@keyframes pv-in { from { opacity: 0; transform: scale(.94); } }
+.pv-cap { max-width: 70ch; text-align: center; font-size: .88rem; color: rgb(255 255 255 / .75); }
+.pv-cap:empty { display: none; }
+.pv-btn { position: fixed; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border-radius: 50%; border: 1px solid rgb(255 255 255 / .14); background: rgb(255 255 255 / .1); color: #fff; cursor: pointer; backdrop-filter: blur(12px); transition: background .15s, transform .15s; }
+.pv-btn:hover { background: rgb(255 255 255 / .2); }
+.pv-btn:active { transform: scale(.94); }
+.pv-close { top: 1rem; right: 1rem; }
+.pv-prev, .pv-next { top: 50%; margin-top: -1.45rem; display: none; }
+.pv-prev { left: 1rem; } .pv-next { right: 1rem; }
+.pv.pv-many .pv-prev, .pv.pv-many .pv-next { display: grid; }
+.pv-bar { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; align-items: center; gap: 1rem; padding: .45rem .95rem; border-radius: 999px; background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .1); font: 500 .8rem var(--font-sans); backdrop-filter: blur(12px); }
+.pv-count:empty { display: none; }
+.pv-orig { color: rgb(255 255 255 / .8); text-decoration: none; }
+.pv-orig:hover { color: #fff; text-decoration: underline; }
+html.pv-lock { overflow: hidden; }
+@media (max-width: 640px) { .pv-prev, .pv-next { top: auto; bottom: .9rem; margin: 0; } .pv-fig { padding: 3.8rem .5rem 4.8rem; } .pv-img { max-width: calc(100vw - 1rem); border-radius: .5rem; } }
+@media (prefers-reduced-motion: reduce) { .pv-img.in { animation: none; } }
+dialog.pv, dialog.pv[open] { animation: none; transform: none; box-shadow: none; }
+
+/* ---------- Токен ABM: спокойная минималистичная анимация вместо 3D-монеты (DEV-40) ---------- */
+.token-min { cursor: default; touch-action: auto; display: grid; place-items: center; max-width: 440px; margin: 0 auto; }
+.token-min > span { grid-area: 1 / 1; }
+.tm-halo { width: 78%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgb(91 140 255 / .32), rgb(91 140 255 / .08) 45%, transparent 70%); animation: tm-breathe 6s ease-in-out infinite; }
+.tm-ring { width: 82%; aspect-ratio: 1; border-radius: 50%; padding: 1.5px; background: conic-gradient(from 0deg, transparent 0 15%, rgb(143 176 255 / .9) 30%, transparent 45% 65%, rgb(177 140 255 / .7) 80%, transparent 95%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: fx-spin 18s linear infinite; }
+.tm-ring2 { width: 94%; padding: 1px; background: conic-gradient(from 90deg, transparent 0 40%, rgb(143 176 255 / .35) 55%, transparent 70%); animation-duration: 28s; animation-direction: reverse; }
+.tm-coin { position: relative; width: 60%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; animation: tm-float 7s ease-in-out infinite; filter: drop-shadow(0 28px 50px rgb(91 140 255 / .35)); }
+.tm-coin img { display: block; width: 100%; height: 100%; }
+.tm-sheen { position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / .22) 48%, transparent 60%); background-size: 250% 100%; animation: tm-sheen 7s ease-in-out infinite; mix-blend-mode: screen; }
+@keyframes tm-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes tm-breathe { 0%, 100% { opacity: .7; transform: scale(.97); } 50% { opacity: 1; transform: scale(1.03); } }
+@keyframes tm-sheen { 0%, 55% { background-position: 130% 0; } 85%, 100% { background-position: -30% 0; } }
+@media (prefers-reduced-motion: reduce) { .tm-halo, .tm-ring, .tm-coin, .tm-sheen { animation: none; } }
+
+/* Новый тикет: скриншоты до отправки (DEV-40) */
+.tk-new-shots { display: flex; flex-wrap: wrap; gap: .6rem; padding: .6rem; border: 1px dashed var(--line); border-radius: 1rem; transition: border-color .15s, background .15s; }
+.tk-new-shots.drag { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.tk-shot { position: relative; margin: 0; width: 6.5rem; height: 6.5rem; border-radius: .8rem; overflow: hidden; border: 1px solid var(--line); background: rgb(0 0 0 / .2); }
+.tk-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tk-shot-del { position: absolute; top: .3rem; right: .3rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 0; background: rgb(0 0 0 / .65); color: #fff; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.tk-shot-del:hover { background: var(--danger, #e5484d); }
+.tk-shot-add { width: 6.5rem; height: 6.5rem; display: grid; place-items: center; align-content: center; gap: .3rem; border-radius: .8rem; border: 1px solid var(--line); color: var(--fg-2); font-size: .78rem; cursor: pointer; transition: background .15s, color .15s; }
+.tk-shot-add:hover { background: rgb(255 255 255 / .05); color: var(--fg); }
+[data-tk-new-status].err { color: var(--danger, #e5484d); }
+.ip-geo { margin-left: .35rem; white-space: nowrap; color: var(--fg-2); font-family: var(--font-sans); }

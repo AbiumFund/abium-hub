@@ -1,10 +1,10 @@
 ---
-name: Идея / доработка
-about: Предложить новую функцию или улучшение
+name: Idea / improvement
+about: Suggest a new feature or an improvement
 labels: enhancement
 ---
 
-**Что предлагаете:**
-**Зачем это участникам:**
-**Как может выглядеть:** (набросок, пример с другого сайта)
-**Тикет на сайте (если есть):** DEV-
+**What you suggest:**
+**Why it helps members:**
+**How it could look:** (sketch, example from another site)
+**Site ticket (if any):** DEV-

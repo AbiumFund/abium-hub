@@ -1,25 +1,25 @@
-# Как участвовать в разработке
+# Contributing
 
-## Ветки и коммиты
-- Работайте в форке, ветка от `main`: `fix/короткое-описание`, `feat/…`, `docs/…`.
-- Один pull request — одна задача. Если это тикет с сайта, укажите номер: `DEV-31: …`.
-- Сообщения коммитов можно на русском или английском, в повелительном наклонении: «Добавить фильтр бесед».
+## Branches and commits
+- Work in a fork, branching from `main`: `fix/short-description`, `feat/…`, `docs/…`.
+- One pull request, one task. If it is a site ticket, include its number: `DEV-31: …`.
+- Commit messages in English (Russian is fine too), in the imperative mood: "Add chat filter".
 
-## Код
-- Node.js 24, ES-модули, без TypeScript и фреймворков на клиенте.
-- Строгая CSP: никакого inline-JS и `innerHTML` с пользовательским текстом — только `textContent`.
-- Текст сайта пишется по-русски; английский перевод — в `src/i18n/en.json`. Проверка непереведённых строк: `node scripts/i18n-extract.mjs`.
-  Пользовательский контент (сообщения, названия) помечайте `data-noi18n`, чтобы он не переводился.
-- Изменения схемы БД — в `src/db/schema.sql`, только `CREATE … IF NOT EXISTS` и безопасные миграции: на сервере живые данные.
-- Деньги и балансы ABM — только через сервисы `ledger`/`wallet`, никаких прямых `UPDATE` балансов.
+## Code
+- Node.js 24, ES modules, no TypeScript and no client-side frameworks.
+- Strict CSP: no inline JS and no `innerHTML` with user text; use `textContent`.
+- Site text is written in Russian; the English translation lives in `src/i18n/en.json`. Check for untranslated strings with `node scripts/i18n-extract.mjs`.
+  Mark user content (messages, names) with `data-noi18n` so it is not translated.
+- DB schema changes go to `src/db/schema.sql`, using only `CREATE … IF NOT EXISTS` and safe migrations: the server holds live data.
+- ABM money and balances only through the `ledger`/`wallet` services, never a direct balance `UPDATE`.
 
-## Перед pull request
+## Before a pull request
 ```bash
 npm test
 npm run build
 ```
-Новая функция — новый тест в `test/`. Помощники для тестов: `test/helpers.js` (`startApp`, `registerUser`, агент с cookie и CSRF).
+A new feature needs a new test in `test/`. Test helpers: `test/helpers.js` (`startApp`, `registerUser`, an agent with cookies and CSRF).
 
-## Чего не присылать
-- Секреты, адреса и пароли серверов, реальные ключи кошельков, дампы базы.
-- Собранные файлы `public/build/` — они собираются при деплое.
+## Do not send
+- Secrets, server addresses and passwords, real wallet keys, database dumps.
+- Built files in `public/build/`: they are built on deploy.

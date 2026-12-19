@@ -12,7 +12,7 @@
             <td class="small"><%= e.actor ? '@' + e.actor : '—' %></td>
             <td class="xs"><% if (e.target_type === 'user') { %><a class="accent" href="/admin/users/<%= e.target_id %>">user #<%= e.target_id %></a><% } else if (e.target_type) { %><%= e.target_type %> #<%= e.target_id %><% } %></td>
             <td class="xs dim mono" style="max-width:280px;overflow-wrap:anywhere"><%= Object.keys(e.meta).length ? JSON.stringify(e.meta) : '' %></td>
-            <td class="xs mono dim"><%= e.ip || '' %></td>
+            <td class="xs dim"><%- v.ipGeo(e.ip, lang) %></td>
             <td class="xs dim nowrap"><%= u.formatDate(e.created_at, true) %></td>
           </tr><% }) %></tbody>
         </table></div>

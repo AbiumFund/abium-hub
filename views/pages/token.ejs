@@ -6,10 +6,12 @@
       <p class="muted mt-2" style="font-size:1.08rem;max-width:34rem">ABM учитывает вклад участников Abium Hub и операции в сети Abium. Внутренний реестр форума связан со смарт-контрактом: накопленные ABM можно вывести в собственный кошелёк.</p>
       <div class="row row-wrap mt-3"><a href="<%= user ? '/me/wallet' : '/register' %>" class="btn btn-primary"><%= user ? 'Мой кошелёк' : 'Участвовать в ABM Reward' %> <%- v.icon('arrowRight', 18) %></a><a href="/forum/c/abm-token" class="btn btn-ghost">Обсудить</a></div>
     </div>
-    <div class="token-stage" data-coin tabindex="0" role="img" aria-label="Логотип токена ABM — покрутите монету или нажмите, чтобы подбросить">
-      <canvas></canvas>
-      <img class="token-fallback" src="/static/img/abm-token.svg" alt="" width="320" height="320">
-      <p class="token-hint"><span class="x-hint-dot"></span> Покрутите монету · клик — подбросить</p>
+    <div class="token-stage token-min" role="img" aria-label="Логотип токена ABM">
+      <span class="tm-halo"></span>
+      <span class="tm-ring"></span>
+      <span class="tm-ring tm-ring2"></span>
+      <span class="tm-coin"><img src="/static/img/abm-token.svg" alt="" width="320" height="320"><span class="tm-sheen"></span></span>
+    </div>
     </div>
   </div>
 </section>

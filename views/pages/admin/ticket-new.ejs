@@ -9,7 +9,7 @@
     <%- include('../../partials/admin-nav') %>
     <div>
       <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-error mb-2" role="alert"><%= error %></div><% } %>
-      <form method="post" action="/admin/tickets/new" class="card card-pad">
+      <form method="post" action="/admin/tickets/new" class="card card-pad" data-tk-new>
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <div class="field" style="margin-top:0">
           <label>Тип</label>
@@ -64,11 +64,18 @@
           <label for="body">Описание</label>
           <%- include('../../partials/editor', { value: d.body || '', placeholder: 'Что происходит, как воспроизвести (шаги 1, 2, 3), что ожидалось, что получилось. Поддерживается Markdown.' }) %>
         </div>
+        <div class="field">
+          <label>Скриншоты <span class="dim">(до 10, каждый до 10 МБ — можно вставить из буфера Ctrl+V)</span></label>
+          <div class="tk-new-shots" data-tk-new-shots>
+            <label class="tk-shot-add" title="Добавить скриншот"><%- v.icon('image', 20) %><span>Добавить</span><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden data-tk-new-input></label>
+          </div>
+        </div>
         <div class="row between mt-3 row-wrap">
-          <p class="xs dim">Скриншоты можно приложить на странице тикета после создания.</p>
+          <p class="xs dim" data-tk-new-status>Фото загрузятся сразу после создания тикета.</p>
           <button class="btn btn-primary" type="submit"><%- v.icon('send', 17) %> Создать тикет</button>
         </div>
       </form>
     </div>
   </div>
 </div>
+<script src="<%= asset('js/tickets.js') %>?v=<%= assetV %>" defer nonce="<%= nonce %>"></script>

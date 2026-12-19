@@ -28,7 +28,7 @@
       <div class="card">
         <div class="card-head"><h3>Последние действия</h3><% if (user.role === 'admin') { %><a href="/admin/audit" class="small accent">Журнал</a><% } %></div>
         <div class="table-wrap"><table class="table"><tbody>
-          <% recent.forEach((e) => { %><tr><td class="small"><b><%= e.label %></b></td><td class="small"><%= e.actor ? '@' + e.actor : '—' %></td><td class="xs dim"><%= e.target_type ? `${e.target_type} #${e.target_id}` : '' %></td><td class="xs dim mono"><%= e.ip || '' %></td><td class="xs dim num"><%= u.timeAgo(e.created_at) %></td></tr><% }) %>
+          <% recent.forEach((e) => { %><tr><td class="small"><b><%= e.label %></b></td><td class="small"><%= e.actor ? '@' + e.actor : '—' %></td><td class="xs dim"><%= e.target_type ? `${e.target_type} #${e.target_id}` : '' %></td><td class="xs dim"><%- v.ipGeo(e.ip, lang) %></td><td class="xs dim num"><%= u.timeAgo(e.created_at) %></td></tr><% }) %>
         </tbody></table></div>
       </div>
     </div>

@@ -20,7 +20,7 @@ export function publicRoutes({ db, forum, friends, chain, native, settings, conf
   r.get('/token', async (req, res) => {
     const tokenStats = await chain.tokenStats();
     const stats = forum.stats();
-    res.page('token', { title: 'Токен ABM', scene3d: 'coin', tokenStats, stats, draws: weeklyReward.recent(4) });
+    res.page('token', { title: 'Токен ABM', tokenStats, stats, draws: weeklyReward.recent(4) });
   });
 
   r.get('/network', async (req, res) => {

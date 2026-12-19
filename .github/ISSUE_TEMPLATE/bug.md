@@ -1,12 +1,12 @@
 ---
-name: Ошибка
-about: Что-то работает не так
+name: Bug
+about: Something does not work as expected
 labels: bug
 ---
 
-**Где:** страница или раздел (ссылка)
-**Что делали:** шаги
-**Что ожидали:**
-**Что получилось:** (скриншот, текст ошибки)
-**Браузер / устройство:**
-**Тикет на сайте (если есть):** DEV-
+**Where:** page or section (link)
+**Steps:** what you did
+**Expected:**
+**Actual:** (screenshot, error text)
+**Browser / device:**
+**Site ticket (if any):** DEV-

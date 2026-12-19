@@ -37,6 +37,8 @@ export function ticketRoutes(ctx) {
   const readFilters = (q) => {
     const f = Object.fromEntries(FILTERS.filter((k) => q[k]).map((k) => [k, String(q[k]).slice(0, 80)]));
     if (!q.status && !q.q && !q.overdue && q.all === undefined) f.status = 'open';
+    // Во вкладке «Новые» сверху — самые свежие, а не по приоритету (DEV-38)
+    if (f.status === 'new' && !f.sort) f.sort = 'created';
     return f;
   };
 

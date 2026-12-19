@@ -10,12 +10,15 @@ function webglOk() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
-if (canvas && webglOk()) start(); else document.documentElement.classList.remove('will-3d');
+// Если WebGL не поднялся или видеокарта сбросила контекст (бывает на 4K при большом буфере) —
+// убираем 3D и показываем статичную картинку, а не пустое место.
+function fallback() { document.documentElement.classList.remove('has-3d', 'will-3d'); canvas?.remove(); }
+if (canvas && webglOk()) { try { start(); } catch (e) { console.warn('3D отключено:', e); fallback(); } } else fallback();
 
 function start() {
   document.documentElement.classList.add('has-3d');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(max-width: 760px)').matches ? 1.5 : 1.75));
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fallback(); });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -267,6 +270,9 @@ function start() {
     const headerH = document.querySelector('.header')?.getBoundingClientRect().bottom || 70;
     mobileTopPx = headerH + (pad || 230) / 2 + 8;
     mobileScale = Math.min(0.55, Math.max(0.36, W / 720));
+    // Буфер не больше ~4K (8,3 Мп): на 4K-мониторах с масштабом 150–200 % иначе выходило 6720×3780 и больше
+    const cap = matchMedia('(max-width: 760px)').matches ? 1.5 : 1.75;
+    renderer.setPixelRatio(Math.max(0.75, Math.min(devicePixelRatio, cap, Math.sqrt(3840 * 2160 / (W * H)))));
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     camera.fov = mobile ? 48 : 38;
