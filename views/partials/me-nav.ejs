@@ -1,0 +1,27 @@
+<aside>
+  <div class="card card-pad" style="padding:1rem">
+    <div class="row" style="padding:.4rem .4rem .9rem">
+      <%- v.avatar(user, 44) %>
+      <div class="grow"><b class="truncate" style="display:block"><%= user.display_name || user.username %><%- v.verified(user) %></b><span class="xs dim">@<%= user.username %></span></div>
+    </div>
+    <nav class="side-nav" aria-label="Кабинет">
+      <% [
+        ['/me', 'dashboard', 'Обзор'],
+        ['/me/wallet', 'wallet', 'Кошелёк ABM'],
+        ['/messenger', 'chat', 'Сообщения', unreadMessages],
+        ['/me/friends', 'users', 'Друзья', friendRequests],
+        ['/me/notifications', 'bell', 'Уведомления', unread],
+        ['/me/bookmarks', 'bookmark', 'Закладки'],
+        ['/me/reports', 'flag', 'Мои жалобы'],
+        ['/me/support', 'help', 'Поддержка', supportUnread],
+        ['/me/profile', 'user', 'Профиль'],
+        ['/me/security', 'shield', 'Безопасность'],
+      ].forEach(([href, ic, label, n]) => { %>
+        <a href="<%= href %>"<% if (path === href || path === href + '/' || (href.length > 3 && path.startsWith(href + '/'))) { %> aria-current="page"<% } %>><%- v.icon(ic, 18) %><%= label %><% if (n) { %><span class="n badge badge-danger"><%= n %></span><% } %></a>
+      <% }) %>
+      <div class="sep"></div>
+      <a href="/u/<%= user.username %>"><%- v.icon('arrowUpRight', 18) %>Публичный профиль</a>
+      <% if (isStaff) { %><a href="/admin"><%- v.icon('settings', 18) %>Админ-панель<% if (staffBadges.total) { %><span class="badge badge-danger" style="margin-left:auto" title="Ждёт команду"><%= staffBadges.total > 99 ? '99+' : staffBadges.total %></span><% } %></a><% } %>
+    </nav>
+  </div>
+</aside>

@@ -1,0 +1,42 @@
+<% const e = edit || {}; const icons = ['chat', 'megaphone', 'coin', 'server', 'code', 'bulb', 'help', 'shield', 'coffee', 'star', 'book', 'users']; %>
+<div class="container">
+  <div class="page-head"><h1>Разделы форума</h1></div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div class="stack-lg">
+      <div class="card"><div class="table-wrap"><table class="table">
+        <thead><tr><th>#</th><th>Раздел</th><th>Доступ</th><th class="num">Тем</th><th></th></tr></thead>
+        <tbody>
+          <% rows.forEach((c) => { %>
+            <tr style="--c:<%= c.color %>">
+              <td class="dim"><%= c.position %></td>
+              <td><div class="row"><span class="cat-ico" style="width:36px;height:36px;border-radius:11px"><%- v.icon(c.icon, 17) %></span><div><b class="small"><%= c.title %></b><div class="xs dim">/forum/c/<%= c.slug %></div></div></div></td>
+              <td class="xs"><% if (c.min_abm) { %><span class="badge badge-holder">от <%= u.formatAbm(c.min_abm) %></span> <% } %><% if (c.staff_only) { %><span class="badge">темы — команда</span> <% } %><% if (c.is_hidden) { %><span class="badge badge-danger">скрыт</span><% } %></td>
+              <td class="num"><%= c.thread_count %></td>
+              <td class="num"><% if (user.role === 'admin') { %><a class="btn btn-ghost btn-xs" href="?edit=<%= c.id %>#form">Изменить</a><% if (!c.thread_count) { %> <form method="post" action="/admin/categories/<%= c.id %>/delete" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-danger btn-xs" data-confirm="Удалить раздел?">×</button></form><% } %><% } %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table></div></div>
+      <% if (user.role === 'admin') { %>
+      <form method="post" action="/admin/categories" class="card card-pad" id="form"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <% if (e.id) { %><input type="hidden" name="id" value="<%= e.id %>"><% } %>
+        <h3 style="font-size:1.05rem"><%= e.id ? `Изменить «${e.title}»` : 'Новый раздел' %></h3>
+        <div class="grid g-2 mt-2">
+          <div class="field"><label>Название</label><input class="input" name="title" required maxlength="60" value="<%= e.title || '' %>"></div>
+          <div class="field" style="margin-top:0"><label>Адрес (slug)</label><input class="input" name="slug" maxlength="40" value="<%= e.slug || '' %>" placeholder="из названия"></div>
+        </div>
+        <div class="field"><label>Описание</label><input class="input" name="description" maxlength="300" value="<%= e.description || '' %>"></div>
+        <div class="grid g-4 mt-2">
+          <div class="field"><label>Иконка</label><select class="input" name="icon"><% icons.forEach((i) => { %><option<% if (e.icon === i) { %> selected<% } %>><%= i %></option><% }) %></select></div>
+          <div class="field" style="margin-top:0"><label>Цвет</label><input class="input" type="color" name="color" value="<%= e.color || '#5b8cff' %>" style="padding:.3rem;height:46px"></div>
+          <div class="field" style="margin-top:0"><label>Порядок</label><input class="input" type="number" name="position" min="0" max="999" value="<%= e.position ?? rows.length %>"></div>
+          <div class="field" style="margin-top:0"><label>Мин. ABM для доступа</label><input class="input" name="min_abm" value="<%= e.min_abm ? u.formatAbm(e.min_abm).replace(/ /g, '') : '0' %>"></div>
+        </div>
+        <div class="row row-wrap mt-2"><label class="check"><input type="checkbox" name="staff_only"<% if (e.staff_only) { %> checked<% } %>><span>Темы создаёт только команда</span></label><label class="check"><input type="checkbox" name="is_hidden"<% if (e.is_hidden) { %> checked<% } %>><span>Скрыть раздел</span></label></div>
+        <div class="row mt-3"><button class="btn btn-primary btn-sm">Сохранить</button><% if (e.id) { %><a href="/admin/categories" class="btn btn-ghost btn-sm">Отмена</a><% } %></div>
+      </form>
+      <% } %>
+    </div>
+  </div>
+</div>

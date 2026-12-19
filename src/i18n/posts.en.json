@@ -1,0 +1,35 @@
+{
+  "_note": "Английские версии официальных постов. Ключ — точный русский текст: если пост отредактируют, перевод перестанет подставляться, пока его не обновят здесь.",
+  "posts": [
+    {
+      "title": "Добро пожаловать в Abium Hub",
+      "title_en": "Welcome to Abium Hub",
+      "body": "Это официальное сообщество платформы распределённого реестра **Abium**.\n\nЗдесь можно:\n- обсуждать сеть, ноду и токен **ABM**;\n- задавать вопросы и помогать другим;\n- получать ABM за вклад: темы, ответы и лайки от участников;\n- выводить накопленные ABM в свой EVM-кошелёк.\n\n> ABM — расчётная единица сети и сообщества, а не платёжное средство и не инвестиция.\n\nНачните с раздела **Общее обсуждение** или представьтесь в **Оффтопе**. Рады вам!",
+      "body_en": "This is the official community of the **Abium** distributed ledger platform.\n\nHere you can:\n- discuss the network, the node and the **ABM** token;\n- ask questions and help others;\n- earn ABM for your contribution: topics, replies and likes from members;\n- withdraw the ABM you have earned to your EVM wallet.\n\n> ABM is the unit of account of the network and the community, not a means of payment and not an investment.\n\nStart with the **General discussion** section or introduce yourself in **Off-topic**. Glad to have you!"
+    },
+    {
+      "title": "Как устроен токен ABM: внутренний баланс и вывод в сеть",
+      "title_en": "How the ABM token works: internal balance and on-chain withdrawal",
+      "body": "У каждого участника есть **внутренний баланс ABM** — на нём мгновенно и без комиссии учитываются награды, чаевые и переводы.\n\nКогда захотите забрать ABM в кошелёк:\n1. Привяжите кошелёк в **Кабинет → Кошелёк** (подпись бесплатна, транзакция не отправляется).\n2. Создайте заявку на вывод — сумма зарезервируется.\n3. После проверки командой нажмите **«Получить в кошелёк»**: вы отправите транзакцию в контракт `ABMRewards` с одноразовым подписанным ваучером.\n\nПараметры токена — на странице [Токен ABM](/token).",
+      "body_en": "Every member has an **internal ABM balance** — rewards, tips and transfers are credited to it instantly and with no fee.\n\nWhen you want to move ABM to your wallet:\n1. Link your wallet in **Account → Wallet** (the signature is free, no transaction is sent).\n2. Create a withdrawal request — the amount is reserved.\n3. Once the team has reviewed it, click **“Receive to wallet”**: you send a transaction to the `ABMRewards` contract with a one-time signed voucher.\n\nToken parameters are on the [ABM token](/token) page."
+    },
+    {
+      "title": "Как защитить аккаунт: 2FA и правила безопасности",
+      "title_en": "How to protect your account: 2FA and security rules",
+      "body": "Аккаунт хранит ABM, поэтому:\n\n- включите **двухфакторную защиту** (Кабинет → Безопасность) и сохраните резервные коды;\n- используйте длинный уникальный пароль — фразу из нескольких слов;\n- команда **никогда** не просит сид-фразу, приватный ключ или перевод ABM «для проверки»;\n- проверяйте список активных сеансов и завершайте незнакомые.\n\nНашли уязвимость — напишите команде лично, не публикуйте детали.",
+      "body_en": "Your account holds ABM, so:\n\n- enable **two-factor authentication** (Account → Security) and save your backup codes;\n- use a long unique password — a phrase of several words;\n- the team will **never** ask for your seed phrase, private key or an ABM transfer “for verification”;\n- check the list of active sessions and end any you don't recognise.\n\nFound a vulnerability? Write to the team privately and don't publish the details."
+    },
+    {
+      "title": "Запуск ноды Abium в regtest: пошагово",
+      "title_en": "Running an Abium node in regtest: step by step",
+      "body": "Требования: Go 1.22+, Python 3.9+ для эталонного прототипа.\n\n```bash\ncd src/go && go run ./cmd/abiumd -datadir ../../build/abium-leveldb\n```\n\nRPC поднимается на `http://127.0.0.1:27122`: `GET /status`, `POST /mine`, защищённые `/wallet/new`, `/tx/submit`, `/balance`.\n\nДелитесь логами и вопросами в этой теме.",
+      "body_en": "Requirements: Go 1.22+, Python 3.9+ for the reference prototype.\n\n```bash\ncd src/go && go run ./cmd/abiumd -datadir ../../build/abium-leveldb\n```\n\nRPC comes up at `http://127.0.0.1:27122`: `GET /status`, `POST /mine`, and the protected `/wallet/new`, `/tx/submit`, `/balance`.\n\nShare your logs and questions in this topic."
+    },
+    {
+      "title": "Идеи для дорожной карты сообщества",
+      "title_en": "Ideas for the community roadmap",
+      "body": "Что добавить в Abium Hub дальше? Пишите идеи ответами — лучшие попадут в план, а авторы получат чаевые ABM от команды.",
+      "body_en": "What should Abium Hub add next? Post your ideas as replies — the best ones will make it into the plan, and their authors will receive ABM tips from the team."
+    }
+  ]
+}

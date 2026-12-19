@@ -1,0 +1,20 @@
+<%# QR-код: отсканировать телефоном и открыть сайт в приложении MetaMask. %>
+<% if (chainInfo.mode === 'abium') { %>
+<div class="card card-pad mm-qr">
+  <% const personal = typeof user !== 'undefined' && user && !user.wallet_address; %>
+  <% if (personal) { %>
+  <img src="/me/wallet/link-qr.svg" data-link-qr width="132" height="132" alt="Персональный QR-код: привязать кошелёк MetaMask к вашему аккаунту">
+  <div>
+    <b>Привязать кошелёк с телефона</b>
+    <p class="small muted mt-1">Откройте MetaMask → сканер QR (значок в правом верхнем углу) и наведите на код. Сеть Abium добавится, кошелёк попросит подпись — и сразу привяжется к <b>@<%= user.username %></b>. Входить на сайт с телефона не нужно.</p>
+    <p class="xs dim mt-1">Код личный, одноразовый, обновляется каждые несколько минут. Не показывайте его другим.</p>
+  <% } else { %>
+  <img src="/metamask-qr.svg" width="132" height="132" alt="QR-код: открыть сайт в MetaMask на телефоне">
+  <div>
+    <b>С телефона</b>
+    <p class="small muted mt-1">Откройте MetaMask → сканер QR (значок в правом верхнем углу) и наведите на код. Сайт откроется во встроенном браузере MetaMask — там нажмите «Добавить сеть и ABM в MetaMask».<% if (typeof user === 'undefined' || !user) { %> Войдите на сайт на компьютере — и здесь появится личный QR, который сразу привяжет кошелёк к аккаунту.<% } %></p>
+  <% } %>
+    <% if (!siteUrl.startsWith('https:')) { %><p class="xs dim mt-1">Добавление сети заработает после подключения HTTPS на домене.</p><% } %>
+  </div>
+</div>
+<% } %>

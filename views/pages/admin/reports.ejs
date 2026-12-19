@@ -1,0 +1,76 @@
+<div class="container">
+  <div class="page-head"><h1>Жалобы</h1><p>Жалобы на профили участников и на сообщения форума.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div>
+      <div class="row row-wrap mb-2">
+        <a class="btn btn-sm <%= kind === 'users' ? 'btn-primary' : 'btn-ghost' %>" href="?kind=users"><%- v.icon('user', 16) %> Профили<% if (openCounts.users) { %> <span class="badge badge-danger"><%= openCounts.users %></span><% } %></a>
+        <a class="btn btn-sm <%= kind === 'posts' ? 'btn-primary' : 'btn-ghost' %>" href="?kind=posts"><%- v.icon('chat', 16) %> Сообщения<% if (openCounts.posts) { %> <span class="badge badge-danger"><%= openCounts.posts %></span><% } %></a>
+      </div>
+      <div class="card">
+        <nav class="tabs"><% [['open', 'Открытые'], ['resolved', 'Решённые'], ['dismissed', 'Отклонённые']].forEach(([k, l]) => { %><a href="?kind=<%= kind %>&status=<%= k %>" aria-current="<%= status === k %>"><%= l %></a><% }) %></nav>
+
+        <% if (kind === 'users') { %>
+          <% userRows.forEach((r) => { %>
+            <article class="ur-item">
+              <div class="row between row-wrap">
+                <div class="row">
+                  <a href="/u/<%= r.target %>"><%- v.avatar({ username: r.target, avatar_hue: r.avatar_hue, avatar_file: r.avatar_file, is_official: r.is_official }, 40) %></a>
+                  <div>
+                    <b><a class="accent" href="/u/<%= r.target %>">@<%= r.target %></a></b><% if (r.target_status === 'banned') { %> <span class="badge badge-danger">в бане</span><% } %>
+                    <div class="xs dim">жалоба #<%= r.id %> от <a href="/u/<%= r.reporter %>">@<%= r.reporter %></a> · <%= u.timeAgo(r.created_at) %><% if (r.target_total > 1) { %> · <span class="warn">всего жалоб на участника: <%= r.target_total %></span><% } %></div>
+                  </div>
+                </div>
+                <span class="badge badge-cat"><%- v.icon('flag', 11) %> <%= categoryLabel(r.category) %></span>
+              </div>
+              <% if (r.reason) { %><p class="alert alert-warn small" style="white-space:pre-wrap">«<%= r.reason %>»</p><% } %>
+              <% if (r.messages && r.messages.length) { %>
+                <div><p class="xs dim mb-2"><%- v.icon('chat', 12) %> Сообщения из личного чата (<%= r.messages.length %>), копия на момент жалобы:</p>
+                <div class="ur-msgs"><% r.messages.forEach((m) => { %><div class="rd-msg"><span class="txt"><%= m.body %></span><span class="xs dim nowrap"><%= u.formatDate(m.sent_at, true) %></span></div><% }) %></div></div>
+              <% } %>
+              <% if (r.image_file) { %><a class="ur-photo" href="/admin/report-media/<%= r.image_file %>" target="_blank" rel="noopener"><img src="/admin/report-media/<%= r.image_file %>" alt="Фото к жалобе #<%= r.id %>" loading="lazy"></a><% } %>
+              <% if (status === 'open') { %>
+                <form method="post" action="/admin/user-reports/<%= r.id %>" class="verdict"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <textarea class="input" name="comment" rows="2" maxlength="1000" placeholder="Ответ автору жалобы (необязательно) — он придёт ему в уведомления"></textarea>
+                  <div class="row row-wrap">
+                    <button class="btn btn-ok btn-xs" name="action" value="resolve"><%- v.icon('check', 14) %> Подтвердить жалобу</button>
+                    <button class="btn btn-ghost btn-xs" name="action" value="dismiss"><%- v.icon('x', 14) %> Отклонить</button>
+                    <span class="grow"></span>
+                    <a class="btn btn-danger btn-xs" href="/admin/users/<%= r.target_id %>"><%- v.icon('ban', 14) %> Открыть участника</a>
+                  </div>
+                </form>
+              <% } else { %>
+                <p class="xs dim"><%= status === 'resolved' ? 'Подтверждена' : 'Отклонена' %><% if (r.resolver) { %> · @<%= r.resolver %><% } %> · <%= u.timeAgo(r.resolved_at) %></p>
+                <% if (r.admin_comment) { %><p class="small verdict-note"><%- v.icon('chat', 13) %> <%= r.admin_comment %></p><% } %>
+              <% } %>
+            </article>
+          <% }) %>
+          <% if (!userRows.length) { %><div class="empty"><%- v.icon('check', 40) %><p>Жалоб на профили нет.</p></div><% } %>
+        <% } else { %>
+          <% rows.forEach((r) => { %>
+            <div class="list-item" style="display:block">
+              <div class="row between row-wrap small"><span><b>@<%= r.reporter %></b> → сообщение <a class="accent" href="/forum/p/<%= r.post_id %>">#<%= r.post_id %></a> от <a class="accent" href="/admin/users/<%= r.author_id %>">@<%= r.author %></a> в «<%= r.thread_title %>»</span><span class="xs dim"><%= u.timeAgo(r.created_at) %></span></div>
+              <p class="alert alert-warn mt-1 small">«<%= r.reason %>»</p>
+              <blockquote class="small muted mt-1" style="border-left:3px solid var(--line);padding-left:.8rem;margin:0;max-height:120px;overflow:auto;white-space:pre-wrap"><%= r.post_deleted ? '[удалено]' : r.body_md.slice(0, 600) %></blockquote>
+              <% if (status === 'open') { %>
+                <form method="post" action="/admin/reports/<%= r.id %>" class="verdict mt-2"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <textarea class="input" name="comment" rows="2" maxlength="1000" placeholder="Ответ автору жалобы (необязательно)"></textarea>
+                  <div class="row row-wrap">
+                    <button class="btn btn-ok btn-xs" name="action" value="resolve"><%- v.icon('check', 14) %> Подтвердить</button>
+                    <button class="btn btn-danger btn-xs" name="action" value="delete" data-confirm="Удалить сообщение и подтвердить жалобу?"><%- v.icon('trash', 14) %> Подтвердить и удалить</button>
+                    <button class="btn btn-ghost btn-xs" name="action" value="dismiss"><%- v.icon('x', 14) %> Отклонить</button>
+                    <span class="grow"></span>
+                    <a class="btn btn-ghost btn-xs" href="/admin/users/<%= r.author_id %>">Автор →</a>
+                  </div>
+                </form>
+              <% } else if (r.admin_comment) { %>
+                <p class="small verdict-note mt-1"><%- v.icon('chat', 13) %> <%= r.admin_comment %></p>
+              <% } %>
+            </div>
+          <% }) %>
+          <% if (!rows.length) { %><div class="empty"><%- v.icon('check', 40) %><p>Жалоб на сообщения нет.</p></div><% } %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>

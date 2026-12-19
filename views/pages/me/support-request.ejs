@@ -1,0 +1,14 @@
+<% const ST = { open: ['Ждёт ответа команды', 'st-open', 'clock'], answered: ['Команда ответила', 'st-ok', 'chat'], closed: ['Закрыто', 'st-no', 'lock'] }; const st = ST[req.status]; %>
+<div class="container">
+  <div class="page-head">
+    <p class="small"><a class="accent" href="/me/support"><%- v.icon('arrowRight', 14, 'flip') %> Все обращения</a></p>
+    <h1>#<%= req.id %> · <%= req.subject %></h1>
+    <p><%= categoryLabel(req.category) %> · создано <%= u.formatDate(req.created_at, true) %> <span class="report-st <%= st[1] %>"><%- v.icon(st[2], 13) %> <%= st[0] %></span></p>
+  </div>
+  <div class="layout-left">
+    <%- include('../../partials/me-nav') %>
+    <div class="card card-pad">
+      <%- include('../../partials/support-thread', { asStaff: false }) %>
+    </div>
+  </div>
+</div>

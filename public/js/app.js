@@ -1,0 +1,411 @@
+// Abium Hub — клиентский JS. Без фреймворков и без inline-кода (строгая CSP).
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const csrf = () => $('meta[name="csrf-token"]')?.content ?? '';
+
+  async function post(url, body = {}) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf() },
+      body: JSON.stringify(body),
+      credentials: 'same-origin',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Ошибка ${res.status}`);
+    return data;
+  }
+
+  // Лента меню кабинета на телефоне: активная вкладка сразу видна
+  if (matchMedia('(max-width: 899px)').matches) {
+    const cur = document.querySelector('.layout-left > aside .side-nav a[aria-current="page"]');
+    if (cur) cur.parentElement.scrollLeft = cur.offsetLeft - 12;
+  }
+
+  function toast(text, type = 'ok') {
+    const el = document.createElement('div');
+    el.className = `alert alert-${type === 'ok' ? 'ok' : 'error'} toast`;
+    el.setAttribute('role', 'status');
+    el.textContent = text;
+    $('#toasts').append(el);
+    setTimeout(() => el.remove(), 5000);
+  }
+  $$('.toast').forEach((t) => setTimeout(() => t.remove(), 6000));
+
+  // Меню
+  $$('[data-toggle]').forEach((b) => b.addEventListener('click', () => {
+    const t = $(b.dataset.toggle);
+    const open = t.classList.toggle('hidden') === false;
+    b.setAttribute('aria-expanded', String(open));
+  }));
+  document.addEventListener('click', (e) => {
+    $$('details.menu[open]').forEach((d) => { if (!d.contains(e.target)) d.removeAttribute('open'); });
+  });
+
+  // Поддержка: выбор заказа показывается только для темы «Заказ ABM» (DEV-24)
+  $$('[data-support-form]').forEach((f) => {
+    const cat = $('[data-support-cat]', f), box = $('[data-support-order]', f);
+    if (!cat || !box) return;
+    const sync = () => { box.classList.toggle('hidden', cat.value !== 'order'); const sel = $('select', box); if (sel) sel.required = cat.value === 'order'; };
+    cat.addEventListener('change', sync); sync();
+  });
+
+  // Подтверждение опасных действий
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-confirm]');
+    if (b && !window.confirm(b.dataset.confirm)) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  // Пароли: показать / сила
+  $$('[data-reveal]').forEach((b) => b.addEventListener('click', () => {
+    const i = $(b.dataset.reveal);
+    i.type = i.type === 'password' ? 'text' : 'password';
+  }));
+  $$('[data-strength]').forEach((i) => {
+    const bar = i.closest('.field')?.querySelector('.strength i');
+    const hint = i.closest('.field')?.querySelector('[data-strength-hint]');
+    i.addEventListener('input', () => {
+      const v = i.value;
+      let s = Math.min(4, Math.floor(v.length / 4));
+      if (/[A-ZА-Я]/.test(v) && /[a-zа-я]/.test(v)) s++;
+      if (/\d/.test(v)) s++;
+      if (/[^\w\sа-яА-Я]/.test(v)) s++;
+      if (v.length < 10) s = Math.min(s, 2);
+      const pct = Math.min(100, s * 15);
+      if (bar) { bar.style.width = `${pct}%`; bar.style.background = pct < 40 ? 'var(--danger)' : pct < 75 ? 'var(--warn)' : 'var(--ok)'; }
+      if (hint) hint.textContent = v.length < 10 ? `Ещё ${10 - v.length} симв. минимум` : pct < 75 ? 'Неплохо. Длиннее — надёжнее.' : 'Надёжный пароль';
+    });
+  });
+
+  // Регистрация: проверка логина
+  const reg = $('[data-register]');
+  if (reg) {
+    const u = $('#username', reg);
+    const hint = $('[data-hint-for="username"]', reg);
+    let t;
+    u.addEventListener('input', () => {
+      clearTimeout(t);
+      if (!/^[a-zA-Z0-9_]{3,24}$/.test(u.value)) { hint.textContent = 'Латиница, цифры и _, 3–24 символа.'; hint.className = 'hint'; return; }
+      t = setTimeout(async () => {
+        const r = await fetch(`/register/check?username=${encodeURIComponent(u.value)}`).then((x) => x.json()).catch(() => ({}));
+        hint.textContent = r.username === false ? 'Этот логин уже занят' : 'Логин свободен';
+        hint.className = r.username === false ? 'err' : 'hint ok';
+      }, 350);
+    });
+  }
+
+  // Бегемотик
+  const PHRASES = ['Привет! Я охраняю блоки.', 'Блокчейн — моя любимая лужа.', 'Ed25519 и BLAKE3 — мои друзья.', 'Ещё один блок — и обед!', 'Включите 2FA, пожалуйста 🙏', 'Сид-фразу никому не говори!'];
+  $$('[data-hippo]').forEach((w) => {
+    const svg = $('svg', w);
+    const pupils = $('.hippo-pupils', w);
+    const say = $('.hippo-say', w);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!w.hasAttribute('data-lost') && !reduce) {
+      addEventListener('pointermove', (e) => {
+        const b = svg.getBoundingClientRect();
+        const dx = e.clientX - (b.left + b.width / 2);
+        const dy = e.clientY - (b.top + b.height * 0.4);
+        const len = Math.hypot(dx, dy) || 1;
+        pupils.setAttribute('transform', `translate(${((dx / len) * 3).toFixed(2)} ${((dy / len) * 2.5).toFixed(2)})`);
+      }, { passive: true });
+    }
+    $('button', w).addEventListener('click', () => {
+      svg.classList.remove('hippo-jump'); void svg.getBBox(); svg.classList.add('hippo-jump');
+      say.textContent = PHRASES[Math.floor(Math.random() * PHRASES.length)];
+      say.classList.remove('hidden');
+      clearTimeout(w._t); w._t = setTimeout(() => say.classList.add('hidden'), 2600);
+    });
+  });
+
+  // Редактор Markdown
+  $$('[data-editor]').forEach((ed) => {
+    const ta = $('textarea', ed);
+    const pv = $('.preview', ed);
+    $$('[data-md]', ed).forEach((b) => b.addEventListener('click', () => {
+      const [pre, post] = b.dataset.md.replace(/\\n/g, '\n').split('|');
+      const { selectionStart: s, selectionEnd: e, value } = ta;
+      ta.value = value.slice(0, s) + pre + value.slice(s, e) + post + value.slice(e);
+      ta.focus();
+      ta.selectionStart = s + pre.length; ta.selectionEnd = e + pre.length;
+    }));
+    $('[data-preview]', ed)?.addEventListener('click', async (ev) => {
+      const b = ev.currentTarget;
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', String(on));
+      if (on) {
+        pv.innerHTML = '<p class="dim">Загрузка…</p>';
+        try { pv.innerHTML = (await post('/forum/preview', { body: ta.value })).html || '<p class="dim">Пусто</p>'; } catch (e) { pv.textContent = e.message; }
+      }
+      pv.classList.toggle('hidden', !on); ta.classList.toggle('hidden', on);
+    });
+    ta.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') ta.form?.requestSubmit(); });
+    // Эмодзи и стикеры: вставляется код вида :fire:, картинку подставляет сервер (DEV-17)
+    const pop = $('[data-emoji-pop]', ed), tog = $('[data-emoji-toggle]', ed);
+    if (pop && tog) {
+      const show = (on) => { pop.classList.toggle('hidden', !on); tog.setAttribute('aria-expanded', String(on)); };
+      tog.addEventListener('click', () => show(pop.classList.contains('hidden')));
+      $$('[data-emoji-tab]', pop).forEach((t) => t.addEventListener('click', () => {
+        $$('[data-emoji-tab]', pop).forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+        $$('[data-emoji-panel]', pop).forEach((p) => p.classList.toggle('hidden', p.dataset.emojiPanel !== t.dataset.emojiTab));
+      }));
+      pop.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-emoji]');
+        if (!b) return;
+        const { selectionStart: s, selectionEnd: en, value } = ta;
+        const before = value.slice(0, s);
+        // стикер — отдельной строкой, эмодзи — через пробел от текста
+        const ins = b.hasAttribute('data-block')
+          ? `${before && !before.endsWith('\n') ? '\n' : ''}${b.dataset.emoji}\n`
+          : `${before && !/\s$/.test(before) ? ' ' : ''}${b.dataset.emoji}`;
+        ta.value = before + ins + value.slice(en);
+        ta.focus();
+        ta.selectionStart = ta.selectionEnd = s + ins.length;
+        if (b.hasAttribute('data-block')) show(false);
+      });
+      document.addEventListener('click', (e) => { if (!ed.contains(e.target)) show(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') show(false); });
+    }
+  });
+
+  // Лайки
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-like]');
+    if (!b) return;
+    b.disabled = true;
+    try {
+      const r = await post(`/forum/p/${b.dataset.like}/like`);
+      b.classList.toggle('on', r.liked); b.setAttribute('aria-pressed', String(r.liked));
+      $('span', b).textContent = r.count;
+    } catch (err) { toast(err.message, 'error'); }
+    b.disabled = false;
+  });
+
+  // Закладки
+  $$('[data-bookmark]').forEach((b) => b.addEventListener('click', async () => {
+    try {
+      const r = await post(`/forum/t/${b.dataset.bookmark}/bookmark`);
+      b.setAttribute('aria-pressed', String(r.bookmarked));
+      $('span', b).textContent = r.bookmarked ? 'В закладках' : 'В закладки';
+    } catch (err) { toast(err.message, 'error'); }
+  }));
+
+  // Цитирование
+  $$('[data-quote]').forEach((b) => b.addEventListener('click', () => {
+    const src = $(`#src${b.dataset.quote}`)?.content.textContent ?? '';
+    const ta = $('#reply-body');
+    if (!ta) return;
+    const q = src.trim().split('\n').slice(0, 12).map((l) => `> ${l}`).join('\n');
+    ta.value += `${ta.value ? '\n\n' : ''}> **@${b.dataset.author}** писал(а):\n${q}\n\n`;
+    ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }));
+
+  // Диалоги
+  $$('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+  const tipDlg = $('#tip-dialog');
+  let tipPost = null;
+  $$('[data-tip]').forEach((b) => b.addEventListener('click', () => {
+    tipPost = b.dataset.tip;
+    $('[data-tip-to]', tipDlg).textContent = `@${b.dataset.to}`;
+    $('[data-tip-err]', tipDlg).classList.add('hidden');
+    tipDlg.showModal();
+  }));
+  if (tipDlg) {
+    $$('[data-amount]', tipDlg).forEach((b) => b.addEventListener('click', () => { $('#tip-amount').value = b.dataset.amount; }));
+    $('[data-tip-form]').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = $('[data-tip-err]', tipDlg);
+      try {
+        const r = await post(`/forum/p/${tipPost}/tip`, { amount: $('#tip-amount').value });
+        $$('[data-balance]').forEach((el) => { el.textContent = r.balanceText; });
+        tipDlg.close();
+        toast('Чаевые отправлены — спасибо, что поддерживаете авторов!');
+      } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+    });
+  }
+  const repDlg = $('#report-dialog');
+  let repPost = null;
+  $$('[data-report]').forEach((b) => b.addEventListener('click', () => { repPost = b.dataset.report; repDlg.showModal(); }));
+  $('[data-report-form]')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try { await post(`/forum/p/${repPost}/report`, { reason: $('#report-reason').value }); repDlg.close(); toast('Жалоба отправлена модераторам'); } catch (ex) { toast(ex.message, 'error'); }
+  });
+
+  // Копирование
+  $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    await navigator.clipboard.writeText($(b.dataset.copy).innerText.replace(/\s+/g, '\n'));
+    toast('Скопировано');
+  }));
+
+  // Профиль: цвет аватара
+  const hue = $('[data-hue]');
+  hue?.addEventListener('input', () => {
+    $('[data-avatar-preview] .avatar')?.style.setProperty('--h', hue.value);
+    $('[data-banner-preview]')?.style.setProperty('--h', hue.value);
+  });
+
+  // ---------- Загрузка аватарки и шапки (файл уходит как есть, проверка и обработка — на сервере) ----------
+  document.querySelectorAll('[data-upload]').forEach((input) => input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    const kind = input.dataset.upload;
+    const status = $('[data-upload-status]');
+    const say = (text, cls = '') => { if (status) { status.textContent = text; status.className = `xs mt-1 ${cls}`; } };
+    input.value = '';
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(file.type)) return say('Поддерживаются JPG, PNG, WebP, GIF, AVIF', 'err');
+    if (file.size > 8 * 1024 * 1024) return say('Файл больше 8 МБ', 'err');
+    const preview = kind === 'avatar' ? $('[data-avatar-preview]') : $('[data-banner-preview]');
+    preview?.classList.add('is-busy');
+    say('Проверяем изображение…');
+    try {
+      const res = await fetch(`/me/profile/${kind}`, { method: 'POST', body: file, headers: { 'Content-Type': file.type, Accept: 'application/json', 'X-CSRF-Token': csrf() } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Не удалось загрузить изображение');
+      if (kind === 'avatar') preview.innerHTML = `<img class="avatar avatar-img" src="${data.url}" alt="" width="96" height="96" style="--s:96px">`;
+      else { preview.style.backgroundImage = `url('${data.url}')`; preview.classList.add('has-img'); }
+      say('Готово! Изображение прошло проверку и сохранено.', 'ok-text');
+      toast(kind === 'avatar' ? 'Аватар обновлён' : 'Шапка обновлена');
+    } catch (ex) { say(ex.message, 'err'); toast(ex.message, 'error'); }
+    finally { preview?.classList.remove('is-busy'); }
+  }));
+
+  // Перевод: получатель из ссылки ?to=
+  const toInput = $('#to');
+  const qTo = new URLSearchParams(location.search).get('to');
+  if (toInput && qTo) toInput.value = `@${qTo.replace(/[^\w]/g, '')}`;
+
+  // ---------- Кошелёк (EIP-1193: MetaMask, Rabby и др.) ----------
+  const eth = () => window.ethereum;
+  async function ensureChain(chainId) {
+    const hex = `0x${Number(chainId).toString(16)}`;
+    const cur = await eth().request({ method: 'eth_chainId' });
+    if (cur !== hex) await eth().request({ method: 'wallet_switchEthereumChain', params: [{ chainId: hex }] });
+  }
+  /**
+   * Привязать кошелёк к аккаунту подписью (без газа). Используется на странице кошелька
+   * и после кнопки «Добавить сеть и ABM в MetaMask» на страницах токена и сети.
+   */
+  async function linkWallet(chainId, base = '/me/wallet') {
+    if (!eth()) throw new Error('Кошелёк не найден. Установите MetaMask или откройте сайт в браузере кошелька.');
+    // Сначала переключаемся на сеть Abium: MetaMask выдаёт сайту доступ к аккаунту отдельно для каждой сети.
+    if (chainId) await ensureChain(chainId).catch(() => {});
+    // Мобильный MetaMask иногда отдаёт пустой список, пока сайт не подключён: запрашиваем разрешение явно.
+    let accounts = await eth().request({ method: 'eth_requestAccounts' }).catch(() => []);
+    if (!accounts?.length) {
+      await eth().request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] }).catch(() => {});
+      accounts = await eth().request({ method: 'eth_accounts' });
+    }
+    const address = accounts?.[0] ?? eth().selectedAddress;
+    if (!address) throw new Error('Кошелёк не передал адрес. В MetaMask разрешите сайту доступ к аккаунту (значок сайта вверху → Connect) и нажмите ещё раз.');
+    const ch = await post(`${base}/challenge`, { address });
+    const hexMsg = `0x${[...new TextEncoder().encode(ch.message)].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+    let signature;
+    try {
+      signature = await eth().request({ method: 'personal_sign', params: [hexMsg, address] });
+    } catch (e) {
+      if (e?.code === 4001 || !/address/i.test(e?.message || '')) throw e;
+      // Адрес не разрешён сайту в текущей сети — просим разрешение заново и повторяем подпись
+      await eth().request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] });
+      const [again] = await eth().request({ method: 'eth_accounts' });
+      if (!again || again.toLowerCase() !== address.toLowerCase()) throw new Error(`В MetaMask выберите аккаунт ${address} и нажмите ещё раз`);
+      signature = await eth().request({ method: 'personal_sign', params: [hexMsg, again] });
+    }
+    await post(`${base}/link`, { nonce: ch.nonce, signature });
+    return address;
+  }
+  window.abiumLinkWallet = linkWallet;
+
+  // Страница из персонального QR (/w/код): телефон в браузере MetaMask, вход на сайт не нужен.
+  const qrBtn = $('[data-qr-link]');
+  if (qrBtn) {
+    const cfg = JSON.parse(qrBtn.dataset.qrLink);
+    const msg = $('[data-qr-link-msg]');
+    const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('danger', Boolean(bad)); };
+    let busy = false;
+    const run = async () => {
+      if (busy) return;
+      if (!eth()) {
+        if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && location.protocol === 'https:') { location.href = `https://metamask.app.link/dapp/${location.host}${location.pathname}`; return; }
+        return say('Откройте эту страницу в приложении MetaMask: сканер QR в MetaMask или вкладка «Браузер».', true);
+      }
+      busy = true; qrBtn.disabled = true;
+      try {
+        say('Добавляем сеть Abium…');
+        await window.abiumAddNetwork?.(cfg);
+        say('Подпишите сообщение в кошельке…');
+        const address = await linkWallet(cfg.chainId, `/w/${cfg.token}`);
+        qrBtn.remove();
+        say(`Готово: кошелёк ${address.slice(0, 6)}…${address.slice(-4)} привязан. Можно вернуться к компьютеру — страница там обновится сама.`);
+      } catch (e) {
+        say(e?.code === 4001 ? 'Вы отменили запрос в кошельке. Нажмите «Привязать кошелёк», чтобы попробовать снова.' : (e?.message || 'Не удалось привязать кошелёк'), true);
+      } finally { busy = false; qrBtn.disabled = false; }
+    };
+    qrBtn.addEventListener('click', run);
+    // В MetaMask запускаем сразу, без лишнего нажатия
+    if (eth()) addEventListener('load', () => setTimeout(run, 300), { once: true });
+  }
+
+  // Персональный QR на компьютере: обновляем код до истечения и перезагружаем страницу, когда кошелёк привязан.
+  const myQr = $('[data-link-qr]');
+  if (myQr) {
+    setInterval(() => { myQr.src = `/me/wallet/link-qr.svg?t=${Date.now()}`; }, 8 * 60 * 1000);
+    const poll = setInterval(async () => {
+      if (document.hidden) return;
+      const r = await fetch('/me/wallet/status', { headers: { Accept: 'application/json' } }).then((x) => x.json()).catch(() => null);
+      if (r?.address) { clearInterval(poll); toast(`Кошелёк ${r.address.slice(0, 6)}…${r.address.slice(-4)} привязан`); setTimeout(() => location.reload(), 1200); }
+    }, 4000);
+  }
+  $('[data-link-wallet]')?.addEventListener('click', async (e) => {
+    const b = e.currentTarget;
+    const err = $('[data-link-err]');
+    err.classList.add('hidden');
+    b.disabled = true;
+    try {
+      await linkWallet(b.dataset.chain);
+      location.reload();
+    } catch (ex) { err.textContent = ex?.code === 4001 ? 'Вы отменили запрос в кошельке' : ex.message || 'Не удалось привязать кошелёк'; err.classList.remove('hidden'); }
+    b.disabled = false;
+  });
+  $('[data-refresh-onchain]')?.addEventListener('click', async () => {
+    try { const r = await post('/me/wallet/refresh'); $('[data-onchain]').textContent = r.text; toast('Баланс обновлён'); } catch (ex) { toast(ex.message, 'error'); }
+  });
+  $$('[data-claim]').forEach((b) => b.addEventListener('click', async () => {
+    if (!eth()) return toast('Нужен кошелёк (MetaMask и т.п.)', 'error');
+    b.disabled = true;
+    try {
+      const v = await fetch(`/me/wallet/withdraw/${b.dataset.claim}/claim`, { headers: { Accept: 'application/json' } }).then((r) => r.json());
+      if (v.error) throw new Error(v.error);
+      await ensureChain(v.chainId);
+      const [from] = await eth().request({ method: 'eth_requestAccounts' });
+      if (from.toLowerCase() !== v.from.toLowerCase()) throw new Error(`Переключитесь в кошельке на адрес ${v.from}`);
+      const tx = await eth().request({ method: 'eth_sendTransaction', params: [{ from, to: v.to, data: v.data }] });
+      toast('Транзакция отправлена. Ждём подтверждения…');
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => setTimeout(r, 4000));
+        const rc = await eth().request({ method: 'eth_getTransactionReceipt', params: [tx] });
+        if (rc) {
+          if (rc.status !== '0x1') throw new Error('Транзакция отклонена контрактом');
+          await post(`/me/wallet/withdraw/${b.dataset.claim}/claimed`, { tx });
+          return location.reload();
+        }
+      }
+      toast('Транзакция ещё в пути — обновите страницу позже');
+    } catch (ex) { toast(ex.message || 'Ошибка', 'error'); }
+    b.disabled = false;
+  }));
+  $('[data-add-token]')?.addEventListener('click', async (e) => {
+    if (!eth()) return toast('Нужен кошелёк (MetaMask и т.п.)', 'error');
+    const t = JSON.parse(e.currentTarget.dataset.addToken);
+    try {
+      await ensureChain(t.chainId);
+      await eth().request({ method: 'wallet_watchAsset', params: { type: 'ERC20', options: { address: t.address, symbol: 'ABM', decimals: 8, image: `${location.origin}/static/img/abm-token.svg` } } });
+    } catch (ex) { toast(ex.message, 'error'); }
+  });
+
+  // Присутствие «в сети»: пока вкладка открыта и видна, раз в минуту отмечаемся на сервере.
+  if ($('meta[name="csrf-token"]') && document.querySelector('[data-user-menu], .user-menu, a[href="/me"]')) {
+    const ping = () => { if (document.visibilityState === 'visible') fetch('/me/ping', { credentials: 'same-origin', cache: 'no-store' }).catch(() => {}); };
+    setInterval(ping, 60_000);
+    document.addEventListener('visibilitychange', ping);
+  }
+})();

@@ -1,0 +1,15 @@
+<div class="container">
+  <div class="page-head"><h1>Реестр ABM</h1><p>Все движения внутреннего баланса.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div class="stack-lg">
+      <% if (mismatches.length) { %><div class="alert alert-error">Расхождения: <% mismatches.forEach((m) => { %>@<%= m.username %> (баланс <%= u.formatAbm(m.balance) %>, журнал <%= u.formatAbm(m.ledger_sum) %>) <% }) %></div><% } else { %><div class="alert alert-ok"><%- v.icon('check', 16) %> Сверка пройдена: балансы всех пользователей совпадают с журналом.</div><% } %>
+      <div class="grid g-4"><% byKind.forEach((k) => { %><div class="card kpi"><p class="k"><%= k.kind %></p><p class="v abm" style="font-size:1.1rem"><%= u.formatAbm(k.s, { sign: true, digits: 2 }) %></p><p class="xs dim"><%= k.c %> операций</p></div><% }) %></div>
+      <div class="card"><div class="table-wrap"><table class="table">
+        <thead><tr><th>#</th><th>Пользователь</th><th>Тип</th><th>Ссылка / комментарий</th><th>Когда</th><th class="num">Сумма</th><th class="num">Остаток</th></tr></thead>
+        <tbody><% rows.forEach((r) => { %><tr><td class="dim xs"><%= r.id %></td><td><a class="accent small" href="/admin/users/<%= r.user_id %>">@<%= r.username %></a></td><td class="xs"><%= r.kind %></td><td class="xs dim"><%= r.ref || '' %> <%= r.memo %></td><td class="xs dim nowrap"><%= u.formatDate(r.created_at, true) %></td><td class="num abm <%= r.delta > 0 ? 'pos' : 'neg' %>"><%= u.formatAbm(r.delta, { sign: true }) %></td><td class="num abm dim small"><%= u.formatAbm(r.balance_after, { digits: 2 }) %></td></tr><% }) %></tbody>
+      </table></div></div>
+      <%- include('../../partials/pager', { pg }) %>
+    </div>
+  </div>
+</div>

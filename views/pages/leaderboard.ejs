@@ -1,0 +1,20 @@
+<div class="container">
+  <div class="page-head"><h1>Рейтинг участников</h1><p>Самые полезные, активные и обеспеченные ABM участники сообщества. <a class="accent" href="/levels">Как растёт уровень →</a></p></div>
+  <div class="card">
+    <nav class="tabs"><a href="?by=xp" aria-current="<%= by === 'xp' %>">По уровню</a><a href="?by=reputation" aria-current="<%= by === 'reputation' %>">По репутации</a><a href="?by=posts" aria-current="<%= by === 'posts' %>">По сообщениям</a><a href="?by=balance" aria-current="<%= by === 'balance' %>">По балансу ABM</a></nav>
+    <div class="table-wrap"><table class="table lb-table">
+      <thead><tr><th>#</th><th>Участник</th><th class="num"><span class="hide-sm">Уровень</span><span class="show-sm">Ур.</span></th><th class="num hide-sm">Репутация</th><th class="num hide-sm">Сообщений</th><th class="num hide-sm">Тем</th><th class="num">ABM</th></tr></thead>
+      <tbody>
+      <% rows.forEach((m, i) => { const lvl = u.levelOf(m.reputation, m); %>
+        <tr>
+          <td><b class="<%= i < 3 ? 'gold' : 'dim' %>"><%= i < 3 ? ['🥇','🥈','🥉'][i] : i + 1 %></b></td>
+          <td><a href="/u/<%= m.username %>" class="row"><%- v.presenceAvatar(m, 36, pres(m)) %><span><b><%= m.display_name || m.username %><%- v.verified(m) %></b> <%- v.roleBadge(m.role, m.is_system, m.dev_rank) %><span class="xs dim" style="display:block">@<%= m.username %> · <%= lvl.title %></span></span></a></td>
+          <td class="num"><span class="lvl-chip" style="--lc:<%= lvl.color %>"><%= lvl.index %></span> <span class="xs dim hide-sm"><%= lvl.xp %> XP</span></td>
+          <td class="num hide-sm"><b><%= m.reputation %></b></td><td class="num hide-sm"><%= m.post_count %></td><td class="num hide-sm"><%= m.thread_count %></td>
+          <td class="num abm"><% if (m.hide_balance && !(user && (user.id === m.id || isStaff))) { %><span class="dim"><%- v.icon('eyeOff', 13) %> скрыт</span><% } else { %><%= u.formatAbm(m.balance, { digits: 2 }) %><% } %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+  </div>
+</div>

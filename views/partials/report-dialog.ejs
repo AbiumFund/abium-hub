@@ -1,0 +1,43 @@
+<%# Окно жалобы на участника. Без JS — обычная форма (без фото); social.js отправляет её с фото и анимацией. %>
+<dialog class="report-dialog" id="user-report" data-report-dialog aria-labelledby="rd-title">
+  <form method="post" action="/me/report/<%= target.username %>" class="rd-form" data-user-report-form data-user="<%= target.username %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="rd-head">
+      <span class="rd-ic"><%- v.icon('flag', 20) %></span>
+      <div class="grow"><h2 id="rd-title">Пожаловаться на @<%= target.username %></h2><p class="xs dim">Жалобу увидит только команда Abium. @<%= target.username %> не узнает, кто её отправил.</p></div>
+      <a href="#" class="btn-icon" data-report-close aria-label="Закрыть"><%- v.icon('x', 20) %></a>
+    </div>
+    <div class="rd-msgs hidden" data-report-msgs>
+      <p class="label">Сообщения в жалобе <span class="badge badge-cat" data-report-msgs-count></span></p>
+      <div class="rd-msgs-list" data-report-msgs-list></div>
+    </div>
+    <fieldset class="rd-cats">
+      <legend class="label">Что случилось?</legend>
+      <% categories.forEach((c, i) => { %>
+        <label class="rd-cat" style="--i:<%= i %>"><input type="radio" name="category" value="<%= c.key %>" required><span><%- v.icon(c.icon, 16) %><%= c.label %></span></label>
+      <% }) %>
+    </fieldset>
+    <div class="field mt-2">
+      <label for="rd-reason">Подробности <span class="dim xs">(необязательно, для «Другое» — обязательно)</span></label>
+      <textarea id="rd-reason" class="input" name="reason" maxlength="1000" rows="3" placeholder="Опишите, что произошло: где, когда, ссылки на сообщения…"></textarea>
+    </div>
+    <div class="field mt-2" data-js-only hidden>
+      <span class="label">Фото-доказательство <span class="dim xs">(необязательно)</span></span>
+      <label class="rd-drop" data-drop>
+        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" data-report-file>
+        <span class="rd-drop-empty"><%- v.icon('image', 22) %><span>Прикрепите скриншот — перетащите сюда или нажмите</span><span class="xs dim">JPG, PNG, WebP · до 8 МБ</span></span>
+        <span class="rd-preview hidden"><img alt="Превью прикреплённого фото" data-preview><button type="button" class="rd-remove" data-remove-file aria-label="Убрать фото"><%- v.icon('x', 16) %></button></span>
+      </label>
+    </div>
+    <div class="row mt-3" style="justify-content:flex-end">
+      <a href="#" class="btn btn-ghost" data-report-close>Отмена</a>
+      <button class="btn btn-danger-solid" type="submit"><%- v.icon('send', 16) %> Отправить жалобу</button>
+    </div>
+  </form>
+  <div class="rd-done hidden" role="status">
+    <div class="rd-check"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div>
+    <h2>Жалоба отправлена</h2>
+    <p class="small muted">Команда рассмотрит её и примет меры. Если участник вам мешает, его можно заблокировать — тогда он не сможет вам писать.</p>
+    <div class="row mt-3" style="justify-content:center"><a href="#" class="btn btn-ghost" data-report-close>Готово</a></div>
+  </div>
+</dialog>

@@ -1,0 +1,35 @@
+<%# Подробности операции по балансу ABM: хэш, статус, связанная транзакция в сети. %>
+<div class="container">
+  <div class="layout-left">
+    <%- include('../../partials/me-nav') %>
+    <div class="stack-lg">
+      <p class="small"><a class="accent" href="/me/wallet">← Кошелёк ABM</a></p>
+      <div class="card card-pad">
+        <div class="row between row-wrap"><h1 style="font-size:1.4rem"><%= op.label %></h1>
+          <span class="badge badge-<%= op.statusTone %>"><%= op.status %></span></div>
+        <p class="abm <%= op.delta > 0 ? 'pos' : 'neg' %> mt-1" style="font-size:1.6rem;font-weight:700"><%= u.formatAbm(op.delta, { sign: true }) %> ABM</p>
+        <dl class="tk-dl mt-3">
+          <dt>Хэш операции</dt><dd class="mono xs" style="overflow-wrap:anywhere"><%= op.hash %></dd>
+          <dt>Дата</dt><dd><%= u.formatDate(op.created_at, true) %></dd>
+          <dt>Остаток после</dt><dd class="abm"><%= u.formatAbm(op.balance_after, { digits: 4 }) %> ABM</dd>
+          <% if (op.memo) { %><dt>Комментарий</dt><dd><%= op.memo %></dd><% } %>
+          <% if (op.details && op.details.type === 'withdrawal') { %>
+            <dt>Вывод</dt><dd>№<%= op.details.id %> на адрес <span class="mono xs" style="overflow-wrap:anywhere"><%= op.details.address %></span></dd>
+            <% if (op.details.note) { %><dt>Ответ команды</dt><dd><%= op.details.note %></dd><% } %>
+          <% } %>
+          <% if (op.details && op.details.type === 'exchange') { %>
+            <dt>Покупка</dt><dd><a class="accent" href="/buy/order/<%= op.details.id %>">Заказ №<%= op.details.id %></a> · оплата в <%= op.details.asset %></dd>
+          <% } %>
+          <% if (op.details && op.details.type === 'post') { %>
+            <dt>Сообщение</dt><dd><a class="accent" href="/forum/p/<%= op.details.id %>">#<%= op.details.id %></a></dd>
+          <% } %>
+          <dt>Транзакция в сети</dt>
+          <dd><% if (op.tx) { %>
+            <span class="xs dim"><%= op.tx.network %></span><br>
+            <% if (op.tx.url) { %><a class="accent mono xs" style="overflow-wrap:anywhere" href="<%= op.tx.url %>"<% if (!op.tx.internal) { %> target="_blank" rel="noopener noreferrer"<% } %>><%= op.tx.hash %></a><% } else { %><span class="mono xs" style="overflow-wrap:anywhere"><%= op.tx.hash %></span><% } %>
+          <% } else { %><span class="dim small">нет — операция внутри баланса Abium Hub, без блокчейна</span><% } %></dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>

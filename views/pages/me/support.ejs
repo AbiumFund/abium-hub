@@ -1,0 +1,52 @@
+<% const ST = { open: ['Ждёт ответа команды', 'st-open', 'clock'], answered: ['Команда ответила', 'st-ok', 'chat'], closed: ['Закрыто', 'st-no', 'lock'] }; %>
+<div class="container">
+  <div class="page-head"><h1>Поддержка</h1><p>Напишите команде Abium, если что-то пошло не так: оплатили ABM, а токены не пришли, не получается войти, нашли ошибку. Ответ придёт в уведомления и на почту.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/me-nav') %>
+    <div class="stack">
+      <div class="card card-pad" id="new">
+        <h2 style="font-size:1.1rem"><%- v.icon('plus', 18) %> Новое обращение</h2>
+        <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-danger small mt-2"><%- v.icon('alert', 16) %><span><%= error %></span></div><% } %>
+        <form class="stack mt-2" method="post" action="/me/support" data-support-form>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="field"><span>Тема</span>
+            <select class="input" name="category" required data-support-cat>
+              <option value="">Выберите…</option>
+              <% categories.forEach((c) => { %><option value="<%= c.key %>"<%= form.category === c.key ? ' selected' : '' %>><%= c.label %></option><% }) %>
+            </select>
+          </label>
+          <label class="field<%= form.category === 'order' ? '' : ' hidden' %>" data-support-order><span>Заказ</span>
+            <% if (orders.length) { %>
+              <select class="input" name="order_id">
+                <option value="">Выберите заказ…</option>
+                <% orders.forEach((o) => { %><option value="<%= o.id %>"<%= String(form.order_id) === String(o.id) ? ' selected' : '' %>>№<%= o.id %> · <%= u.formatAbm(o.abm, { digits: 2 }) %> ABM · <%= formatCoin(o.asset, o.amount) %> <%= o.asset %> · <%= ORDER_STATUS[o.status] %> · <%= u.formatDate(o.created_at, true) %></option><% }) %>
+              </select>
+            <% } else { %><p class="small muted">У вас ещё нет заказов ABM.</p><% } %>
+          </label>
+          <label class="field"><span>Кратко <span class="dim">(необязательно)</span></span><input class="input" name="subject" maxlength="120" value="<%= form.subject ?? '' %>" placeholder="Например: оплатил ETH, ABM не пришли"></label>
+          <label class="field"><span>Что случилось</span><textarea class="input" name="body" rows="5" minlength="10" maxlength="2000" required placeholder="Опишите проблему. Для заказа: когда и с какого кошелька платили, хеш транзакции, если есть."><%= form.body ?? '' %></textarea></label>
+          <div class="row between row-wrap">
+            <span class="xs dim">Не больше 3 открытых обращений. Никогда не присылайте пароли, сид-фразы и коды 2FA — команда их не спрашивает.</span>
+            <button class="btn btn-primary" type="submit"><%- v.icon('send', 16) %> Отправить</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Мои обращения</h2></div>
+        <% if (!rows.length) { %>
+          <div class="empty"><%- v.icon('help', 40) %><p>Обращений пока нет.</p></div>
+        <% } %>
+        <% rows.forEach((r) => { const st = ST[r.status]; %>
+          <a class="list-item sp-row<%= r.user_unread ? ' unread' : '' %>" href="/me/support/<%= r.id %>">
+            <div class="grow">
+              <b class="small">#<%= r.id %> · <%= r.subject %></b>
+              <span class="xs dim" style="display:block"><%= categoryLabel(r.category) %> · сообщений: <%= r.msg_count %> · <%= u.timeAgo(r.updated_at) %></span>
+            </div>
+            <span class="report-st <%= st[1] %>"><%- v.icon(st[2], 13) %> <%= st[0] %></span>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</div>

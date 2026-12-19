@@ -1,0 +1,33 @@
+<div class="container">
+  <div class="page-head"><h1>Выводы ABM</h1><p><%= canSign ? 'После одобрения пользователь получит подписанный ваучер и заберёт ABM из контракта ABMRewards сам.' : 'Подписант ваучеров не настроен: после одобрения переведите ABM на адрес вручную.' %></p></div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div class="card">
+      <nav class="tabs"><% [['pending', 'На проверке'], ['approved', 'Одобренные'], ['claimed', 'Полученные'], ['rejected', 'Отклонённые']].forEach(([k, l]) => { %><a href="?status=<%= k %>" aria-current="<%= status === k %>"><%= l %></a><% }) %></nav>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>#</th><th>Пользователь</th><th class="num">Сумма</th><th>Адрес</th><th>Создана</th><th></th></tr></thead>
+        <tbody>
+        <% rows.forEach((w) => { %>
+          <tr>
+            <td class="dim">#<%= w.id %></td>
+            <td><a class="accent small" href="/admin/users/<%= w.user_id %>">@<%= w.username %></a><div class="xs dim">аккаунту <%= Math.floor((Date.now() - w.user_created_at) / 86400000) %> дн. · <%= w.post_count %> сообщ. · <%= w.reputation %> реп.</div></td>
+            <td class="num abm"><%= u.formatAbm(w.amount) %></td>
+            <td class="mono xs"><%= w.address %></td>
+            <td class="xs dim nowrap"><%= u.formatDate(w.created_at, true) %><% if (w.admin) { %><div>решил @<%= w.admin %></div><% } %></td>
+            <td>
+              <% if (w.status === 'pending' && user.role === 'admin') { %>
+                <form method="post" action="/admin/withdrawals/<%= w.id %>" class="row"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input class="input" name="note" maxlength="300" placeholder="Комментарий" style="width:150px;padding:.4rem .6rem;font-size:.8rem">
+                  <button class="btn btn-ok btn-xs" name="action" value="approve" data-confirm="Одобрить вывод <%= u.formatAbm(w.amount) %> ABM?">Одобрить</button>
+                  <button class="btn btn-danger btn-xs" name="action" value="reject">Отклонить</button>
+                </form>
+              <% } else if (w.admin_note) { %><span class="xs dim"><%= w.admin_note %></span><% } %>
+            </td>
+          </tr>
+        <% }) %>
+        <% if (!rows.length) { %><tr><td colspan="6" class="small muted">Заявок нет</td></tr><% } %>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div>

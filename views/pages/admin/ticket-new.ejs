@@ -1,0 +1,74 @@
+<% const d = form || {}; %>
+<div class="container">
+  <div class="page-head">
+    <nav class="crumbs"><a href="/admin/tickets">Тикеты</a><span>/</span><span>Новый тикет</span></nav>
+    <h1>Новый тикет</h1>
+    <p>Опишите ошибку, доработку или задачу. Тикет увидят главные разработчики и администраторы.</p>
+  </div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div>
+      <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-error mb-2" role="alert"><%= error %></div><% } %>
+      <form method="post" action="/admin/tickets/new" class="card card-pad">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field" style="margin-top:0">
+          <label>Тип</label>
+          <div class="tk-type-pick">
+            <% T.TICKET_TYPES.forEach((x) => { %>
+              <label class="tk-type-opt" style="--c:<%= x.color %>"><input type="radio" name="type" value="<%= x.key %>"<%= (d.type || 'bug') === x.key ? ' checked' : '' %>><span><%- v.icon(x.icon, 18) %><%= x.label %></span></label>
+            <% }) %>
+          </div>
+        </div>
+        <div class="field">
+          <label for="title">Заголовок</label>
+          <input class="input" id="title" name="title" required minlength="5" maxlength="140" value="<%= d.title || '' %>" placeholder="Например: Чат не прокручивается вниз после отправки фото">
+        </div>
+        <div class="grid g-3">
+          <div class="field">
+            <label for="priority">Приоритет</label>
+            <select class="input" id="priority" name="priority">
+              <% T.TICKET_PRIORITIES.forEach((x) => { %><option value="<%= x.key %>"<%= (d.priority || 'normal') === x.key ? ' selected' : '' %>><%= x.label %> · SLA <%= x.slaHours < 48 ? x.slaHours + ' ч' : x.slaHours / 24 + ' дн.' %></option><% }) %>
+            </select>
+          </div>
+          <div class="field">
+            <label for="area">Область</label>
+            <select class="input" id="area" name="area">
+              <% T.TICKET_AREAS.forEach((x) => { %><option value="<%= x.key %>"<%= d.area === x.key ? ' selected' : '' %>><%= x.label %></option><% }) %>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tags">Теги <span class="dim">(через запятую)</span></label>
+            <input class="input" id="tags" name="tags" maxlength="160" value="<%= d.tags || '' %>" placeholder="чат, мобильная">
+          </div>
+        </div>
+        <% if (canManage) { %>
+          <div class="grid g-2">
+            <div class="field">
+              <label for="assignee">Исполнитель</label>
+              <select class="input" id="assignee" name="assignee">
+                <option value="">Не назначен</option>
+                <% team.forEach((m) => { %><option value="<%= m.id %>"<%= String(d.assignee) === String(m.id) ? ' selected' : '' %>>@<%= m.username %> · <%= m.role === 'admin' ? 'администратор' : m.dev_rank === 2 ? 'главный разработчик' : 'разработчик' %></option><% }) %>
+              </select>
+            </div>
+            <div class="field">
+              <label for="due">Срок <span class="dim">(необязательно, иначе по SLA)</span></label>
+              <input class="input" type="date" id="due" name="due" value="<%= d.due || '' %>">
+            </div>
+          </div>
+        <% } %>
+        <div class="field">
+          <label for="environment">Окружение <span class="dim">(браузер, устройство, страница — для ошибок)</span></label>
+          <input class="input" id="environment" name="environment" maxlength="300" value="<%= d.environment || '' %>" placeholder="Chrome 131, iPhone 15, /me/messages">
+        </div>
+        <div class="field">
+          <label for="body">Описание</label>
+          <%- include('../../partials/editor', { value: d.body || '', placeholder: 'Что происходит, как воспроизвести (шаги 1, 2, 3), что ожидалось, что получилось. Поддерживается Markdown.' }) %>
+        </div>
+        <div class="row between mt-3 row-wrap">
+          <p class="xs dim">Скриншоты можно приложить на странице тикета после создания.</p>
+          <button class="btn btn-primary" type="submit"><%- v.icon('send', 17) %> Создать тикет</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

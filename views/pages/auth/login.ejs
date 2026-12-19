@@ -1,0 +1,27 @@
+<% const f = typeof fields !== 'undefined' ? fields : {}; const d = typeof form !== 'undefined' ? form : {}; %>
+<div class="container auth-wrap">
+  <%- include('../../partials/auth-side') %>
+  <div class="card auth-card">
+    <h1>Вход</h1>
+    <p class="muted mt-1">Нет аккаунта? <a href="/register" class="accent">Зарегистрироваться</a></p>
+    <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-error mt-2" role="alert"><%= error %></div><% } %>
+    <form method="post" action="/login" class="mt-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="next" value="<%= d.next || '' %>">
+      <div class="field">
+        <label for="login">Логин или почта</label>
+        <input class="input" id="login" name="login" autocomplete="username" required maxlength="254" value="<%= d.login || '' %>" autofocus>
+      </div>
+      <div class="field">
+        <div class="row between"><label for="password">Пароль</label><a href="/forgot" class="small accent">Забыли пароль?</a></div>
+        <div class="input-group">
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+          <button type="button" class="btn-icon" data-reveal="#password" aria-label="Показать пароль"><%- v.icon('eye', 18) %></button>
+        </div>
+      </div>
+      <div class="field"><label class="check"><input type="checkbox" name="remember"<% if (d.remember) { %> checked<% } %>><span>Запомнить меня на 30 дней</span></label></div>
+      <button class="btn btn-primary btn-block mt-3" type="submit">Войти</button>
+    </form>
+    <p class="xs dim mt-3"><%- v.icon('lock', 13) %> Соединение и сеанс защищены. Никогда не вводите пароль на сайтах, адрес которых отличается от адреса Abium Hub.</p>
+  </div>
+</div>

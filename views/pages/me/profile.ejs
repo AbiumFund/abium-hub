@@ -1,0 +1,39 @@
+<% const f = typeof fields !== 'undefined' ? fields : {}; const d = form || {}; %>
+<div class="container">
+  <div class="page-head"><h1>Профиль</h1><p>Как вас видят другие участники.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/me-nav') %>
+    <form method="post" action="/me/profile" class="card card-pad">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-error mb-2" role="alert"><%= error %></div><% } %>
+      <div class="media-edit mb-3">
+        <div class="media-banner<%= user.banner_file ? ' has-img' : '' %>" data-banner-preview style="--h:<%= user.avatar_hue %><% if (user.banner_file) { %>;background-image:url('/media/<%= user.banner_file %>')<% } %>">
+          <label class="media-btn" title="Загрузить шапку"><%- v.icon('image', 16) %> Шапка<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" data-upload="banner" hidden></label>
+        </div>
+        <div class="media-row">
+          <label class="media-avatar" title="Загрузить аватар"><span data-avatar-preview><%- v.avatar({ username: user.username, avatar_hue: d.avatar_hue ?? user.avatar_hue, avatar_file: user.avatar_file }, 96) %></span><span class="media-avatar-edit"><%- v.icon('camera', 18) %></span><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" data-upload="avatar" hidden></label>
+          <div class="grow">
+            <p class="small"><b>Аватар и шапка профиля</b></p>
+            <p class="xs dim">JPG, PNG, WebP, GIF или AVIF до 8 МБ. Каждое фото автоматически проверяется на непристойный контент. Метаданные (геометка и т. п.) удаляются.</p>
+            <p class="xs mt-1" data-upload-status role="status" aria-live="polite"></p>
+            <div class="row row-wrap mt-1">
+              <% if (user.avatar_file) { %><button class="btn btn-ghost btn-xs" formaction="/me/profile/avatar/remove" formnovalidate data-confirm="Удалить аватар?">Удалить аватар</button><% } %>
+              <% if (user.banner_file) { %><button class="btn btn-ghost btn-xs" formaction="/me/profile/banner/remove" formnovalidate data-confirm="Удалить шапку?">Удалить шапку</button><% } %>
+            </div>
+          </div>
+        </div>
+        <div class="field"><label for="avatar_hue">Цвет аватара и шапки по умолчанию</label><input type="range" id="avatar_hue" name="avatar_hue" min="0" max="359" value="<%= d.avatar_hue ?? user.avatar_hue %>" data-hue style="accent-color:var(--accent)"></div>
+      </div>
+      <div class="grid g-2">
+        <div class="field"><label for="display_name">Отображаемое имя</label><input class="input" id="display_name" name="display_name" maxlength="40" value="<%= d.display_name || '' %>" placeholder="<%= user.username %>"></div>
+        <div class="field" style="margin-top:0"><label for="location">Город</label><input class="input" id="location" name="location" maxlength="60" value="<%= d.location || '' %>"></div>
+      </div>
+      <div class="field"><label for="website">Сайт</label><input class="input" id="website" name="website" type="url" maxlength="200" value="<%= d.website || '' %>" placeholder="https://"><% if (f.website) { %><p class="err"><%= f.website %></p><% } %></div>
+      <label class="check mt-2"><input type="checkbox" name="hide_online" value="1"<% if (d.hide_online) { %> checked<% } %>> <span><b>Скрыть, когда я в сети</b><span class="xs dim" style="display:block">Другие увидят «был(а) недавно» вместо точного статуса. Вы и команда видите статус как обычно.</span></span></label>
+      <label class="check mt-2"><input type="checkbox" name="hide_balance" value="1"<% if (d.hide_balance) { %> checked<% } %>> <span><b>Скрыть мой баланс ABM</b><span class="xs dim" style="display:block">Другие участники не увидят ваш баланс в профиле и рейтинге. Команда и вы сами видите его как обычно.</span></span></label>
+      <div class="field"><label for="bio">О себе</label><textarea class="input" id="bio" name="bio" maxlength="600" style="min-height:120px"><%= d.bio || '' %></textarea><p class="hint">До 600 символов.</p></div>
+      <dl class="kv small mt-3"><dt>Логин</dt><dd>@<%= user.username %></dd><dt>Почта</dt><dd><%= user.email %> <%- user.email_verified ? '<span class="badge badge-ok">подтверждена</span>' : '<span class="badge badge-warn">не подтверждена</span>' %></dd><dt>Регистрация</dt><dd><%= u.formatDate(user.created_at) %></dd></dl>
+      <button class="btn btn-primary mt-3">Сохранить</button>
+    </form>
+  </div>
+</div>

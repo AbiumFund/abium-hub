@@ -1,0 +1,14 @@
+<% const fmt = (w) => (Number(BigInt(w) / 10n ** 12n) / 1e6).toLocaleString(u.loc(), { maximumFractionDigits: 6 }); const lab = (a) => (a ? labels[a.toLowerCase()] || a : '—'); %>
+<div class="container">
+  <div class="page-head"><nav class="crumbs"><a href="/network">Сеть</a><span>/</span><span>Транзакция</span></nav><h1>Транзакция</h1><p class="mono xs" style="word-break:break-all"><%= tx.hash %></p></div>
+  <div class="card card-pad"><dl class="tk-dl">
+    <dt>Статус</dt><dd><% if (!rc) { %><span class="warn">в мемпуле</span><% } else if (rc.status === '0x1') { %><span class="ok">успешно</span><% } else { %><span class="danger">ошибка исполнения</span><% } %></dd>
+    <% if (rc) { %><dt>Блок</dt><dd><a class="accent" href="/network/block/<%= Number(rc.blockNumber) %>">#<%= Number(rc.blockNumber) %></a> · подтверждений: <%= head - Number(rc.blockNumber) + 1 %></dd><% } %>
+    <dt>От</dt><dd class="mono xs"><a class="accent" href="/network/address/<%= tx.from %>"><%= lab(tx.from) %></a></dd>
+    <dt>Кому</dt><dd class="mono xs"><% if (tx.to) { %><a class="accent" href="/network/address/<%= tx.to %>"><%= lab(tx.to) %></a><% } else if (rc && rc.contractAddress) { %>создан контракт <a class="accent" href="/network/address/<%= rc.contractAddress %>"><%= rc.contractAddress %></a><% } %></dd>
+    <dt>Сумма</dt><dd><b><%= fmt(tx.value) %> ABM</b></dd>
+    <% if (rc) { %><dt>Комиссия</dt><dd><%= fmt(BigInt(rc.gasUsed) * BigInt(rc.effectiveGasPrice)) %> ABM · газ <%= Number(rc.gasUsed).toLocaleString(u.loc()) %></dd><dt>Событий</dt><dd><%= rc.logs.length %></dd><% } %>
+    <dt>Nonce</dt><dd><%= Number(tx.nonce) %></dd><dt>Тип</dt><dd>EIP-<%= ({ '0x0': '155', '0x1': '2930', '0x2': '1559', '0x4': '7702' })[tx.type] || tx.type %></dd>
+    <dt>Данные</dt><dd class="mono xs" style="word-break:break-all;max-height:8rem;overflow:auto"><%= tx.input.length > 2 ? tx.input.slice(0, 600) + (tx.input.length > 600 ? '…' : '') : '—' %></dd>
+  </dl></div>
+</div>

@@ -1,0 +1,54 @@
+<%
+  const initials = (t) => String(t || '?').trim().split(/\s+/).slice(0, 2).map((w) => [...w][0] ?? '').join('').toUpperCase() || '?';
+  const gAva = (hue, title, s) => `<span class="avatar chat-ava" style="--h:${Number(hue) % 360};--s:${s}px" aria-hidden="true" data-noi18n>${String(initials(title)).replace(/[&<>"']/g, '')}</span>`;
+  const invites = side.dmInvites.length + side.chatInvites.length;
+%>
+<% if (invites) { %>
+  <div class="ms-sec" data-ms-sec="invites">
+    <p class="ms-sec-t xs dim"><%- v.icon('mail', 13) %> Приглашения <span class="conv-n"><%= invites %></span></p>
+    <% side.chatInvites.forEach((g) => { %>
+      <a class="conv invite<%= activeKey === `g:${g.id}` ? ' active' : '' %>" href="/messenger/g/<%= g.id %>" data-conv="g:<%= g.id %>" data-kind="group" data-name="<%= g.title %>">
+        <span class="fr-ava"><%- gAva(g.hue, g.title, 44) %><span class="ava-kind" title="Беседа"><%- v.icon('users', 10) %></span></span>
+        <span class="grow"><b class="truncate small" style="display:block" data-noi18n><%= g.title %></b><span class="xs accent truncate" style="display:block"><%= g.inviter ? `@${g.inviter} приглашает в беседу` : 'Приглашение в беседу' %></span></span>
+      </a>
+    <% }) %>
+    <% side.dmInvites.forEach((p) => { %>
+      <a class="conv invite<%= activeKey === `u:${p.username.toLowerCase()}` ? ' active' : '' %>" href="/messenger/@<%= p.username %>" data-conv="u:<%= p.username.toLowerCase() %>" data-kind="dm" data-name="<%= (p.display_name || '') + ' ' + p.username %>">
+        <span class="fr-ava"><%- v.avatar(p, 44) %><% if (p.online) { %><span class="online-dot"></span><% } %></span>
+        <span class="grow"><b class="truncate small" style="display:block" data-noi18n><%= p.display_name || p.username %></b><span class="xs accent truncate" style="display:block"><% if (p.note) { %><span data-noi18n>«<%= p.note %>»</span><% } else { %>приглашает к диалогу<% } %></span></span>
+      </a>
+    <% }) %>
+  </div>
+<% } %>
+<div class="ms-sec" data-ms-sec="chats">
+  <% if (!side.items.length && !side.friendsFree.length && !invites) { %>
+    <div class="ms-empty small">
+      <p><b>Пока нет переписок</b></p>
+      <p class="muted">Напишите другу или создайте беседу — кнопка «+» сверху.</p>
+      <a class="btn btn-ghost btn-sm mt-2" href="/me/friends"><%- v.icon('users', 16) %> Найти друзей</a>
+    </div>
+  <% } %>
+  <% side.items.forEach((c, i) => { %>
+    <a class="conv<%= activeKey === c.key ? ' active' : '' %><%= c.unread ? ' unread' : '' %><%= c.pinned_at ? ' pinned' : '' %>" href="<%= c.href %>" style="--i:<%= Math.min(i, 20) %>" data-conv="<%= c.key %>" data-kind="<%= c.kind %>" data-name="<%= c.title + ' ' + c.sub %>">
+      <span class="fr-ava">
+        <% if (c.kind === 'group') { %><%- gAva(c.chat.hue, c.title, 44) %><span class="ava-kind" title="Беседа"><%- v.icon('users', 10) %></span>
+        <% } else { %><%- v.avatar(c.user, 44) %><% if (c.online) { %><span class="online-dot"></span><% } %><% } %>
+      </span>
+      <span class="grow">
+        <span class="row between"><b class="truncate small"><span data-noi18n><%= c.title %></span><% if (c.kind === 'dm') { %><%- v.verified(c.user) %><% } %><% if (c.muted) { %> <span class="dim conv-mark" title="Без звука"><%- v.icon('bellOff', 12) %></span><% } %></b><span class="xs dim nowrap"><% if (c.pinned_at) { %><span class="conv-mark" title="Закреплён"><%- v.icon('pin', 12) %></span> <% } %><%= c.last_at ? u.timeAgo(c.last_at) : '' %></span></span>
+        <span class="row between"><span class="xs muted truncate<%= c.system ? ' conv-sys' : '' %>"><% if (c.prefix) { %><span class="dim"><%= c.prefix %></span><% } %><span<%= c.system ? '' : ' data-noi18n' %>><%= c.last_body %></span></span><% if (c.unread) { %><span class="conv-n<%= c.muted ? ' muted' : '' %>"><%= c.unread > 99 ? '99+' : c.unread %></span><% } else if (c.locked) { %><span class="dim" title="Переписка закрыта"><%- v.icon('lock', 12) %></span><% } %></span>
+      </span>
+    </a>
+  <% }) %>
+</div>
+<% if (side.friendsFree.length) { %>
+  <div class="ms-sec" data-ms-sec="friends">
+    <p class="ms-sec-t xs dim">Друзья — начать переписку</p>
+    <% side.friendsFree.forEach((f) => { %>
+      <a class="conv<%= activeKey === `u:${f.username.toLowerCase()}` ? ' active' : '' %>" href="/messenger/@<%= f.username %>" data-conv="u:<%= f.username.toLowerCase() %>" data-kind="dm" data-name="<%= (f.display_name || '') + ' ' + f.username %>">
+        <span class="fr-ava"><%- v.avatar(f, 44) %><% if (f.online) { %><span class="online-dot"></span><% } %></span>
+        <span class="grow"><b class="truncate small" style="display:block" data-noi18n><%= f.display_name || f.username %></b><span class="xs dim">@<%= f.username %></span></span>
+      </a>
+    <% }) %>
+  </div>
+<% } %>

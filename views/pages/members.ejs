@@ -1,0 +1,18 @@
+<div class="container">
+  <div class="page-head row between row-wrap"><div><h1>Участники</h1><p><%= pg.total %> человек в сообществе Abium.</p></div>
+    <form class="row" action="/members"><input class="input" name="q" value="<%= q %>" placeholder="Поиск по логину…" style="width:240px" aria-label="Поиск участника"><button class="btn btn-ghost btn-sm"><%- v.icon('search', 16) %></button></form>
+  </div>
+  <div class="grid g-4">
+    <% rows.forEach((m) => { const lvl = u.levelOf(m.reputation, m); %>
+      <a href="/u/<%= m.username %>" class="card card-pad card-hover" style="text-align:center">
+        <div style="display:flex;justify-content:center"><%- v.presenceAvatar(m, 64, pres(m)) %></div>
+        <b class="mt-2" style="display:block"><%= m.display_name || m.username %><%- v.verified(m) %></b>
+        <span class="xs dim">@<%= m.username %></span>
+        <div class="row mt-1" style="justify-content:center;gap:.3rem;flex-wrap:wrap"><%- v.roleBadge(m.role, m.is_system, m.dev_rank) %><% if (!m.is_system) { %><span class="badge badge-lvl"><%= lvl.title %></span><% } %></div>
+        <p class="xs dim mt-2"><% if (m.is_system) { %>Служебный аккаунт Abium<% } else { %><%= m.post_count %> сообщ. · <%= m.reputation %> реп. · с <%= u.formatDate(m.created_at) %><% } %></p>
+      </a>
+    <% }) %>
+  </div>
+  <% if (!rows.length) { %><div class="empty">Никого не нашли.</div><% } %>
+  <%- include('../partials/pager', { pg }) %>
+</div>

@@ -1,0 +1,7 @@
+<div class="container narrow" style="padding:4rem 1.25rem;text-align:center">
+  <div style="max-width:260px;margin:0 auto"><%- include('../partials/hippo', { mood: 'lost' }) %></div>
+  <p class="eyebrow mt-3">Ошибка <%= status %></p>
+  <h1 class="mt-1" style="font-size:clamp(1.8rem,4vw,2.6rem)"><%= status === 404 ? 'Бегемотик не нашёл эту страницу' : status === 403 ? 'Сюда нельзя' : status === 429 ? 'Слишком быстро' : 'Что-то пошло не так' %></h1>
+  <p class="muted mt-2"><%= message %></p>
+  <div class="row mt-3" style="justify-content:center"><a href="/" class="btn btn-primary">На главную</a><a href="/forum" class="btn btn-ghost">На форум</a></div>
+</div>

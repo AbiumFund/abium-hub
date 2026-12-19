@@ -1,0 +1,86 @@
+<section class="glow">
+  <div class="container token-hero">
+    <div>
+      <p class="pill"><img src="/static/img/abm-token.svg" alt="" width="18" height="18" style="vertical-align:-4px"> ABM · Abium</p>
+      <h1 class="mt-2" style="font-size:clamp(2.2rem,5vw,3.6rem);font-weight:800;letter-spacing:-.035em">Токен ABM — расчётная единица сообщества</h1>
+      <p class="muted mt-2" style="font-size:1.08rem;max-width:34rem">ABM учитывает вклад участников Abium Hub и операции в сети Abium. Внутренний реестр форума связан со смарт-контрактом: накопленные ABM можно вывести в собственный кошелёк.</p>
+      <div class="row row-wrap mt-3"><a href="<%= user ? '/me/wallet' : '/register' %>" class="btn btn-primary"><%= user ? 'Мой кошелёк' : 'Участвовать в ABM Reward' %> <%- v.icon('arrowRight', 18) %></a><a href="/forum/c/abm-token" class="btn btn-ghost">Обсудить</a></div>
+    </div>
+    <div class="token-stage" data-coin tabindex="0" role="img" aria-label="Логотип токена ABM — покрутите монету или нажмите, чтобы подбросить">
+      <canvas></canvas>
+      <img class="token-fallback" src="/static/img/abm-token.svg" alt="" width="320" height="320">
+      <p class="token-hint"><span class="x-hint-dot"></span> Покрутите монету · клик — подбросить</p>
+    </div>
+  </div>
+</section>
+<div class="container">
+  <div class="grid g-4">
+    <div class="card kpi"><p class="k">Максимальная эмиссия</p><p class="v">21 000 000</p><p class="xs dim">ABM, как в нативной сети</p></div>
+    <div class="card kpi"><p class="k">Делимость</p><p class="v">10⁻⁸</p><p class="xs dim">decimals = 8</p></div>
+    <div class="card kpi"><p class="k">В обращении (сеть)</p><p class="v"><%= tokenStats ? u.formatAbm(tokenStats.supply, { digits: 0 }) : '—' %></p><p class="xs dim"><%= tokenStats ? 'по данным контракта' : 'контракт не подключён' %></p></div>
+    <div class="card kpi"><p class="k">У участников форума</p><p class="v"><%= u.formatAbm(stats.circulating, { digits: 0 }) %></p><p class="xs dim">внутренний реестр</p></div>
+  </div>
+
+  <section class="section">
+    <div class="section-head"><div><p class="eyebrow">Архитектура</p><h2 class="mt-1">Два уровня учёта</h2><p>Быстрые операции внутри сообщества и окончательные расчёты в блокчейне.</p></div></div>
+    <div class="grid g-3">
+      <article class="card card-pad feature"><div class="ico"><%- v.icon('layers', 22) %></div><h3>Внутренний реестр Abium Hub</h3><p>Награды, чаевые и переводы проводятся мгновенно и без комиссии. Каждая операция — запись в журнале с остатком; баланс не может уйти в минус на уровне базы данных.</p></article>
+      <article class="card card-pad feature"><div class="ico"><%- v.icon('boxes', 22) %></div><h3>ERC-20 ABM</h3><p>Контракт токена с жёстким лимитом 21 млн, ролями доступа, паузой на случай инцидента и подписями EIP-2612. Decimals = 8 — один к одному с нативной сетью Abium.</p></article>
+      <article class="card card-pad feature"><div class="ico"><%- v.icon('shieldCheck', 22) %></div><h3>Контракт ABMRewards</h3><p>Выводит ABM по одноразовым ваучерам EIP-712, подписанным сервером после проверки командой. Каждый ваучер привязан к адресу, сумме, номеру и сроку действия.</p></article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="grid g-2" style="align-items:start">
+      <div class="card card-pad">
+        <h3 style="font-size:1.1rem">Распределение эмиссии</h3>
+        <% const dist = [['Награды сообщества', 40, '#5b8cff'], ['Экосистема и гранты', 20, '#b18cff'], ['Валидаторы и ноды', 15, '#4fd1a5'], ['Команда (вестинг 4 года)', 15, '#f5c46b'], ['Резерв и ликвидность', 10, '#ff9e6b']]; %>
+        <div class="dist-bar mt-3"><% dist.forEach(([, p, c]) => { %><i style="width:<%= p %>%;background:<%= c %>"></i><% }) %></div>
+        <div class="legend mt-3"><% dist.forEach(([n, p, c]) => { %><div><i style="background:<%= c %>"></i><span class="grow"><%= n %></span><b><%= p %>%</b></div><% }) %></div>
+        <p class="xs dim mt-3">Целевая модель; окончательные параметры утверждаются перед ограниченным mainnet.</p>
+      </div>
+      <div class="card card-pad">
+        <h3 style="font-size:1.1rem">Параметры</h3>
+        <dl class="kv mt-3">
+          <dt>Название</dt><dd>Abium</dd>
+          <dt>Тикер</dt><dd>ABM</dd>
+          <dt>Стандарт</dt><dd><%= chainInfo.mode === 'abium' ? 'Родная монета сети (18 знаков) · WABM — ERC-20' : 'ERC-20 + EIP-2612' %></dd>
+          <dt>Сеть</dt><dd><%= chainInfo.mode !== 'off' ? `${chainInfo.chainName} (chainId ${chainInfo.chainId})` : 'будет объявлена' %></dd>
+          <% if (chainInfo.mode === 'abium') { %>
+          <dt>Контракт WABM</dt><dd class="mono xs"><a class="accent" href="/network/address/<%= chainInfo.wabmAddress %>"><%= chainInfo.wabmAddress %></a></dd>
+          <dt>Хранилище выплат</dt><dd class="mono xs"><a class="accent" href="/network/address/<%= chainInfo.vaultAddress %>"><%= chainInfo.vaultAddress %></a></dd>
+          <% } else { %>
+          <dt>Контракт ABM</dt><dd class="mono xs"><%= chainInfo.tokenAddress || '—' %></dd>
+          <dt>Контракт ABMRewards</dt><dd class="mono xs"><%= chainInfo.rewardsAddress || '—' %></dd>
+          <% } %>
+        </dl>
+        <% const linked = typeof user !== 'undefined' && user && user.wallet_address; %>
+        <% if (!linked) { %><%- include('../partials/add-abium', { cls: 'btn-primary btn-sm mt-3' }) %><% } %>
+        <% if (!(typeof user !== 'undefined' && user && user.wallet_address)) { %><p class="xs dim mt-2"><%- v.icon('wallet', 13) %> Привязать кошелёк к аккаунту можно в <a class="accent" href="<%= typeof user !== 'undefined' && user ? '/me/wallet#link' : '/login?next=/me/wallet' %>">кабинете → Кошелёк ABM</a>.</p><% } %>
+        <% if (chainInfo.tokenAddress && !linked) { %><button class="btn btn-ghost btn-sm mt-3" data-add-token='<%= JSON.stringify({ address: chainInfo.tokenAddress, chainId: chainInfo.chainId }) %>'><%- v.icon('plus', 15) %> Добавить ABM в кошелёк</button><% } %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><p class="eyebrow">Как получить ABM</p><h2 class="mt-1">ABM Reward — раз в неделю</h2><p>ABM больше не начисляются за регистрацию, темы, ответы и лайки. Вместо этого каждый понедельник случайные активные участники получают случайные суммы ABM.</p></div></div>
+    <div class="grid g-2">
+      <%- include('../partials/reward-card') %>
+      <div class="card card-pad">
+        <h3 style="font-size:1rem">Последние раздачи</h3>
+        <% if (draws.length) { %>
+          <div class="stack-sm mt-2">
+          <% draws.forEach((d) => { %>
+            <div><p class="small"><b><%= new Date(d.created_at).toLocaleDateString(u.loc(), { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }) %></b> · <%= d.winners %> из <%= d.eligible %> · <span class="abm"><%= u.formatAbm(d.total) %></span></p>
+              <p class="xs dim"><%= d.list.slice(0, 12).map((w) => `@${w.username} ${u.formatAbm(w.amount)}`).join(' · ') %></p></div>
+          <% }) %>
+          </div>
+        <% } else { %><p class="small muted mt-2">Первая раздача пройдёт <%= new Date(nextRewardAt).toLocaleDateString(u.loc(), { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }) %>.</p><% } %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card card-pad disclaimer" style="font-size:.95rem"><b style="color:var(--fg)">Правовое позиционирование.</b> ABM — родная монета сети Abium. Она не является ценной бумагой и не даёт прав на доход, долю в проекте или управление. Администрация не гарантирует стоимость и ликвидность ABM; вы можете потерять всё, что вложили в покупку. Проект работает с учётом российского законодательства, в том числе 259-ФЗ; правовой статус ABM уточняется с юристами.</div>
+  </section>
+</div>

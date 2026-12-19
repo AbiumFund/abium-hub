@@ -1,0 +1,106 @@
+<%
+  const priceStr = formatUsd(info.price, 2);
+  const enabledAssets = info.assets.filter((a) => a.enabled);
+  const est = { price: info.price, rates: Object.fromEntries(enabledAssets.map((a) => [a.key, a.rate])), decimals: Object.fromEntries(enabledAssets.map((a) => [a.key, a.shown])), minUsd: info.min, maxUsd: info.max, available: info.available };
+%>
+<div class="container">
+  <div class="page-head">
+    <h1>Купить ABM</h1>
+    <p>ABM можно купить напрямую у Abium Hub за BTC, ETH, SOL, USDT или USDC. Цену устанавливает платформа, ABM приходят на ваш баланс на форуме сразу после подтверждения оплаты в сети.</p>
+  </div>
+
+  <div class="grid g-4">
+    <div class="card kpi"><p class="k"><%- v.icon('coin', 15) %> Цена 1 ABM</p><p class="v"><%= info.price ? `${priceStr} $` : '—' %></p><p class="xs dim">устанавливает Abium Hub</p></div>
+    <div class="card kpi"><p class="k"><%- v.icon('boxes', 15) %> Доступно к покупке</p><p class="v abm"><%= u.formatAbm(info.available, { digits: 2 }) %></p><p class="xs dim">запас платформы</p></div>
+    <div class="card kpi"><p class="k"><%- v.icon('shield', 15) %> За один заказ</p><p class="v" style="font-size:1.15rem"><%= formatUsd(info.min) %>–<%= formatUsd(info.max) %> $</p><p class="xs dim">до <%= formatUsd(info.daily) %> $ в сутки</p></div>
+    <div class="card kpi"><p class="k"><%- v.icon('clock', 15) %> Счёт действует</p><p class="v"><%= info.quoteMinutes %> мин</p><p class="xs dim">курс зафиксирован</p></div>
+  </div>
+
+  <div class="layout-side mt-3">
+    <div class="stack">
+      <% if (!info.open) { %>
+        <div class="card card-pad">
+          <h2 style="font-size:1.15rem" class="row"><%- v.icon('clock', 18) %> Покупка скоро откроется</h2>
+          <p class="muted mt-1">Сейчас продажа ABM закрыта<%= info.enabled && !info.available ? ' — весь выставленный запас уже распродан' : '' %>. Следите за новостями в разделе <a class="accent" href="/forum/c/news">Новости и анонсы</a>.</p>
+        </div>
+      <% } else if (!user) { %>
+        <div class="card card-pad">
+          <h2 style="font-size:1.15rem">Войдите, чтобы купить ABM</h2>
+          <p class="muted mt-1">ABM зачисляются на баланс аккаунта, поэтому покупка доступна после входа и подтверждения почты.</p>
+          <div class="row mt-2"><a class="btn btn-primary" href="/login?next=/buy">Войти</a><a class="btn btn-ghost" href="/register">Регистрация</a></div>
+        </div>
+      <% } else { %>
+        <form method="post" action="/buy" class="card card-pad buy-form" data-buy="<%= JSON.stringify(est) %>">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <h2 style="font-size:1.15rem" class="row"><%- v.icon('wallet', 18) %> Новый заказ</h2>
+          <% if (!user.email_verified) { %><div class="alert alert-error mt-2"><%- v.icon('mail', 16) %><span>Сначала подтвердите почту в <a class="accent" href="/me">кабинете</a>.</span></div><% } %>
+          <div class="field mt-2">
+            <label for="buy-abm">Сколько ABM купить</label>
+            <input class="input input-lg" id="buy-abm" name="abm" required inputmode="decimal" placeholder="100" autocomplete="off" maxlength="20" pattern="[0-9]{1,11}([.,][0-9]{1,8})?" title="Число, например 100 или 12,5" aria-describedby="buy-abm-hint" data-buy-abm>
+            <p class="xs dim mt-1">≈ <b data-buy-usd>0</b> $</p>
+            <p class="xs mt-1" id="buy-abm-hint" data-buy-hint aria-live="polite"></p>
+          </div>
+          <fieldset class="field">
+            <legend class="label">Чем оплатить</legend>
+            <div class="asset-grid">
+              <% info.assets.forEach((a, i) => { %>
+                <label class="asset-opt<%= a.enabled ? '' : ' is-off' %>">
+                  <input type="radio" name="asset" value="<%= a.key %>" <%= a.enabled ? '' : 'disabled' %> <%= a.key === (enabledAssets[0] && enabledAssets[0].key) ? 'checked' : '' %>>
+                  <span class="asset-ic asset-<%= a.key.toLowerCase() %>"><%= a.key === 'BTC' ? '₿' : a.key === 'ETH' ? 'Ξ' : a.key === 'SOL' ? '◎' : '$' %></span>
+                  <span class="asset-t"><b><%= a.key %></b><span class="xs dim"><%= a.net %></span></span>
+                  <span class="asset-r xs" data-buy-coin="<%= a.key %>"><%= a.enabled ? '' : 'недоступно' %></span>
+                </label>
+              <% }) %>
+            </div>
+          </fieldset>
+          <label class="check mt-2"><input type="checkbox" name="agree" required> <span class="small">Я понимаю, что ABM — внутренняя единица сообщества Abium, а не инвестиция: её цена устанавливается платформой и может меняться, доход не гарантируется. Оплата в криптовалюте необратима — переводить нужно ровно сумму из счёта.</span></label>
+          <button class="btn btn-primary btn-block mt-3" <%= user.email_verified ? '' : 'disabled' %>>Выставить счёт</button>
+        </form>
+      <% } %>
+
+      <% if (orders.length) { %>
+        <div class="card">
+          <div class="card-head row between"><h2>Мои заказы</h2><a class="btn btn-ghost btn-sm" href="/me/support?category=order#new"><%- v.icon('help', 16) %> Проблема с заказом</a></div>
+          <div class="table-wrap"><table class="table">
+            <thead><tr><th>№</th><th>ABM</th><th class="hide-sm">Оплата</th><th>Статус</th><th><span class="sr-only">Пожаловаться</span></th></tr></thead>
+            <tbody>
+              <% orders.forEach((o) => { %>
+                <tr>
+                  <td><a class="accent" href="/buy/order/<%= o.id %>">№<%= o.id %></a><span class="xs dim" style="display:block"><%= u.formatDate(o.created_at, true) %></span></td>
+                  <td class="abm"><%= u.formatAbm(o.abm, { digits: 2 }) %></td>
+                  <td class="hide-sm mono xs"><%= formatCoin(o.asset, o.amount) %> <%= o.asset %></td>
+                  <td><span class="badge <%= o.status === 'paid' ? 'badge-ok' : ['expired', 'rejected'].includes(o.status) ? 'badge-danger' : 'badge-warn' %>"><%= ORDER_STATUS[o.status] %></span></td>
+                <td class="nowrap" style="text-align:right"><a class="btn-icon sp-flag" href="/me/support?order=<%= o.id %>#new" title="Пожаловаться на заказ №<%= o.id %>" aria-label="Пожаловаться на заказ №<%= o.id %>"><%- v.icon('flag', 16) %></a></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table></div>
+        </div>
+      <% } %>
+    </div>
+
+    <aside class="stack">
+      <div class="card card-pad">
+        <h3 style="font-size:1rem">Как это работает</h3>
+        <ol class="buy-steps mt-2">
+          <li><b>Выставьте счёт.</b> Укажите, сколько ABM нужно, и выберите монету. Курс фиксируется на <%= info.quoteMinutes %> минут.</li>
+          <li><b>Оплатите ровно сумму из счёта</b> со своего кошелька или биржи на указанный адрес. Сумма уникальна — по ней мы узнаём ваш платёж.</li>
+          <li><b>Вставьте хеш транзакции.</b> Сервер сам проверит её в блокчейне.</li>
+          <li><b>Получите ABM</b> на баланс после подтверждений сети. Крупные заказы подтверждает администратор.</li>
+        </ol>
+      </div>
+      <div class="card card-pad">
+        <h3 style="font-size:1rem">Принимаем</h3>
+        <dl class="kv xs mt-2">
+          <% info.assets.forEach((a) => { %><dt><%= a.key %></dt><dd><%= a.net %><%= a.enabled ? '' : ' · недоступно' %></dd><% }) %>
+        </dl>
+        <p class="xs dim mt-2">USDT и USDC — только в сети Ethereum (ERC-20). Перевод в другой сети (TRON, BSC, Solana) не будет найден.</p>
+      </div>
+      <div class="card card-pad">
+        <h3 style="font-size:1rem">После покупки</h3>
+        <p class="small muted mt-1">ABM на балансе можно дарить участникам и вывести в свой кошелёк в сети Abium через <a class="accent" href="/me/wallet">Кошелёк ABM</a>.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+<script src="<%= asset('js/buy.js') %>?v=<%= assetV %>" defer nonce="<%= nonce %>"></script>

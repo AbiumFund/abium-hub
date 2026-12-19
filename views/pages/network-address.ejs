@@ -1,0 +1,17 @@
+<% const fmt = (w) => (Number(BigInt(w) / 10n ** 12n) / 1e6).toLocaleString(u.loc(), { maximumFractionDigits: 6 }); const lab = (a) => (a ? labels[a.toLowerCase()] || (a.slice(0, 10) + '…' + a.slice(-6)) : 'создание'); %>
+<div class="container">
+  <div class="page-head"><nav class="crumbs"><a href="/network">Сеть</a><span>/</span><span><%= info.isContract ? 'Контракт' : 'Адрес' %></span></nav>
+    <h1><%= labels[info.address] || (info.isContract ? 'Контракт' : 'Адрес') %></h1><p class="mono xs" style="word-break:break-all"><%= info.address %></p>
+    <% if (owner) { %><p class="small">Кошелёк участника <a class="accent" href="/u/<%= owner.username %>">@<%= owner.username %></a></p><% } %></div>
+  <div class="grid g-4">
+    <div class="card kpi"><p class="k">Баланс</p><p class="v abm"><%= fmt(info.balance) %></p><p class="xs dim">ABM</p></div>
+    <div class="card kpi"><p class="k">Транзакций</p><p class="v"><%= info.txCount %></p></div>
+    <div class="card kpi"><p class="k">Nonce</p><p class="v"><%= info.nonce %></p></div>
+    <div class="card kpi"><p class="k">Тип</p><p class="v" style="font-size:1.1rem"><%= info.isContract ? 'Контракт' : 'Кошелёк' %></p><p class="xs dim"><%= info.isContract ? info.codeSize + ' байт кода' : '' %></p></div>
+  </div>
+  <div class="card mt-3"><div class="card-head"><h3>Транзакции</h3></div><div class="net-list">
+    <% if (!txs.length) { %><p class="card-pad dim small">Транзакций нет.</p><% } %>
+    <% txs.forEach((t) => { const out = t.from_addr === info.address; %><a class="net-row" href="/network/tx/<%= t.hash %>"><span class="mono xs"><%= t.hash.slice(0, 14) %>…</span><span class="xs"><span class="<%= out ? 'warn' : 'ok' %>"><%= out ? 'исх.' : 'вх.' %></span> <%= out ? lab(t.to_addr || t.contract_addr) : lab(t.from_addr) %> · блок #<%= t.block_number %></span><b class="xs"><%= fmt(t.value) %> ABM</b></a><% }) %>
+  </div></div>
+  <div class="row mt-3" style="gap:.5rem"><% if (page > 1) { %><a class="btn btn-ghost btn-sm" href="?page=<%= page - 1 %>">← Назад</a><% } %><% if (txs.length === 25) { %><a class="btn btn-ghost btn-sm" href="?page=<%= page + 1 %>">Дальше →</a><% } %></div>
+</div>

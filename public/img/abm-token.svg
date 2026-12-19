@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none" role="img" aria-label="Abium (ABM)">
+  <defs>
+    <linearGradient id="rim" x1="30" y1="10" x2="226" y2="246" gradientUnits="userSpaceOnUse"><stop stop-color="#C3D4FF"/><stop offset=".45" stop-color="#5B8CFF"/><stop offset="1" stop-color="#23407F"/></linearGradient>
+    <radialGradient id="disk" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(104 92) rotate(55) scale(170)"><stop stop-color="#1E3266"/><stop offset=".6" stop-color="#121F3D"/><stop offset="1" stop-color="#0B1220"/></radialGradient>
+    <linearGradient id="a" x1="80" y1="60" x2="176" y2="196" gradientUnits="userSpaceOnUse"><stop stop-color="#E8ECF4"/><stop offset=".4" stop-color="#8FB0FF"/><stop offset="1" stop-color="#5B8CFF"/></linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <circle cx="128" cy="128" r="124" fill="url(#rim)"/>
+  <circle cx="128" cy="128" r="113" fill="url(#disk)"/>
+  <circle cx="128" cy="128" r="113" stroke="#fff" stroke-opacity=".12" stroke-width="1.5"/>
+  <circle cx="228.00" cy="128.00" r="3.6" fill="#E8ECF4" opacity="0.9"/><circle cx="224.59" cy="153.88" r="2.6" fill="#8FB0FF" opacity="0.55"/><circle cx="214.60" cy="178.00" r="3.6" fill="#E8ECF4" opacity="0.9"/><circle cx="198.71" cy="198.71" r="2.6" fill="#8FB0FF" opacity="0.55"/><circle cx="178.00" cy="214.60" r="3.6" fill="#E8ECF4" opacity="0.9"/><circle cx="153.88" cy="224.59" r="2.6" fill="#8FB0FF" opacity="0.55"/><circle cx="128.00" cy="228.00" r="3.6" fill="#E8ECF4" opacity="0.9"/><circle cx="102.12" cy="224.59" r="2.6" fill="#8FB0FF" opacity="0.55"/><circle cx="78.00" cy="214.60" r="3.6" fill="#E8ECF4" opacity="0.9"/><circle cx="57.29" cy="198.71" r="2.6" fill="#8FB0FF" opacity="0.55"/><circle cx="41.40" cy="178.00" r="3.6" fill="#E8ECF4" opacity="0.9"/><circle cx="31.41" cy="153.88" r="2.6" fill="#8FB0FF" opacity="0.55"/><circle cx="28.00" cy="128.00" r="3.6" fill="#E8ECF4" opacity="0.9"/><circle cx="31.41" cy="102.12" r="2.6" fill="#8FB0FF" opacity="0.55"/><circle cx="41.40" cy="78.00" r="3.6" fill="#E8ECF4" opacity="0.9"/><circle cx="57.29" cy="57.29" r="2.6" fill="#8FB0FF" opacity="0.55"/><circle cx="78.00" cy="41.40" r="3.6" fill="#E8ECF4" opacity="0.9"/><circle cx="102.12" cy="31.41" r="2.6" fill="#8FB0FF" opacity="0.55"/><circle cx="128.00" cy="28.00" r="3.6" fill="#E8ECF4" opacity="0.9"/><circle cx="153.88" cy="31.41" r="2.6" fill="#8FB0FF" opacity="0.55"/><circle cx="178.00" cy="41.40" r="3.6" fill="#E8ECF4" opacity="0.9"/><circle cx="198.71" cy="57.29" r="2.6" fill="#8FB0FF" opacity="0.55"/><circle cx="214.60" cy="78.00" r="3.6" fill="#E8ECF4" opacity="0.9"/><circle cx="224.59" cy="102.12" r="2.6" fill="#8FB0FF" opacity="0.55"/>
+  <circle cx="128" cy="128" r="86" stroke="#8FB0FF" stroke-opacity=".18" stroke-width="1.5" stroke-dasharray="2 6"/>
+  <g filter="url(#glow)">
+    <path d="M128 66 89 182M128 66l39 116M103 145h50" stroke="url(#a)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="128" cy="66" r="14" fill="#E8ECF4"/>
+    <circle cx="89" cy="182" r="14" fill="#5B8CFF"/>
+    <circle cx="167" cy="182" r="14" fill="#5B8CFF"/>
+    <circle cx="124" cy="62" r="4" fill="#fff"/>
+  </g>
+</svg>

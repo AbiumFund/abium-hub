@@ -1,0 +1,19 @@
+<%# Экран блокировки: заблокированный участник видит только его. Причина, срок и выход из аккаунта. %>
+<% const until = banned.banned_until; const left = until ? Math.max(0, until - Date.now()) : null;
+   const days = left !== null ? Math.floor(left / 86400000) : 0; const hours = left !== null ? Math.floor((left % 86400000) / 3600000) : 0;
+   const leftText = left === null ? '' : days > 0 ? `${days} дн. ${hours} ч.` : hours > 0 ? `${hours} ч.` : 'меньше часа'; %>
+<div class="container" style="max-width:640px;padding-top:3rem;padding-bottom:4rem">
+  <div class="card card-pad" role="alert">
+    <p class="danger row" style="gap:.5rem;font-weight:700"><%- v.icon('lock', 18) %> Аккаунт заблокирован</p>
+    <h1 class="mt-2" style="font-size:1.6rem">@<%= banned.username %>, доступ к форуму ограничен</h1>
+    <dl class="tk-dl mt-3">
+      <dt>Причина</dt><dd><%= banned.ban_reason || 'Нарушение правил сообщества' %></dd>
+      <dt>Срок</dt><dd><% if (until) { %>до <b><%= u.formatDate(until, true) %></b> <span class="dim">(осталось <%= leftText %>)</span><% } else { %><b>навсегда</b><% } %></dd>
+    </dl>
+    <p class="small muted mt-3">Пока действует блокировка, нельзя писать на форуме, отправлять сообщения, пользоваться кошельком и другими разделами. <% if (until) { %>Когда срок закончится, доступ вернётся автоматически — просто обновите страницу.<% } %> Если вы считаете блокировку ошибочной, напишите команде Abium.</p>
+    <form method="post" action="/logout" class="mt-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-ghost" type="submit"><%- v.icon('logout', 16) %> Выйти из аккаунта</button>
+    </form>
+  </div>
+</div>

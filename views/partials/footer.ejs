@@ -1,0 +1,21 @@
+<footer class="footer">
+  <div class="container footer-grid">
+    <div>
+      <a href="/" class="logo"><%- include('logo') %><span>abium</span><small>hub</small></a>
+      <p class="muted small mt-2" style="max-width:24rem">Сообщество платформы распределённого реестра Abium: обсуждения, рейтинг участников, внутренний учёт ABM и связь с кошельком.</p>
+      <div class="row mt-2 small"><span class="dot<%= chainInfo.mode !== 'off' ? ' dot-ok' : '' %>"></span><span class="muted"><%= chainInfo.mode !== 'off' ? `ABM в сети ${chainInfo.chainName}` : 'Внутренний учёт ABM (сеть не подключена)' %></span></div>
+    </div>
+    <nav class="footer-links" aria-label="Ссылки в подвале">
+      <div><h4>Сообщество</h4><a href="/forum">Форум</a><a href="/leaderboard">Рейтинг</a><a href="/members">Участники</a><a href="/search">Поиск</a></div>
+      <div><h4>ABM</h4><a href="/token">Токен ABM</a><a href="/buy">Купить ABM</a><a href="/me/wallet">Кошелёк</a><a href="/network">Сеть Abium</a><a href="/api/v1/stats">API</a></div>
+      <div><h4>Аккаунт</h4><% if (user) { %><a href="/me">Кабинет</a><a href="/me/security">Безопасность</a><% } else { %><a href="/register">Регистрация</a><a href="/login">Вход</a><% } %><a href="/forgot">Восстановить доступ</a></div>
+      <div><h4>Правовое</h4><a href="/legal">Правовой центр</a><a href="/terms">Соглашение</a><a href="/rules">Правила</a><a href="/privacy">Конфиденциальность</a><a href="/security">Безопасность</a><a href="/trademarks">Права и товарные знаки</a><a href="/abm-terms">Условия ABM</a><a href="/cookies">Cookie</a></div>
+    </nav>
+  </div>
+  <div style="border-top:1px solid var(--line)">
+    <div class="container" style="padding:1.5rem 0 2rem">
+      <p role="note" class="disclaimer"><strong style="color:var(--fg)">Важно.</strong> ABM — родная монета сети Abium. Это не ценная бумага и не инвестиционный продукт: ABM не даёт прав на доход, долю в проекте или управление. Стоимость ABM может меняться и не гарантируется, переводы в сети необратимы.</p>
+      <div class="row mt-2 xs" style="justify-content:space-between;flex-wrap:wrap;gap:.5rem"><p class="xs dim">© <%= new Date().getFullYear() %> Abium. Все материалы носят информационный характер.</p><span class="lang-links" data-noi18n><a href="/lang/ru" rel="nofollow"<% if (lang === 'ru') { %> aria-current="true"<% } %>>Русский</a> · <a href="/lang/en" rel="nofollow"<% if (lang === 'en') { %> aria-current="true"<% } %>>English</a></span></div>
+    </div>
+  </div>
+</footer>

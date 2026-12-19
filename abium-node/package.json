@@ -1,0 +1,28 @@
+{
+  "name": "abium-node",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Нода сети Abium: EVM-совместимый блокчейн, родная монета ABM, Proof of Authority",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/main.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "node:bg": "sh scripts/abium-node.sh",
+    "deploy": "node --disable-warning=ExperimentalWarning scripts/deploy.js",
+    "keys:encrypt": "node --disable-warning=ExperimentalWarning scripts/encrypt-keys.js",
+    "stop": "kill $(cat data/node.pid)"
+  },
+  "dependencies": {
+    "@ethereumjs/block": "^10.2.0",
+    "@ethereumjs/common": "^10.2.0",
+    "@ethereumjs/evm": "^10.2.0",
+    "@ethereumjs/mpt": "^10.2.0",
+    "@ethereumjs/rlp": "^10.2.0",
+    "@ethereumjs/statemanager": "^10.2.0",
+    "@ethereumjs/tx": "^10.2.0",
+    "@ethereumjs/util": "^10.2.0",
+    "@ethereumjs/vm": "^10.2.0",
+    "ethereum-cryptography": "^3.2.0",
+    "ethers": "^6.17.0"
+  }
+}

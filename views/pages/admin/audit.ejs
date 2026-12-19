@@ -1,0 +1,23 @@
+<div class="container">
+  <div class="page-head"><h1>Журнал аудита</h1><p>Входы, действия с ABM и все решения команды.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div>
+      <div class="card">
+        <nav class="tabs"><% [['', 'Все'], ['auth', 'Вход и безопасность'], ['abm', 'ABM'], ['wallet', 'Кошельки'], ['admin', 'Админы'], ['mod', 'Модерация']].forEach(([k, l]) => { %><a href="?action=<%= k %>" aria-current="<%= action === k %>"><%= l %></a><% }) %></nav>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Событие</th><th>Кто</th><th>Объект</th><th>Детали</th><th>IP</th><th>Когда</th></tr></thead>
+          <tbody><% rows.forEach((e) => { %><tr>
+            <td class="small"><b class="<%= /failed|locked|banned/.test(e.action) ? 'danger' : '' %>"><%= e.label %></b></td>
+            <td class="small"><%= e.actor ? '@' + e.actor : '—' %></td>
+            <td class="xs"><% if (e.target_type === 'user') { %><a class="accent" href="/admin/users/<%= e.target_id %>">user #<%= e.target_id %></a><% } else if (e.target_type) { %><%= e.target_type %> #<%= e.target_id %><% } %></td>
+            <td class="xs dim mono" style="max-width:280px;overflow-wrap:anywhere"><%= Object.keys(e.meta).length ? JSON.stringify(e.meta) : '' %></td>
+            <td class="xs mono dim"><%= e.ip || '' %></td>
+            <td class="xs dim nowrap"><%= u.formatDate(e.created_at, true) %></td>
+          </tr><% }) %></tbody>
+        </table></div>
+      </div>
+      <%- include('../../partials/pager', { pg }) %>
+    </div>
+  </div>
+</div>

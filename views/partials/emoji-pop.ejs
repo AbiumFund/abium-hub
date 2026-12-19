@@ -1,0 +1,10 @@
+<%# Окно выбора эмодзи и стикеров (DEV-17): редактор форума и личные сообщения. %>
+  <div class="emoji-pop hidden" data-emoji-pop role="dialog" aria-label="Эмодзи и стикеры">
+    <div class="emoji-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-emoji-tab="e">Эмодзи</button>
+      <button type="button" role="tab" aria-selected="false" data-emoji-tab="s">Стикеры</button>
+      <span class="xs dim grow" style="text-align:right">до 30 эмодзи и 3 стикеров в сообщении</span>
+    </div>
+    <div class="emoji-grid" data-emoji-panel="e"><% Object.entries(v.emojiSet).forEach(([code, [label, cls]]) => { %><button type="button" data-emoji=":<%= code %>:" title="<%= label %> — :<%= code %>:"><img class="emo <%= cls %>" src="/static/emoji/<%= code %>.svg" alt="<%= label %>" width="28" height="28" loading="lazy"></button><% }) %></div>
+    <div class="emoji-grid emoji-grid-st hidden" data-emoji-panel="s"><% Object.entries(v.stickerSet).forEach(([code, [label, cls]]) => { %><button type="button" data-emoji=":<%= code %>:" data-block title="<%= label %>"><img class="sticker <%= cls %>" src="/static/emoji/<%= code %>.svg" alt="<%= label %>" width="72" height="72" loading="lazy"></button><% }) %></div>
+  </div>

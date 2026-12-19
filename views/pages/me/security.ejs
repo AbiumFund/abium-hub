@@ -1,0 +1,84 @@
+<% const f = typeof fields !== 'undefined' ? fields : {}; %>
+<div class="container">
+  <div class="page-head"><h1>Безопасность</h1><p>Пароль, двухфакторная защита, активные сеансы и история входов.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/me-nav') %>
+    <div class="stack-lg">
+      <% if (query.need2fa || (['admin','moderator'].includes(user.role) && !user.totp_enabled)) { %><div class="alert alert-warn"><%- v.icon('shield', 16) %><span>Аккаунт команды заморожен, пока не включена двухфакторная защита (2FA). Включите её ниже — аккаунт разморозится сразу.</span></div><% } %>
+      <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+
+      <div class="card card-pad" id="twofa">
+        <div class="row between row-wrap">
+          <div class="row"><span class="cat-ico" style="--c:<%= user.totp_enabled ? '#4fd1a5' : '#f5c46b' %>"><%- v.icon(user.totp_enabled ? 'shieldCheck' : 'shield', 22) %></span><div><h3 style="font-size:1.05rem">Двухфакторная защита (TOTP)</h3><p class="small muted"><%= user.totp_enabled ? `Включена · резервных кодов осталось: ${backupLeft}` : 'Выключена — рекомендуем включить' %></p></div></div>
+          <% if (!user.totp_enabled && !pendingSecret) { %><form method="post" action="/me/security/2fa/start"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-primary btn-sm">Включить</button></form><% } %>
+        </div>
+        <% if (pendingSecret) { %>
+          <div class="grid g-2 mt-3" style="align-items:center">
+            <div style="justify-self:center"><img class="qr" src="<%= qr %>" alt="QR-код для приложения-аутентификатора" width="200" height="200"></div>
+            <div>
+              <ol class="small muted" style="padding-left:1.2rem;margin:0">
+                <li>Откройте Google Authenticator, Aegis, 1Password или аналог.</li>
+                <li>Отсканируйте QR-код или введите ключ вручную:</li>
+              </ol>
+              <p class="addr mt-1 mono"><%= pendingSecret.match(/.{1,4}/g).join(' ') %></p>
+              <form method="post" action="/me/security/2fa/enable" class="mt-2">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <div class="field"><label for="code">Код из приложения</label><input class="input input-mono" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="6" placeholder="123456"<% if (f.code) { %> aria-invalid="true"<% } %>></div>
+                <button class="btn btn-primary mt-2">Подтвердить и включить</button>
+              </form>
+            </div>
+          </div>
+        <% } %>
+        <% if (user.totp_enabled) { %>
+          <details class="mt-3"><summary class="small accent" style="cursor:pointer">Отключить 2FA</summary>
+            <form method="post" action="/me/security/2fa/disable" class="grid g-2 mt-2">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <div class="field"><label for="d-pass">Пароль</label><input class="input" id="d-pass" name="password" type="password" required autocomplete="current-password"></div>
+              <div class="field" style="margin-top:0"><label for="d-code">Код 2FA или резервный</label><input class="input input-mono" id="d-code" name="code" required maxlength="11" autocomplete="one-time-code"></div>
+              <div><button class="btn btn-danger btn-sm" data-confirm="Отключить двухфакторную защиту?">Отключить</button></div>
+            </form>
+          </details>
+        <% } %>
+      </div>
+
+      <form method="post" action="/me/security/password" class="card card-pad">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <h3 style="font-size:1.05rem" class="row"><%- v.icon('key', 18) %> Смена пароля</h3>
+        <div class="grid g-3 mt-2">
+          <div class="field"><label for="current">Текущий пароль</label><input class="input" id="current" name="current" type="password" required autocomplete="current-password"<% if (f.current) { %> aria-invalid="true"<% } %>><% if (f.current) { %><p class="err"><%= f.current %></p><% } %></div>
+          <div class="field" style="margin-top:0"><label for="np">Новый пароль</label><input class="input" id="np" name="password" type="password" required minlength="10" autocomplete="new-password" data-strength<% if (f.password) { %> aria-invalid="true"<% } %>><div class="strength"><i></i></div><% if (f.password) { %><p class="err"><%= f.password %></p><% } %></div>
+          <div class="field" style="margin-top:0"><label for="np2">Повторите</label><input class="input" id="np2" name="password2" type="password" required autocomplete="new-password"><% if (f.password2) { %><p class="err"><%= f.password2 %></p><% } %></div>
+        </div>
+        <p class="xs dim mt-2">После смены пароля все остальные сеансы будут завершены.</p>
+        <button class="btn btn-primary btn-sm mt-2">Сменить пароль</button>
+      </form>
+
+      <div class="card">
+        <div class="card-head"><h3>Активные сеансы</h3>
+          <form method="post" action="/me/security/sessions/revoke-others"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-xs" data-confirm="Завершить все сеансы, кроме текущего?">Завершить все остальные</button></form>
+        </div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Устройство</th><th>IP</th><th>Активность</th><th></th></tr></thead>
+          <tbody>
+          <% sessions.forEach((s) => { const ua = s.user_agent || ''; const dev = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Устройство'; const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : ''; %>
+            <tr>
+              <td><b class="small"><%= dev %> <%= br %></b><% if (s.id_hash === currentHash) { %> <span class="badge badge-ok">этот сеанс</span><% } %><div class="xs dim">вход <%= u.formatDate(s.created_at, true) %></div></td>
+              <td class="mono xs"><%= s.ip %></td>
+              <td class="xs dim"><%= u.timeAgo(s.last_seen_at) %></td>
+              <td class="num"><% if (s.id_hash !== currentHash) { %><form method="post" action="/me/security/sessions/<%= s.id_hash %>/revoke"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-xs">Завершить</button></form><% } %></td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>События безопасности</h3></div>
+        <div class="table-wrap"><table class="table"><tbody>
+          <% events.forEach((e) => { %><tr><td class="small"><b class="<%= /failed|locked/.test(e.action) ? 'danger' : '' %>"><%= e.label %></b></td><td class="mono xs dim"><%= e.ip || '' %></td><td class="xs dim num"><%= u.formatDate(e.created_at, true) %></td></tr><% }) %>
+          <% if (!events.length) { %><tr><td class="small muted">Событий нет</td></tr><% } %>
+        </tbody></table></div>
+      </div>
+    </div>
+  </div>
+</div>

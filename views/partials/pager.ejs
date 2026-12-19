@@ -1,0 +1,16 @@
+<%
+  if (pg && pg.pages > 1) {
+    const params = new URLSearchParams(Object.entries(query || {}).filter(([k]) => k !== 'page').map(([k, v]) => [k, String(v)]));
+    const link = (p) => { params.set('page', p); return `${path}?${params.toString()}`; };
+    const pages = new Set([1, pg.pages, pg.current, pg.current - 1, pg.current + 1, pg.current - 2, pg.current + 2].filter((p) => p >= 1 && p <= pg.pages));
+    const list = [...pages].sort((a, b) => a - b);
+%>
+<nav class="pager" aria-label="Страницы">
+  <% if (pg.current > 1) { %><a href="<%= link(pg.current - 1) %>" rel="prev" aria-label="Предыдущая">‹</a><% } %>
+  <% list.forEach((p, i) => { %>
+    <% if (i > 0 && p - list[i - 1] > 1) { %><span>…</span><% } %>
+    <% if (p === pg.current) { %><span aria-current="page"><%= p %></span><% } else { %><a href="<%= link(p) %>"><%= p %></a><% } %>
+  <% }) %>
+  <% if (pg.current < pg.pages) { %><a href="<%= link(pg.current + 1) %>" rel="next" aria-label="Следующая">›</a><% } %>
+</nav>
+<% } %>

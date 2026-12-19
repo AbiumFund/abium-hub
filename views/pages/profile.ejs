@@ -1,0 +1,91 @@
+<div class="container" style="padding-top:2rem">
+  <div class="card">
+    <% if (profile.is_official) { %>
+    <div class="profile-cover official-cover" aria-hidden="true">
+      <div class="oc-aurora"></div>
+      <svg class="oc-net" viewBox="0 0 1200 200" preserveAspectRatio="xMidYMid slice">
+        <g class="oc-lines" stroke="#8fb0ff" stroke-opacity=".35" stroke-width="1.2" fill="none">
+          <path d="M40 150 180 60 330 120 470 40 620 110 760 50 900 130 1040 70 1180 140"/>
+          <path d="M0 80 140 130 290 70 440 150 590 60 740 140 880 80 1030 150 1200 90"/>
+        </g>
+        <g class="oc-nodes">
+          <circle cx="180" cy="60" r="4"/><circle cx="470" cy="40" r="5"/><circle cx="760" cy="50" r="4"/><circle cx="1040" cy="70" r="5"/>
+          <circle cx="290" cy="70" r="3"/><circle cx="590" cy="60" r="4"/><circle cx="880" cy="80" r="3"/><circle cx="440" cy="150" r="4"/><circle cx="1030" cy="150" r="3"/>
+        </g>
+        <circle class="oc-packet" r="4" fill="#fff"><animateMotion dur="7s" repeatCount="indefinite" path="M40 150 180 60 330 120 470 40 620 110 760 50 900 130 1040 70 1180 140"/></circle>
+        <circle class="oc-packet" r="3.5" fill="#f2a5b8"><animateMotion dur="9s" begin="-3s" repeatCount="indefinite" path="M0 80 140 130 290 70 440 150 590 60 740 140 880 80 1030 150 1200 90"/></circle>
+      </svg>
+      <div class="oc-logo"><svg viewBox="0 0 64 64"><path d="M32 12 17 52M32 12l15 40M23 39h18" stroke="currentColor" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="32" cy="12" r="5.5" fill="currentColor"/><circle cx="17" cy="52" r="5.5" fill="currentColor"/><circle cx="47" cy="52" r="5.5" fill="currentColor"/></svg></div>
+      <div class="oc-ticker"><span>OFFICIAL · ABIUM · ОФИЦИАЛЬНЫЙ АККАУНТ · ABM · OFFICIAL · ABIUM · ОФИЦИАЛЬНЫЙ АККАУНТ · ABM · </span><span>OFFICIAL · ABIUM · ОФИЦИАЛЬНЫЙ АККАУНТ · ABM · OFFICIAL · ABIUM · ОФИЦИАЛЬНЫЙ АККАУНТ · ABM · </span></div>
+    </div>
+    <% } else { %>
+    <div class="profile-cover<%= profile.banner_file ? ' has-img' : '' %>" style="--h:<%= profile.avatar_hue %><% if (profile.banner_file) { %>;background-image:url('/media/<%= profile.banner_file %>')<% } %>"></div>
+    <% } %>
+    <div class="profile-head">
+      <%- v.presenceAvatar(profile, 108, pres(profile)) %>
+      <div class="grow" style="padding-bottom:.4rem">
+        <h1 style="font-size:1.8rem"><%= profile.display_name || profile.username %><%- v.verified(profile) %></h1>
+        <div class="row row-wrap mt-1 small muted"><%- v.officialBadge(profile) %><span>@<%= profile.username %></span><span class="mono xs dim" title="ID участника — по нему можно найти профиль в поиске">ID <%= profile.id %></span><%- v.roleBadge(profile.role, profile.is_system, profile.dev_rank) %><% if (!profile.is_system) { %><span class="badge badge-lvl<%= level.special ? " badge-pro" : "" %>" style="--lc:<%= level.color %>"><% if (level.special) { %>★ <% } %>Ур. <%= level.index %> · <%= level.title %></span><% } %><% if (holder) { %><span class="badge badge-holder"><%- v.icon('coin', 11) %> Холдер</span><% } %><% if (profile.status === 'banned') { %><span class="badge badge-danger">Заблокирован</span><% } %></div>
+      </div>
+      <% if (user && user.id !== profile.id && !profile.is_system) { %><%- include('../partials/friend-btn', { target: profile, fstatus }) %><% } %>
+      <% if (user && user.id !== profile.id && settings.tips_enabled) { %><a href="/me/wallet?to=<%= profile.username %>#send" class="btn btn-ghost btn-sm"><%- v.icon('gift', 16) %> Отправить ABM</a><% } %>
+      <% if (user && user.id === profile.id) { %><a href="/me/profile" class="btn btn-ghost btn-sm"><%- v.icon('edit', 16) %> Редактировать</a><% } %>
+      <% if (isStaff) { %><a href="/admin/users/<%= profile.id %>" class="btn btn-ghost btn-sm"><%- v.icon('settings', 16) %> В админке</a><% } %>
+      <% if (user && user.id !== profile.id) { %>
+        <details class="menu profile-more">
+          <summary class="btn-icon" aria-label="Ещё действия"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></summary>
+          <div class="menu-pop card">
+            <a href="#user-report" data-open-report><%- v.icon('flag', 17) %>Пожаловаться</a>
+            <% if (fstatus === 'blocked') { %>
+              <form method="post" action="/me/friends/<%= profile.username %>/unblock"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="next" value="/u/<%= profile.username %>"><button type="submit"><%- v.icon('unlock', 17) %>Разблокировать</button></form>
+            <% } else { %>
+              <form method="post" action="/me/friends/<%= profile.username %>/block"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="next" value="/u/<%= profile.username %>"><button type="submit" class="danger" data-confirm="Заблокировать @<%= profile.username %>? Он больше не сможет писать вам и отправлять заявки в друзья, а дружба между вами будет удалена."><%- v.icon('ban', 17) %>Заблокировать</button></form>
+            <% } %>
+          </div>
+        </details>
+      <% } %>
+    </div>
+  </div>
+  <div class="layout-side mt-3">
+    <div class="card">
+      <div class="card-head"><h3>Активность</h3></div>
+      <% if (activity.length) { activity.forEach((a) => { %>
+        <a class="list-item" href="/forum/p/<%= a.id %>"><span class="dim"><%- v.icon(a.is_first ? 'chat' : 'reply', 18) %></span><span class="grow"><b class="small" style="display:block"><%= a.is_first ? 'Создал(а) тему' : 'Ответ в теме' %> «<%= a.title %>»</b><span class="small muted"><%= a.excerpt %></span><span class="xs dim" style="display:block;margin-top:.2rem"><%= u.timeAgo(a.created_at) %> · <%- v.icon('heart', 11) %> <%= a.like_count %></span></span></a>
+      <% }) } else { %><div class="empty"><p>Пока нет публичной активности.</p></div><% } %>
+    </div>
+    <% if (profile.is_system) { %>
+    <aside class="stack">
+      <div class="card card-pad">
+        <% if (profile.bio) { %><p class="small" style="white-space:pre-line"><%= profile.bio %></p><hr class="divider"><% } %>
+        <p class="small muted"><span class="badge badge-system">Технический</span></p>
+        <p class="small muted mt-2">Служебный аккаунт платформы Abium: публикует официальные объявления и системные сообщения.</p>
+      </div>
+    </aside>
+    <% } else { %>
+    <aside class="stack">
+      <div class="card card-pad">
+        <% if (profile.bio) { %><p class="small" style="white-space:pre-line"><%= profile.bio %></p><hr class="divider"><% } %>
+        <dl class="kv small">
+          <dt>Репутация</dt><dd><%= profile.reputation %></dd>
+          <dt>Сообщений</dt><dd><%= profile.post_count %></dd>
+          <dt>Тем</dt><dd><%= profile.thread_count %></dd>
+          <dt>Друзей</dt><dd><%= friendCount %></dd>
+          <dt>Поставил лайков</dt><dd><%= likesGiven %></dd>
+          <dt>Баланс ABM</dt><dd class="abm"><% if (profile.hide_balance && !(user && (user.id === profile.id || isStaff))) { %><span class="dim" title="Участник скрыл баланс"><%- v.icon('eyeOff', 13) %> скрыт</span><% } else { %><%= u.formatAbm(profile.balance, { digits: 2 }) %><% if (profile.hide_balance) { %> <span class="xs dim" title="Виден только вам и команде"><%- v.icon('eyeOff', 12) %></span><% } %><% } %></dd>
+          <% if (profile.wallet_address) { %><dt>Кошелёк</dt><dd class="mono xs"><%= u.shortAddress(profile.wallet_address) %></dd><% } %>
+          <% if (profile.location) { %><dt>Город</dt><dd><%= profile.location %></dd><% } %>
+          <% if (profile.website) { %><dt>Сайт</dt><dd><a class="accent" href="<%= profile.website %>" rel="nofollow noopener ugc" target="_blank"><%= profile.website.replace(/^https?:\/\//, '') %></a></dd><% } %>
+          <dt>С нами с</dt><dd><%= u.formatDate(profile.created_at) %></dd>
+          <% const pp = pres(profile); if (pp) { %><dt>Статус</dt><dd class="<%= pp.online ? 'ok' : '' %>"><span class="pres-inline <%= pp.online ? 'on' : 'off' %>"></span><%= pp.online ? 'В сети' : pp.text[0].toUpperCase() + pp.text.slice(1) %></dd><% } %>
+        </dl>
+        <div class="mt-2">
+          <p class="xs dim mb-2 row between"><span>Уровень <%= level.index %> · <%= level.title %></span><span><%= level.xp %> XP</span></p>
+          <div class="progress lvl-progress" style="--lc:<%= level.color %>"><i style="width:<%= level.progress %>%"></i></div>
+          <p class="xs dim mt-1"><%= level.special ? 'Особое звание от команды' : level.next ? `До «${level.next.title}» — ${level.toNext} XP` : 'Максимальный уровень' %> · <a class="accent" href="/levels">как растёт уровень</a></p>
+        </div>
+      </div>
+    </aside>
+    <% } %>
+  </div>
+</div>
+<% if (user && user.id !== profile.id) { %><%- include('../partials/report-dialog', { target: profile, categories: reportCategories }) %><% } %>

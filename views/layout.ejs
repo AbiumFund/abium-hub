@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="<%= lang %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= typeof title !== 'undefined' && title ? `${title} — Abium Hub` : 'Abium Hub — сообщество и токен ABM' %></title>
+  <meta name="description" content="<%= typeof description !== 'undefined' ? description : 'Abium Hub — форум и личный кабинет сообщества Abium: обсуждения, рейтинг, токен ABM, кошелёк и вывод в сеть.' %>">
+  <meta name="theme-color" content="#0B1220">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <% if (typeof robots !== 'undefined' && robots) { %><meta name="robots" content="<%= robots %>"><% } %>
+  <meta property="og:site_name" content="Abium Hub">
+  <meta property="og:title" content="<%= typeof title !== 'undefined' && title ? title : 'Abium Hub' %>">
+  <meta property="og:locale" content="<%= lang === 'en' ? 'en_US' : 'ru_RU' %>">
+  <% const pageDesc = typeof description !== 'undefined' ? description : 'Abium Hub — форум и личный кабинет сообщества Abium: обсуждения, рейтинг, токен ABM, кошелёк и вывод в сеть.'; const pageUrl = siteUrl + path; %>
+  <meta property="og:description" content="<%= pageDesc %>">
+  <meta property="og:type" content="<%= path === '/' ? 'website' : 'article' %>">
+  <meta property="og:url" content="<%= pageUrl %>">
+  <meta property="og:image" content="<%= siteUrl %>/static/img/og.png">
+  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="<%= pageUrl %>">
+  <link rel="icon" href="/static/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/inter/inter-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="<%= asset('css/app.css') %>?v=<%= assetV %>">
+  <script src="<%= asset('js/app.js') %>?v=<%= assetV %>" defer nonce="<%= nonce %>"></script>
+  <script src="<%= asset('js/glass.js') %>?v=<%= assetV %>" defer nonce="<%= nonce %>"></script>
+  <script src="<%= asset('js/metamask.js') %>?v=<%= assetV %>" defer nonce="<%= nonce %>"></script>
+  <% if (user) { %><script src="<%= asset('js/social.js') %>?v=<%= assetV %>" defer nonce="<%= nonce %>"></script><% } %>
+  <% if (typeof scene3d !== 'undefined' && scene3d) { %>
+  <% const sceneUrl = asset(`js/${scene3d === 'coin' ? 'coin' : 'scene'}.js`) + '?v=' + assetV; %>
+  <link rel="modulepreload" href="<%= sceneUrl %>">
+  <% if (!sceneUrl.startsWith('/static/build/')) { %><script type="importmap" nonce="<%= nonce %>">{ "imports": { "three": "/static/vendor/three/build/three.module.js", "three/addons/": "/static/vendor/three/examples/jsm/" } }</script><% } %>
+  <%# 3D на компьютере грузится сразу. На телефонах, слабых устройствах, при экономии трафика
+      и «уменьшении движения» остаётся статичная картинка (html без класса has-3d). %>
+  <script nonce="<%= nonce %>">(() => {
+    const n = navigator, mm = (q) => matchMedia(q).matches;
+    // Телефоны и планшеты (сенсорный экран) получают статичную картинку: WebGL там съедает батарею и тормозит скролл.
+    const lite = mm('(prefers-reduced-motion: reduce)') || n.connection?.saveData || (n.deviceMemory && n.deviceMemory < 4)
+      || mm('(hover: none) and (pointer: coarse)') || (n.maxTouchPoints > 0 && mm('(max-width: 900px)'));
+    if (lite) return;
+    // Компьютер: 3D грузится сразу, а статичная заглушка не показывается, чтобы не мелькала при обновлении.
+    const html = document.documentElement;
+    html.classList.add('will-3d');
+    import(<%- JSON.stringify(sceneUrl) %>).catch(() => html.classList.remove('will-3d'));
+  })();</script>
+  <% } %>
+</head>
+<body class="<%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>"<% if (user) { %> data-user="<%= user.username %>"<% } %>>
+  <a href="#main" class="skip">Перейти к содержанию</a>
+  <%- include('partials/header') %>
+  <main id="main">
+    <%- body %>
+  </main>
+  <% if (typeof noFooter === 'undefined' || !noFooter) { %><%- include('partials/footer') %><% } %>
+  <div class="toast-wrap" id="toasts" aria-live="polite">
+    <% if (flash) { %><div class="alert alert-<%= flash.type === 'ok' ? 'ok' : 'error' %> toast" role="status"><%- v.icon(flash.type === 'ok' ? 'check' : 'x', 18) %><span><%= flash.text %></span></div><% } %>
+  </div>
+</body>
+</html>

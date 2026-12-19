@@ -1,0 +1,271 @@
+<%
+  const initials = (t) => String(t || '?').trim().split(/\s+/).slice(0, 2).map((w) => [...w][0] ?? '').join('').toUpperCase() || '?';
+  const gAva = (hue, title, s) => `<span class="avatar chat-ava" style="--h:${Number(hue) % 360};--s:${s}px" aria-hidden="true" data-noi18n>${String(initials(title)).replace(/[&<>"']/g, '')}</span>`;
+  const inChat = view === 'dm' || view === 'group';
+  const writable = view === 'group' || (view === 'dm' && ['friends', 'open'].includes(cstatus));
+  const dots = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  const csrfIn = `<input type="hidden" name="_csrf" value="${csrfToken}">`;
+%>
+<div class="ms<%= view !== 'empty' ? ' has-peer' : '' %>" data-messenger data-active="<%= activeKey || '' %>">
+  <aside class="ms-side" aria-label="Чаты">
+    <div class="ms-side-head">
+      <h1>Сообщения</h1>
+      <span class="grow"></span>
+      <a href="/me/friends" class="btn-icon" title="Друзья" aria-label="Друзья"><%- v.icon('users', 19) %></a>
+      <button type="button" class="ms-new" data-new-chat aria-label="Новый чат" title="Новый чат"><%- v.icon('chatPlus', 19) %></button>
+    </div>
+    <div class="ms-search">
+      <%- v.icon('search', 16) %>
+      <input type="search" class="input" placeholder="Поиск по чатам" aria-label="Поиск по чатам" data-ms-filter maxlength="60">
+    </div>
+    <div class="ms-tabs" role="tablist" aria-label="Фильтр чатов">
+      <button type="button" role="tab" aria-selected="true" data-ms-tab="all">Все</button>
+      <button type="button" role="tab" aria-selected="false" data-ms-tab="dm">Личные</button>
+      <button type="button" role="tab" aria-selected="false" data-ms-tab="group">Беседы</button>
+    </div>
+    <div class="ms-list" data-ms-list><%- include('../partials/messenger-list') %></div>
+  </aside>
+
+  <section class="ms-main chat" aria-label="Переписка">
+    <% if (view === 'empty') { %>
+      <div class="chat-placeholder">
+        <div class="cp-art" aria-hidden="true"><%- include('../partials/logo') %><span class="cp-bubble"><i></i><i></i><i></i></span></div>
+        <p><b>Выберите чат</b></p>
+        <p class="small muted">или начните новый: напишите участнику или соберите беседу с друзьями</p>
+        <button type="button" class="btn btn-primary btn-sm mt-2" data-new-chat><%- v.icon('chatPlus', 16) %> Новый чат</button>
+      </div>
+
+    <% } else if (view === 'chat-invite') { %>
+      <div class="ms-card-wrap">
+        <div class="ms-card card">
+          <%- gAva(info.chat.hue, info.chat.title, 84) %>
+          <h2 data-noi18n><%= info.chat.title %></h2>
+          <p class="small muted"><%= info.members.length %> <%= u.plural(info.members.length, ['участник', 'участника', 'участников']) %><% if (inviter) { %> · пригласил(а) @<%= inviter.username %><% } %></p>
+          <% if (info.chat.about) { %><p class="small mt-2" data-noi18n><%= info.chat.about %></p><% } %>
+          <div class="ms-ava-row mt-3"><% info.members.slice(0, 8).forEach((m) => { %><span title="@<%= m.username %>"><%- v.avatar(m, 32) %></span><% }) %></div>
+          <div class="row mt-4" style="gap:.5rem;justify-content:center">
+            <form method="post" action="/me/chats/<%= info.chat.id %>/accept"><%- csrfIn %><button class="btn btn-primary" type="submit"><%- v.icon('check', 16) %> Вступить в беседу</button></form>
+            <form method="post" action="/me/chats/<%= info.chat.id %>/decline"><%- csrfIn %><button class="btn btn-ghost" type="submit">Отклонить</button></form>
+          </div>
+        </div>
+      </div>
+
+    <% } else if (view === 'join') { %>
+      <div class="ms-card-wrap">
+        <div class="ms-card card">
+          <%- gAva(joinChat.hue, joinChat.title, 84) %>
+          <h2 data-noi18n><%= joinChat.title %></h2>
+          <p class="small muted"><%= joinChat.count %> <%= u.plural(joinChat.count, ['участник', 'участника', 'участников']) %> · приглашение по ссылке</p>
+          <% if (joinChat.about) { %><p class="small mt-2" data-noi18n><%= joinChat.about %></p><% } %>
+          <form class="mt-4" method="post" action="/messenger/join/<%= token %>"><%- csrfIn %><button class="btn btn-primary" type="submit"><%- v.icon('userPlus', 16) %> Вступить в беседу</button></form>
+        </div>
+      </div>
+
+    <% } else { %>
+      <header class="chat-head">
+        <a href="/messenger" class="btn-icon chat-back" aria-label="Ко всем чатам"><%- v.icon('arrowRight', 18, 'flip') %></a>
+        <% if (view === 'dm') { %>
+          <a href="/u/<%= peer.username %>" class="fr-ava"><%- v.avatar(peer, 40) %><span class="online-dot<%= peer.online ? '' : ' hidden' %>" data-online></span></a>
+          <div class="grow"><a href="/u/<%= peer.username %>" class="truncate" style="display:block"><b data-noi18n><%= peer.display_name || peer.username %></b><%- v.verified(peer) %></a><span class="xs dim presence" data-presence><span data-presence-text><%= presence %></span><span class="typing hidden" data-typing><span data-typing-who></span>печатает<i></i><i></i><i></i></span></span></div>
+        <% } else { %>
+          <button type="button" class="ms-head-btn" data-info-open aria-label="Информация о беседе"><%- gAva(info.chat.hue, info.chat.title, 40) %></button>
+          <div class="grow"><button type="button" class="ms-head-title truncate" data-info-open><b data-chat-title data-noi18n><%= info.chat.title %></b></button><span class="xs dim presence" data-presence><span data-presence-text><span><%= info.members.length %> <%= u.plural(info.members.length, ['участник', 'участника', 'участников']) %></span><% if (info.onlineCount) { %><span>, <%= info.onlineCount %> в сети</span><% } %></span><span class="typing hidden" data-typing><span data-typing-who></span> печатает<i></i><i></i><i></i></span></span></div>
+        <% } %>
+        <button type="button" class="btn-icon" data-search-open aria-label="Поиск по переписке" title="Поиск по переписке"><%- v.icon('search', 19) %></button>
+        <% if (view === 'group') { %><button type="button" class="btn-icon" data-info-open aria-label="Участники" title="Участники"><%- v.icon('users', 19) %></button><% } %>
+        <details class="menu">
+          <summary class="btn-icon" aria-label="Действия с чатом"><%- dots %></summary>
+          <div class="menu-pop card">
+            <button type="button" data-pref="pinned"><%- v.icon('pin', 17) %><span><%= chatPref.pinned ? 'Открепить чат' : 'Закрепить чат' %></span></button>
+            <button type="button" data-pref="muted"><%- v.icon(chatPref.muted ? 'bell' : 'bellOff', 17) %><span><%= chatPref.muted ? 'Включить звук' : 'Без звука' %></span></button>
+            <% if (view === 'dm') { %>
+              <% if (cstatus === 'open') { %><form method="post" action="/messenger/dm-invite/<%= peer.username %>/drop"><%- csrfIn %><button type="submit" data-confirm="Закрыть диалог с @<%= peer.username %>? Писать друг другу станет нельзя, пока вы снова не пригласите или не подружитесь."><%- v.icon('lock', 17) %>Закрыть диалог</button></form><% } %>
+              <a href="#user-report" data-open-report><%- v.icon('flag', 17) %>Пожаловаться</a>
+              <% if (fstatus === 'blocked') { %>
+                <form method="post" action="/me/friends/<%= peer.username %>/unblock"><%- csrfIn %><input type="hidden" name="next" value="/messenger/@<%= peer.username %>"><button type="submit"><%- v.icon('unlock', 17) %>Разблокировать</button></form>
+              <% } else { %>
+                <form method="post" action="/me/friends/<%= peer.username %>/block"><%- csrfIn %><input type="hidden" name="next" value="/messenger/@<%= peer.username %>"><button type="submit" class="danger" data-confirm="Заблокировать @<%= peer.username %>? Он больше не сможет вам писать и приглашать в беседы."><%- v.icon('ban', 17) %>Заблокировать</button></form>
+              <% } %>
+            <% } else { %>
+              <button type="button" data-info-open><%- v.icon('info', 17) %><span>О беседе</span></button>
+              <button type="button" data-add-members><%- v.icon('userPlus', 17) %><span>Добавить участников</span></button>
+              <form method="post" action="/me/chats/<%= info.chat.id %>/leave"><%- csrfIn %><button type="submit" class="danger" data-confirm="Выйти из беседы «<%= info.chat.title %>»?<%= info.isOwner ? ' Владение перейдёт администратору или самому давнему участнику.' : '' %>"><%- v.icon('doorOut', 17) %>Выйти из беседы</button></form>
+            <% } %>
+          </div>
+        </details>
+      </header>
+      <div class="chat-search hidden" data-search>
+        <%- v.icon('search', 17) %>
+        <input type="search" class="input" placeholder="Поиск по переписке…" aria-label="Поиск по переписке" data-search-input maxlength="100">
+        <span class="xs dim nowrap" data-search-count></span>
+        <button type="button" class="btn-icon" data-search-close aria-label="Закрыть поиск"><%- v.icon('x', 18) %></button>
+        <div class="search-results card hidden" data-search-results role="listbox"></div>
+      </div>
+      <button type="button" class="pin-bar hidden" data-pin-bar aria-label="Закреплённое сообщение">
+        <span class="pin-lines" data-pin-lines></span>
+        <span class="grow"><b class="xs accent" data-pin-title>Закреплённое сообщение</b><span class="small truncate" data-pin-text></span></span>
+        <% if (chatData.canPin) { %><span class="btn-icon" data-pin-unpin role="button" tabindex="0" title="Открепить" aria-label="Открепить"><%- v.icon('x', 16) %></span><% } %>
+      </button>
+      <div class="chat-body" data-chat data-kind="<%= view %>" data-key="<%= chatData.key %>"
+        data-base="<%= view === 'dm' ? `/me/messages/${encodeURIComponent(peer.username)}` : `/me/chats/${info.chat.id}` %>"
+        data-peer="<%= view === 'dm' ? peer.username : '' %>" data-title="<%= view === 'group' ? info.chat.title : '' %>"
+        data-me="<%= user.id %>" data-status="<%= view === 'dm' ? cstatus : 'member' %>" role="log" aria-live="polite">
+        <script type="application/json" id="chat-data" nonce="<%= nonce %>"><%- JSON.stringify(chatData).replace(/</g, '\\u003c') %></script>
+      </div>
+      <button type="button" class="to-bottom hidden" data-to-bottom aria-label="К последним сообщениям"><%- v.icon('arrowDown', 20) %><span class="tb-n hidden" data-to-bottom-n></span></button>
+      <div class="chat-foot">
+        <div class="select-bar hidden" data-select-bar role="toolbar" aria-label="Действия с выделенными сообщениями">
+          <button type="button" class="btn-icon" data-act="cancel" aria-label="Снять выделение"><%- v.icon('x', 18) %></button>
+          <span class="sel-count" aria-live="polite"><b data-select-count>0</b></span>
+          <span class="grow"></span>
+          <button type="button" class="act-btn" data-act="reply" title="Ответить" aria-label="Ответить"><%- v.icon('reply', 17) %></button>
+          <span class="act-react">
+            <button type="button" class="act-btn act-hippo" data-act="react" title="Реакция" aria-label="Реакция" aria-haspopup="menu"><%- include('../partials/hippo-mini') %></button>
+            <span class="react-pop card hidden" role="menu" data-react-pop>
+              <% reactions.forEach((r) => { %><button type="button" role="menuitem" data-emoji="<%= r %>" aria-label="Реакция <%= r === 'hippo' ? 'бегемотик' : r %>"><% if (r === 'hippo') { %><%- include('../partials/hippo-mini') %><% } else { %><%= r %><% } %></button><% }) %>
+            </span>
+          </span>
+          <button type="button" class="act-btn" data-act="copy" title="Копировать текст" aria-label="Копировать текст"><%- v.icon('copy', 17) %></button>
+          <button type="button" class="act-btn" data-act="forward" title="Переслать" aria-label="Переслать"><%- v.icon('reply', 17, 'flip') %></button>
+          <% if (chatData.canPin) { %><button type="button" class="act-btn" data-act="pin" title="Закрепить" aria-label="Закрепить"><%- v.icon('pin', 17) %></button><% } %>
+          <button type="button" class="act-btn" data-act="edit" title="Изменить" aria-label="Изменить"><%- v.icon('edit', 17) %></button>
+          <% if (view === 'dm') { %><button type="button" class="act-btn" data-act="report" title="Пожаловаться" aria-label="Пожаловаться"><%- v.icon('flag', 17) %></button><% } %>
+          <span class="act-del">
+            <button type="button" class="act-btn danger" data-act="delete" title="Удалить" aria-label="Удалить" aria-haspopup="menu"><%- v.icon('trash', 17) %></button>
+            <span class="del-pop card hidden" role="menu" data-del-pop>
+              <button type="button" role="menuitem" data-act="delete-me"><%- v.icon('eyeOff', 16) %>Удалить у себя</button>
+              <button type="button" role="menuitem" data-act="delete-all" class="danger"><%- v.icon('trash', 16) %>Удалить у всех</button>
+            </span>
+          </span>
+        </div>
+        <div class="compose-ctx hidden" data-ctx>
+          <span class="cc-ic" data-ctx-icon></span>
+          <span class="grow"><b class="xs accent" data-ctx-title></b><span class="small truncate" data-ctx-text></span></span>
+          <button type="button" class="btn-icon" data-ctx-close aria-label="Отменить"><%- v.icon('x', 17) %></button>
+        </div>
+        <div class="dm-emoji" data-dm-emoji><%- include('../partials/emoji-pop') %></div>
+        <form class="composer<%= writable ? '' : ' hidden' %>" method="post" action="<%= view === 'dm' ? `/me/messages/${peer.username}` : `/me/chats/${info.chat.id}` %>" data-composer>
+          <%- csrfIn %>
+          <button type="button" class="attach-btn" data-attach aria-label="Прикрепить фото" title="Прикрепить фото"><%- v.icon('image', 20) %></button>
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden data-attach-input>
+          <button type="button" class="attach-btn" data-emoji-toggle aria-expanded="false" aria-label="Эмодзи и стикеры" title="Эмодзи и стикеры"><img src="/static/emoji/joy.svg" alt="" width="20" height="20"></button>
+          <label class="sr-only" for="msg-body">Сообщение</label>
+          <textarea id="msg-body" class="input" name="body" rows="1" maxlength="<%= max %>" placeholder="<%= view === 'group' ? 'Написать в беседу…' : 'Написать сообщение…' %>" required></textarea>
+          <button class="send-btn" type="submit" aria-label="Отправить"><%- v.icon('send', 19) %></button>
+        </form>
+        <% if (view === 'dm') { %>
+          <div class="chat-locked<%= writable ? ' hidden' : '' %>" data-locked>
+            <span class="lock-ic" aria-hidden="true"><%- v.icon(cstatus === 'invite_received' ? 'mail' : 'lock', 22) %></span>
+            <div class="grow small">
+              <% if (cstatus === 'invite_received') { %><b>@<%= peer.username %> приглашает вас к диалогу</b><% if (inviteNote) { %><span class="muted" style="display:block" data-noi18n>«<%= inviteNote %>»</span><% } else { %><span class="muted" style="display:block">Примите приглашение, чтобы переписываться — дружить для этого не обязательно.</span><% } %>
+              <% } else if (cstatus === 'invite_sent') { %><b>Приглашение отправлено</b><span class="muted" style="display:block">Диалог откроется, как только @<%= peer.username %> его примет.</span>
+              <% } else if (cstatus === 'blocked') { %><b>Вы заблокировали участника</b><span class="muted" style="display:block">Разблокируйте, чтобы снова переписываться.</span>
+              <% } else if (cstatus === 'blocked_by') { %><b>Написать нельзя</b><span class="muted" style="display:block">Участник ограничил сообщения.</span>
+              <% } else if (cstatus === 'incoming') { %><b>@<%= peer.username %> хочет дружить</b><span class="muted" style="display:block">Примите заявку — или пригласите к диалогу без дружбы.</span>
+              <% } else if (cstatus === 'outgoing') { %><b>Заявка в друзья отправлена</b><span class="muted" style="display:block">Не хотите ждать? Пригласите к диалогу — переписка откроется, когда приглашение примут.</span>
+              <% } else { %><b>Вы ещё не общались</b><span class="muted" style="display:block">Добавьте в друзья или пригласите к диалогу — писать можно, когда собеседник согласится.</span><% } %>
+            </div>
+            <div class="lock-acts">
+              <% if (cstatus === 'invite_received') { %>
+                <form method="post" action="/messenger/dm-invite/<%= peer.username %>/accept"><%- csrfIn %><button class="btn btn-ok btn-sm" type="submit"><%- v.icon('check', 16) %> Принять</button></form>
+                <form method="post" action="/messenger/dm-invite/<%= peer.username %>/drop"><%- csrfIn %><button class="btn btn-ghost btn-sm" type="submit">Отклонить</button></form>
+              <% } else if (cstatus === 'invite_sent') { %>
+                <form method="post" action="/messenger/dm-invite/<%= peer.username %>/drop"><%- csrfIn %><button class="btn btn-ghost btn-sm" type="submit">Отозвать</button></form>
+              <% } else if (!['blocked', 'blocked_by'].includes(cstatus)) { %>
+                <%- include('../partials/friend-btn', { target: peer, fstatus }) %>
+                <button type="button" class="btn btn-primary btn-sm" data-dm-invite-open><%- v.icon('mail', 16) %> Пригласить к диалогу</button>
+              <% } else if (cstatus === 'blocked') { %>
+                <form method="post" action="/me/friends/<%= peer.username %>/unblock"><%- csrfIn %><input type="hidden" name="next" value="/messenger/@<%= peer.username %>"><button class="btn btn-ghost btn-sm" type="submit"><%- v.icon('unlock', 16) %> Разблокировать</button></form>
+              <% } %>
+            </div>
+            <% if (!['blocked', 'blocked_by', 'invite_received', 'invite_sent'].includes(cstatus)) { %>
+              <form class="dm-invite-form hidden" method="post" action="/messenger/dm-invite/<%= peer.username %>" data-dm-invite-form>
+                <%- csrfIn %>
+                <input class="input" name="note" maxlength="300" placeholder="Пара слов, зачем пишете (необязательно)" aria-label="Сообщение к приглашению">
+                <button class="btn btn-primary btn-sm" type="submit"><%- v.icon('send', 15) %> Отправить</button>
+              </form>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+    <% } %>
+  </section>
+
+  <% if (view === 'group') { %>
+    <aside class="ms-info card hidden" data-ms-info data-chat-id="<%= info.chat.id %>" aria-label="О беседе">
+      <div class="ms-info-head"><b>О беседе</b><button type="button" class="btn-icon" data-info-close aria-label="Закрыть"><%- v.icon('x', 18) %></button></div>
+      <div class="ms-info-top">
+        <%- gAva(info.chat.hue, info.chat.title, 72) %>
+        <form class="ms-rename<%= info.canManage ? '' : ' ro' %>" data-rename>
+          <input class="input" name="title" data-noi18n value="<%= info.chat.title %>" maxlength="64" aria-label="Название беседы" <%= info.canManage ? '' : 'readonly' %>>
+          <textarea class="input" name="about" rows="2" maxlength="300" placeholder="<%= info.canManage ? 'Описание беседы (необязательно)' : '' %>" aria-label="Описание" <%= info.canManage ? '' : 'readonly' %>><%= info.chat.about %></textarea>
+          <% if (info.canManage) { %><button class="btn btn-ghost btn-sm hidden" type="submit" data-rename-save><%- v.icon('check', 15) %> Сохранить</button><% } %>
+        </form>
+      </div>
+      <% if (info.canManage) { %>
+        <div class="ms-link">
+          <p class="xs dim">Ссылка-приглашение</p>
+          <div class="row" style="gap:.4rem"><input class="input" readonly data-link-input placeholder="Ссылки пока нет" aria-label="Ссылка-приглашение"><button type="button" class="btn-icon" data-link-copy title="Скопировать" aria-label="Скопировать"><%- v.icon('copy', 17) %></button></div>
+          <div class="row mt-2" style="gap:.4rem"><button type="button" class="btn btn-ghost btn-xs" data-link-make><%- v.icon('link', 14) %> Создать / новая</button><button type="button" class="btn btn-ghost btn-xs" data-link-revoke>Отключить</button></div>
+        </div>
+      <% } %>
+      <div class="ms-info-sec">
+        <div class="row between"><b class="small" data-members-count>Участники</b><button type="button" class="btn btn-ghost btn-xs" data-add-members><%- v.icon('userPlus', 14) %> Добавить</button></div>
+        <div class="ms-members" data-members></div>
+      </div>
+    </aside>
+  <% } %>
+</div>
+
+<!-- Новый чат: написать участнику или собрать беседу -->
+<dialog class="report-dialog ms-dialog" data-new-dialog aria-labelledby="nc-title">
+  <div class="rd-form">
+    <div class="rd-head"><span class="rd-ic" style="color:var(--accent-soft);background:var(--accent-a)"><%- v.icon('chatPlus', 20) %></span><div class="grow"><h2 id="nc-title" data-nc-title>Новый чат</h2><p class="xs dim" data-nc-sub>Найдите участника по логину или выберите друзей</p></div><button type="button" class="btn-icon" data-dlg-close aria-label="Закрыть"><%- v.icon('x', 20) %></button></div>
+    <div class="ms-tabs mb-2" role="tablist" data-nc-tabs>
+      <button type="button" role="tab" aria-selected="true" data-nc-tab="dm"><%- v.icon('chat', 15) %> Написать</button>
+      <button type="button" role="tab" aria-selected="false" data-nc-tab="group"><%- v.icon('users', 15) %> Новая беседа</button>
+    </div>
+    <div class="nc-group hidden" data-nc-group>
+      <input class="input mb-2" maxlength="64" placeholder="Название беседы" data-nc-name aria-label="Название беседы">
+    </div>
+    <div class="nc-picked hidden" data-nc-picked></div>
+    <input class="input mb-2" type="search" placeholder="Логин или имя…" data-nc-search aria-label="Поиск участника" maxlength="40" autocomplete="off">
+    <div class="fw-list" data-nc-list>
+      <% targets.people.filter((p) => p.isFriend).forEach((f) => { %>
+        <button type="button" class="fw-item" data-pick="<%= f.username %>" data-pick-name="<%= (f.display_name || '') + ' ' + f.username %>" data-pick-friend="1"><span class="fr-ava"><%- v.avatar(f, 38) %></span><span class="grow"><b class="small" data-noi18n><%= f.display_name || f.username %></b><span class="xs dim" style="display:block">@<%= f.username %> · друг</span></span><span class="pick-mark"><%- v.icon('check', 16) %></span></button>
+      <% }) %>
+    </div>
+    <p class="xs dim mt-2" data-nc-hint>Друзья попадут в беседу сразу, остальным придёт приглашение.</p>
+    <div class="row mt-3" style="justify-content:flex-end;gap:.5rem"><button type="button" class="btn btn-ghost" data-dlg-close>Отмена</button><button type="button" class="btn btn-primary hidden" data-nc-create><%- v.icon('check', 16) %> <span>Создать беседу</span></button></div>
+  </div>
+</dialog>
+
+<% if (inChat) { %>
+<dialog class="report-dialog fwd-dialog" data-forward-dialog aria-labelledby="fw-title">
+  <div class="rd-form">
+    <div class="rd-head"><span class="rd-ic" style="color:var(--accent-soft);background:var(--accent-a)"><%- v.icon('reply', 20, 'flip') %></span><div class="grow"><h2 id="fw-title">Переслать</h2><p class="xs dim" data-fw-sub>Выберите чат</p></div><button type="button" class="btn-icon" data-fw-close aria-label="Закрыть"><%- v.icon('x', 20) %></button></div>
+    <input class="input mb-2" type="search" placeholder="Поиск по чатам…" data-fw-search aria-label="Поиск по чатам">
+    <div class="fw-list" data-fw-list>
+      <% targets.groups.forEach((g) => { %>
+        <button type="button" class="fw-item" data-fw-to="g:<%= g.id %>" data-fw-name="<%= g.title %>"><span class="fr-ava"><%- gAva(g.hue, g.title, 38) %></span><span class="grow"><b class="small" data-noi18n><%= g.title %></b><span class="xs dim" style="display:block">беседа · <%= g.members %> <%= u.plural(g.members, ['участник', 'участника', 'участников']) %></span></span><%- v.icon('send', 16) %></button>
+      <% }) %>
+      <% targets.people.forEach((f) => { %>
+        <button type="button" class="fw-item" data-fw-to="u:<%= f.username %>" data-fw-name="<%= (f.display_name || '') + ' ' + f.username %>"><span class="fr-ava"><%- v.avatar(f, 38) %></span><span class="grow"><b class="small" data-noi18n><%= f.display_name || f.username %></b><span class="xs dim" style="display:block">@<%= f.username %></span></span><%- v.icon('send', 16) %></button>
+      <% }) %>
+      <% if (!targets.people.length && !targets.groups.length) { %><p class="small muted">Пока некуда переслать.</p><% } %>
+    </div>
+  </div>
+</dialog>
+<dialog class="report-dialog photo-dialog" data-photo-dialog aria-label="Отправить фото">
+  <form class="rd-form" data-photo-form>
+    <div class="rd-head"><span class="rd-ic" style="color:var(--accent-soft);background:var(--accent-a)"><%- v.icon('image', 20) %></span><div class="grow"><h2>Отправить фото</h2><p class="xs dim"><%= view === 'dm' ? `Фото увидите только вы и @${peer.username}` : 'Фото увидят участники беседы' %></p></div><button type="button" class="btn-icon" data-photo-close aria-label="Закрыть"><%- v.icon('x', 20) %></button></div>
+    <div class="pd-preview"><img alt="Превью фото" data-photo-preview></div>
+    <textarea class="input mt-3" rows="2" maxlength="1024" placeholder="Подпись (необязательно)…" data-photo-caption aria-label="Подпись к фото"></textarea>
+    <div class="row mt-3" style="justify-content:flex-end;gap:.5rem"><button type="button" class="btn btn-ghost" data-photo-close>Отмена</button><button type="submit" class="btn btn-primary" data-photo-send><%- v.icon('send', 16) %> Отправить</button></div>
+  </form>
+</dialog>
+<dialog class="lightbox" data-lightbox aria-label="Фото"><img alt="Фото из переписки" data-lightbox-img><button type="button" class="btn-icon lb-close" data-lightbox-close aria-label="Закрыть"><%- v.icon('x', 22) %></button></dialog>
+<% } %>
+<% if (view === 'dm') { %><%- include('../partials/report-dialog', { target: peer, categories: reportCategories }) %><% } %>
+<script type="application/json" id="emoji-set" nonce="<%= nonce %>"><%- JSON.stringify(v.emojiClientSet()).replace(/</g, '\\u003c') %></script>
+<script src="<%= asset('js/messenger.js') %>?v=<%= assetV %>" defer nonce="<%= nonce %>"></script>

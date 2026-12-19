@@ -1,0 +1,29 @@
+<%# Страница для тех, кто открыл адрес RPC в браузере. Сам RPC принимает JSON-запросы методом POST. %>
+<div class="container">
+  <div class="page-head row between row-wrap">
+    <div><h1>RPC сети Abium</h1>
+      <p>По этому адресу кошельки и приложения подключаются к сети Abium. Это служебный адрес для программ: в браузере он показывает только эту справку.</p></div>
+    <div class="row row-wrap"><%- include('../partials/add-abium') %></div>
+  </div>
+  <div class="grid g-2" style="align-items:start">
+    <div class="card card-pad">
+      <h3 style="font-size:1rem">Параметры для ручного добавления сети</h3>
+      <dl class="tk-dl mt-2">
+        <dt>Название сети</dt><dd>Abium Network</dd>
+        <dt>URL RPC</dt><dd class="mono xs"><%= rpcUrl %></dd>
+        <dt>Chain ID</dt><dd class="mono"><%= info.chainId %> <span class="dim">(0x<%= Number(info.chainId).toString(16) %>)</span></dd>
+        <dt>Символ валюты</dt><dd class="mono">ABM</dd>
+        <dt>Обозреватель блоков</dt><dd class="mono xs"><a class="accent" href="/network"><%= siteUrl %>/network</a></dd>
+        <dt>Статус</dt><dd><% if (height !== null) { %><span class="accent">работает</span> · блок <a class="accent mono" href="/network/block/<%= height %>">#<%= height %></a><% } else { %><span class="dim">нода сейчас недоступна</span><% } %></dd>
+      </dl>
+    </div>
+    <div class="card card-pad">
+      <h3 style="font-size:1rem">Для разработчиков</h3>
+      <p class="small mt-2">JSON-RPC 2.0, совместимый с Ethereum. Запросы — методом <code class="mono">POST</code> с телом в JSON, можно пакетом до 50 запросов.</p>
+      <pre class="mono xs mt-2" style="white-space:pre-wrap;overflow-wrap:anywhere">curl -s <%= rpcUrl %> \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}'</pre>
+      <p class="xs dim mt-2">Доступны методы чтения (eth_call, eth_getBalance, eth_getLogs и др.) и отправка подписанных транзакций (eth_sendRawTransaction).</p>
+    </div>
+  </div>
+</div>

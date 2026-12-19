@@ -1,0 +1,36 @@
+<div class="container">
+  <div class="page-head"><h1>Админ-панель</h1><p>Состояние сообщества, очереди модерации и ABM.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div class="stack-lg">
+      <% if (!user.totp_enabled) { %><div class="alert alert-warn row between row-wrap"><span><%- v.icon('shield', 16) %> У вас не включена 2FA. Для аккаунта администратора это обязательно.</span><a class="btn btn-primary btn-xs" href="/me/security#twofa">Включить</a></div><% } %>
+      <% if (mismatches.length) { %><div class="alert alert-error"><%- v.icon('x', 16) %> Расхождение баланса и журнала у <%= mismatches.length %> пользователей — проверьте «Реестр ABM».</div><% } %>
+      <% if (chainInfo.mode === 'evm' && !canSign) { %><div class="alert alert-info"><%- v.icon('key', 16) %> Ключ подписанта ваучеров не задан (ABM_SIGNER_PRIVATE_KEY) — одобренные выводы нужно отправлять вручную.</div><% } %>
+      <div class="grid g-4">
+        <a href="/admin/users" class="card kpi card-hover"><p class="k"><%- v.icon('users', 15) %> Участники</p><p class="v"><%= stats.users %></p><p class="xs dim">+<%= counts.new_users %> за сутки · онлайн <%= stats.online %></p></a>
+        <a href="/forum" class="card kpi card-hover"><p class="k"><%- v.icon('chat', 15) %> Сообщения</p><p class="v"><%= stats.posts %></p><p class="xs dim">+<%= counts.new_posts %> за сутки · тем <%= stats.threads %></p></a>
+        <a href="/admin/reports" class="card kpi card-hover"><p class="k"><%- v.icon('flag', 15) %> Жалобы</p><p class="v <%= counts.reports ? 'warn' : '' %>"><%= counts.reports %></p><p class="xs dim">открытых</p></a>
+        <% if (user.role === 'admin') { %><a href="/admin/withdrawals" class="card kpi card-hover"><p class="k"><%- v.icon('upload', 15) %> Выводы</p><p class="v <%= counts.withdrawals ? 'warn' : '' %>"><%= counts.withdrawals %></p><p class="xs dim abm"><%= u.formatAbm(counts.withdraw_sum, { digits: 2 }) %></p></a><% } %>
+      </div>
+      <div class="grid g-4">
+        <div class="card kpi"><p class="k">ABM у участников</p><p class="v abm"><%= u.formatAbm(stats.circulating, { digits: 0 }) %></p></div>
+        <div class="card kpi"><p class="k">Роздано в ABM Reward</p><p class="v abm"><%= u.formatAbm(stats.rewarded, { digits: 0 }) %></p></div>
+        <div class="card kpi"><p class="k">Выведено в сеть</p><p class="v abm"><%= u.formatAbm(counts.withdrawn, { digits: 0 }) %></p></div>
+        <div class="card kpi"><p class="k">2FA / кошельки / баны</p><p class="v"><%= counts.with2fa %> / <%= counts.wallets %> / <%= counts.banned %></p></div>
+      </div>
+      <div class="grid g-2">
+        <% [['Сообщения за 14 дней', days], ['Регистрации за 14 дней', signups]].forEach(([t, data]) => { const max = Math.max(1, ...data.map((d) => d.c)); const map = Object.fromEntries(data.map((d) => [d.d, d.c])); %>
+          <div class="card card-pad"><h3 style="font-size:1rem"><%= t %></h3>
+            <div class="chart mt-2"><% for (let i = 13; i >= 0; i--) { const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10); const c = map[d] || 0; %><i style="height:<%= Math.max(3, Math.round(c / max * 100)) %>%" title="<%= d %>: <%= c %>"></i><% } %></div>
+          </div>
+        <% }) %>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Последние действия</h3><% if (user.role === 'admin') { %><a href="/admin/audit" class="small accent">Журнал</a><% } %></div>
+        <div class="table-wrap"><table class="table"><tbody>
+          <% recent.forEach((e) => { %><tr><td class="small"><b><%= e.label %></b></td><td class="small"><%= e.actor ? '@' + e.actor : '—' %></td><td class="xs dim"><%= e.target_type ? `${e.target_type} #${e.target_id}` : '' %></td><td class="xs dim mono"><%= e.ip || '' %></td><td class="xs dim num"><%= u.timeAgo(e.created_at) %></td></tr><% }) %>
+        </tbody></table></div>
+      </div>
+    </div>
+  </div>
+</div>

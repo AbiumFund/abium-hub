@@ -1,0 +1,20 @@
+<div class="container">
+  <div class="page-head"><h1>Настройки</h1><p>Экономика ABM и параметры сообщества. Применяются сразу.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <form method="post" action="/admin/settings" class="card card-pad"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="grid g-2">
+      <% Object.entries(defs).filter(([, d]) => !d.hidden).forEach(([k, d]) => { %>
+        <% if (d.type === 'bool') { %>
+          <label class="check" style="align-self:end"><input type="checkbox" name="<%= k %>"<% if (values[k]) { %> checked<% } %>><span><%= d.label %></span></label>
+        <% } else if (d.type === 'text') { %>
+          <div class="field" style="grid-column:1/-1;margin:0"><label for="s-<%= k %>"><%= d.label %></label><input class="input" id="s-<%= k %>" name="<%= k %>" maxlength="300" value="<%= values[k] %>"></div>
+        <% } else { %>
+          <div class="field" style="margin:0"><label for="s-<%= k %>"><%= d.label %></label><input class="input" id="s-<%= k %>" name="<%= k %>" required inputmode="decimal" value="<%= d.type === 'abm' ? u.formatAbm(values[k]).replace(/ /g, '') : values[k] %>"></div>
+        <% } %>
+      <% }) %>
+      </div>
+      <button class="btn btn-primary mt-3">Сохранить</button>
+    </form>
+  </div>
+</div>

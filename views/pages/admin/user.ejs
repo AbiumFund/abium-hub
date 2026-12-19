@@ -1,0 +1,72 @@
+<% const isAdmin = user.role === 'admin'; const csrf = `<input type="hidden" name="_csrf" value="${csrfToken}">`; %>
+<div class="container">
+  <div class="page-head"><nav class="crumbs"><a href="/admin/users">Пользователи</a><span>/</span><span>@<%= target.username %></span></nav>
+    <div class="row row-wrap"><%- v.avatar(target, 56) %><div><h1 style="font-size:1.8rem">@<%= target.username %></h1><div class="row small muted row-wrap"><span>#<%= target.id %></span><span><%= target.email %></span><%- v.roleBadge(target.role, target.is_system, target.dev_rank) %><% if (target.status === 'banned') { %><span class="badge badge-danger">заблокирован<%= target.banned_until ? ' до ' + u.formatDate(target.banned_until) : ' навсегда' %></span><% } %><% if (target.totp_enabled) { %><span class="badge badge-ok">2FA</span><% } %></div></div><span class="grow"></span><a href="/u/<%= target.username %>" class="btn btn-ghost btn-sm">Публичный профиль</a></div>
+  </div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div class="stack-lg">
+      <div class="grid g-4">
+        <% if (isAdmin) { %><div class="card kpi"><p class="k">Баланс</p><p class="v abm"><%= u.formatAbm(target.balance, { digits: 4 }) %></p></div>
+        <div class="card kpi"><p class="k">Кошелёк</p><p class="v abm"><%= u.formatAbm(target.onchain_balance, { digits: 2 }) %></p><p class="xs dim mono"><%= target.wallet_address ? u.shortAddress(target.wallet_address) : 'не привязан' %></p></div><% } %>
+        <div class="card kpi"><p class="k">Активность</p><p class="v"><%= target.post_count %></p><p class="xs dim">сообщ. · <%= target.reputation %> реп.</p></div>
+        <div class="card kpi"><p class="k">Последний вход</p><p class="v" style="font-size:1rem"><%= u.timeAgo(target.last_login_at) %></p><p class="xs dim mono"><%= target.last_login_ip || '' %></p></div>
+      </div>
+      <% if (target.ban_reason) { %><div class="alert alert-error">Причина бана: <%= target.ban_reason %></div><% } %>
+      <div class="grid g-2">
+        <% if (isAdmin) { %>
+        <form method="post" action="/admin/users/<%= target.id %>/balance" class="card card-pad"><%- csrf %>
+          <h3 style="font-size:1rem">Корректировка баланса</h3>
+          <div class="row mt-2"><select class="input" name="direction" style="width:auto"><option value="credit">Начислить</option><option value="debit">Списать</option></select><input class="input" name="amount" required inputmode="decimal" placeholder="Сумма ABM"></div>
+          <div class="field"><input class="input" name="reason" required minlength="3" maxlength="200" placeholder="Причина (видна пользователю)"></div>
+          <button class="btn btn-primary btn-sm mt-2" data-confirm="Изменить баланс?">Применить</button>
+        </form>
+        <form method="post" action="/admin/users/<%= target.id %>/role" class="card card-pad"><%- csrf %>
+          <h3 style="font-size:1rem">Роль</h3>
+          <select class="input mt-2" name="role"<% if (target.id === user.id || target.role === 'admin') { %> disabled<% } %>><% const curRole = v.roleKey(target.role, target.dev_rank); ['user', 'moderator', 'developer', 'lead_developer', ...(curRole === 'admin' ? ['admin'] : [])].forEach((r) => { %><option value="<%= r %>"<% if (curRole === r) { %> selected<% } %>><%= v.ROLE_LABELS[r] %><%= r === 'developer' || r === 'lead_developer' ? ' (права модератора)' : '' %></option><% }) %></select>
+          <button class="btn btn-ghost btn-sm mt-2"<% if (target.id === user.id || target.role === 'admin') { %> disabled<% } %> data-confirm="Сменить роль?">Сохранить роль</button>
+          <p class="xs dim mt-1">Назначать и снимать администраторов можно только на сервере: <code class="mono">npm run admin:role</code>.</p>
+        </form>
+        <% } %>
+        <% if (target.status === 'banned') { %>
+          <form method="post" action="/admin/users/<%= target.id %>/unban" class="card card-pad"><%- csrf %><h3 style="font-size:1rem">Блокировка</h3><button class="btn btn-ok btn-sm mt-2">Разблокировать</button></form>
+        <% } else if (target.role !== 'admin') { %>
+          <form method="post" action="/admin/users/<%= target.id %>/ban" class="card card-pad"><%- csrf %>
+            <h3 style="font-size:1rem">Заблокировать</h3>
+            <div class="row mt-2"><input class="input" name="reason" maxlength="300" placeholder="Причина"><select class="input" name="days" style="width:auto"><option value="1">1 день</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="0">Навсегда</option></select></div>
+            <button class="btn btn-danger btn-sm mt-2" data-confirm="Заблокировать пользователя?">Заблокировать</button>
+          </form>
+        <% } %>
+        <% if (isAdmin) { %>
+        <form method="post" action="/admin/users/<%= target.id %>/level" class="card card-pad"><%- csrf %>
+          <h3 style="font-size:1rem">Особый уровень</h3>
+          <p class="xs dim mt-1">Пусто — уровень считается по репутации.</p>
+          <div class="row mt-2"><input class="input" name="level" inputmode="numeric" placeholder="Уровень, напр. 100" value="<%= target.level_override ?? '' %>" style="width:9rem"><input class="input" name="title" maxlength="32" placeholder="Звание: Профессионал" value="<%= target.custom_title ?? '' %>"></div>
+          <button class="btn btn-ghost btn-sm mt-2">Сохранить уровень</button>
+        </form>
+        <% } %>
+        <% if (target.avatar_file || target.banner_file) { %>
+        <div class="card card-pad"><h3 style="font-size:1rem">Фото профиля</h3>
+          <div class="row row-wrap mt-2">
+            <% if (target.avatar_file) { %><img src="/media/<%= target.avatar_file %>" alt="Аватар" width="56" height="56" style="border-radius:50%"><form method="post" action="/admin/users/<%= target.id %>/media/avatar/remove"><%- csrf %><button class="btn btn-danger btn-xs" data-confirm="Удалить аватар пользователя?">Удалить аватар</button></form><% } %>
+            <% if (target.banner_file) { %><img src="/media/<%= target.banner_file %>" alt="Шапка" height="56" style="border-radius:8px"><form method="post" action="/admin/users/<%= target.id %>/media/banner/remove"><%- csrf %><button class="btn btn-danger btn-xs" data-confirm="Удалить шапку пользователя?">Удалить шапку</button></form><% } %>
+          </div>
+        </div>
+        <% } %>
+        <div class="card card-pad"><h3 style="font-size:1rem">Доступ</h3>
+          <div class="row row-wrap mt-2">
+            <form method="post" action="/admin/users/<%= target.id %>/revoke-sessions"><%- csrf %><button class="btn btn-ghost btn-sm">Завершить сеансы (<%= sessions.length %>)</button></form>
+            <% if (isAdmin && target.totp_enabled) { %><form method="post" action="/admin/users/<%= target.id %>/reset-2fa"><%- csrf %><button class="btn btn-danger btn-sm" data-confirm="Сбросить 2FA? Делайте это только после проверки личности.">Сбросить 2FA</button></form><% } %>
+            <% if (isAdmin && !target.email_verified) { %><form method="post" action="/admin/users/<%= target.id %>/verify-email"><%- csrf %><button class="btn btn-ghost btn-sm">Подтвердить почту</button></form><% } %>
+          </div>
+        </div>
+      </div>
+      <% if (isAdmin) { %><div class="card"><div class="card-head"><h3>Операции ABM</h3></div><div class="table-wrap"><table class="table"><tbody>
+        <% history.forEach((h) => { %><tr><td class="small"><b><%= h.label %></b> <span class="dim"><%= h.memo %></span></td><td class="xs dim"><%= u.formatDate(h.created_at, true) %></td><td class="num abm <%= h.delta > 0 ? 'pos' : 'neg' %>"><%= u.formatAbm(h.delta, { sign: true }) %></td><td class="num abm dim small"><%= u.formatAbm(h.balance_after, { digits: 2 }) %></td></tr><% }) %>
+      </tbody></table></div></div><% } %>
+      <div class="card"><div class="card-head"><h3>События</h3></div><div class="table-wrap"><table class="table"><tbody>
+        <% events.forEach((e) => { %><tr><td class="small"><b><%= e.label %></b></td><td class="small"><%= e.actor ? '@' + e.actor : '' %></td><td class="xs mono dim"><%= e.ip || '' %></td><td class="xs dim num"><%= u.formatDate(e.created_at, true) %></td></tr><% }) %>
+      </tbody></table></div></div>
+    </div>
+  </div>
+</div>

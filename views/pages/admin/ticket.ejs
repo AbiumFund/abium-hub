@@ -1,0 +1,146 @@
+<%
+  const ty = T.TYPE[t.type], pr = T.PRIORITY[t.priority], st = T.STATUS[t.status];
+  const who = (id) => (id ? '@' + (names.get(id) || '—') : 'никто');
+  const dur = (ms) => { if (ms == null) return '—'; const h = ms / 3600000; return h < 1 ? Math.max(1, Math.round(ms / 60000)) + ' мин' : h < 48 ? h.toFixed(1).replace('.0', '') + ' ч' : Math.round(h / 24) + ' дн.'; };
+  const statusHint = { accepted: 'Принять в работу', in_progress: 'Взять в работу', review: 'Отправить на проверку', resolved: 'Решить', rejected: 'Отклонить', closed: 'Закрыть', new: 'Вернуть в новые' };
+%>
+<div class="container">
+  <div class="page-head">
+    <nav class="crumbs"><a href="/admin/tickets">Тикеты</a><span>/</span><span class="mono"><%= t.code %></span></nav>
+    <div class="row row-wrap" style="gap:.5rem;margin-top:.3rem">
+      <span class="tk-type" style="--c:<%= ty.color %>"><%- v.icon(ty.icon, 13) %> <%= ty.label %></span>
+      <span class="tk-status" style="--c:<%= st.color %>"><%= st.label %></span>
+      <span class="tk-pill" style="--c:<%= pr.color %>"><span class="tk-prio" style="--c:<%= pr.color %>"></span><%= pr.label %></span>
+      <% if (t.overdue) { %><span class="badge badge-danger"><%- v.icon('clock', 11) %> просрочен</span><% } %>
+    </div>
+    <h1 class="mt-1"><%= t.title %></h1>
+    <p class="small muted">Создал <a class="accent" href="/u/<%= t.author %>">@<%= t.author %></a> <%= u.timeAgo(t.created_at) %> · обновлён <%= u.timeAgo(t.updated_at) %></p>
+  </div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div class="tk-layout">
+      <div class="stack-lg">
+        <div class="card card-pad">
+          <div class="md"><%- t.body_html %></div>
+          <% if (t.environment) { %><p class="xs dim mt-2"><%- v.icon('settings', 12) %> Окружение: <%= t.environment %></p><% } %>
+          <% if (t.tags) { %><div class="row row-wrap mt-2" style="gap:.3rem"><% t.tags.split(',').forEach((g) => { %><a class="tag" href="/admin/tickets?q=<%= encodeURIComponent(g) %>">#<%= g %></a><% }) %></div><% } %>
+          <% if (t.resolution) { %><div class="verdict-box mt-3 <%= t.status === 'rejected' ? 'no' : 'ok' %>"><p class="xs dim">Итог</p><p style="white-space:pre-wrap"><%= t.resolution %></p></div><% } %>
+        </div>
+
+        <div class="card card-pad">
+          <div class="row between"><h3 style="font-size:1rem"><%- v.icon('paperclip', 16) %> Вложения <span class="dim">(<%= files.length %>)</span></h3>
+            <% if (t.open) { %><label class="btn btn-ghost btn-xs"><%- v.icon('image', 14) %> Приложить скриншот<input type="file" accept="image/*" hidden data-tk-attach="<%= t.id %>"></label><% } %></div>
+          <% if (files.length) { %>
+            <div class="tk-files mt-2"><% files.forEach((a) => { const mine = t.open && (a.user_id === user.id || canManage); %><figure class="tk-file"><a href="/admin/tickets/media/<%= a.file %>" target="_blank" rel="noopener" title="@<%= a.username %> · <%= u.formatDate(a.created_at, true) %>"><img src="/admin/tickets/media/<%= a.file %>" alt="Вложение к <%= t.code %>" loading="lazy" width="<%= a.width %>" height="<%= a.height %>"></a><% if (mine) { %><figcaption class="tk-file-act">
+              <label class="btn btn-ghost btn-xs" title="Заменить фото"><%- v.icon('image', 13) %> Заменить<input type="file" accept="image/*" hidden data-tk-replace="<%= t.id %>/<%= a.id %>"></label>
+              <form method="post" action="/admin/tickets/<%= t.id %>/attachments/<%= a.id %>/delete" data-confirm="Удалить это фото из тикета?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-xs danger" title="Удалить фото">Удалить</button></form>
+            </figcaption><% } %></figure><% }) %></div>
+          <% } else if (t.open) { %><p class="xs dim mt-1">Можно вставить скриншот из буфера обмена (Ctrl+V) на этой странице.</p><% } else { %><p class="xs dim mt-1">Вложений нет.</p><% } %>
+        </div>
+
+        <div class="card card-pad">
+          <h3 style="font-size:1rem">История и обсуждение</h3>
+          <ol class="tk-timeline mt-2">
+            <% items.forEach((c) => { %>
+              <% if (c.kind === 'comment') { %>
+                <li class="tk-comment">
+                  <%- v.avatar(c, 32) %>
+                  <div class="tk-bubble">
+                    <div class="xs dim"><a class="accent" href="/u/<%= c.username %>"><b>@<%= c.username %></b></a> <%- v.roleBadge(c.role, false, c.dev_rank) %> · <%= u.formatDate(c.created_at, true) %></div>
+                    <div class="md mt-1"><%- c.body_html %></div>
+                  </div>
+                </li>
+              <% } else { const m = c.meta; %>
+                <li class="tk-event"><span class="tk-dot"></span><span class="small">
+                  <% if (m.action === 'created') { %>Тикет создан
+                  <% } else if (m.action === 'assigned') { %><%= m.to ? 'Исполнитель: ' + who(m.to) : 'Исполнитель снят' %>
+                  <% } else if (m.action === 'status') { %>Статус: <span class="tk-status sm" style="--c:<%= T.STATUS[m.from]?.color %>"><%= T.STATUS[m.from]?.label %></span> → <span class="tk-status sm" style="--c:<%= T.STATUS[m.to]?.color %>"><%= T.STATUS[m.to]?.label %></span>
+                  <% } else if (m.action === 'attachment') { %><%= m.op === 'removed' ? 'Вложение удалено' : 'Вложение заменено' %>
+                  <% } else if (m.action === 'edited') { %>Тикет изменён<% if (m.priority) { %>: приоритет <%= T.PRIORITY[m.priority.from]?.label %> → <%= T.PRIORITY[m.priority.to]?.label %><% } %>
+                  <% } %>
+                  <span class="dim"> · @<%= c.username %></span>
+                  <% if (m.action === 'status' && m.note) { %><span class="tk-event-note"><%= m.note %></span><% } %>
+                </span><span class="xs dim"><%= u.formatDate(c.created_at, true) %></span></li>
+              <% } %>
+            <% }) %>
+          </ol>
+          <% if (t.open) { %>
+          <form method="post" action="/admin/tickets/<%= t.id %>/comment" class="mt-3">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <%- include('../../partials/editor', { value: '', placeholder: 'Комментарий: что выяснили, ссылка на коммит, вопрос автору… Поддерживается Markdown.' }) %>
+            <div class="row mt-2" style="justify-content:flex-end"><button class="btn btn-primary btn-sm" type="submit"><%- v.icon('send', 15) %> Комментировать</button></div>
+          </form>
+          <% } else { %>
+          <div class="alert mt-3" role="status"><%- v.icon('lock', 16) %><span>Тикет закрыт (<%= T.STATUS[t.status].label.toLowerCase() %>). Изменять, комментировать и прикладывать файлы больше нельзя.</span></div>
+          <% } %>
+        </div>
+      </div>
+
+      <aside class="stack-lg">
+        <% if (statuses.length) { %>
+          <div class="card card-pad">
+            <h3 style="font-size:.95rem">Действия</h3>
+            <form method="post" action="/admin/tickets/<%= t.id %>/status" class="stack mt-2" data-tk-status>
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <select class="input" name="status" aria-label="Новый статус">
+                <% statuses.forEach((k) => { %><option value="<%= k %>"><%= statusHint[k] || T.STATUS[k].label %> → <%= T.STATUS[k].label %></option><% }) %>
+              </select>
+              <textarea class="input" name="resolution" rows="3" maxlength="2000" placeholder="Итог / комментарий (обязателен при «Решён» и «Отклонён»)" data-tk-note<%= canManage ? ' data-required-for=resolved,rejected' : '' %>></textarea>
+              <p class="xs warn hidden" data-tk-note-hint>Напишите итог: что сделано или почему тикет отклонён.</p>
+              <button class="btn btn-primary btn-sm" type="submit"><%- v.icon('check', 15) %> Применить</button>
+            </form>
+          </div>
+        <% } %>
+
+        <div class="card card-pad">
+          <h3 style="font-size:.95rem">Исполнитель</h3>
+          <% if (t.assignee) { %>
+            <a class="row mt-2" href="/u/<%= t.assignee %>" style="gap:.5rem"><%- v.avatar({ username: t.assignee, avatar_hue: t.assignee_hue, avatar_file: t.assignee_avatar, is_official: t.assignee_official }, 32) %><b>@<%= t.assignee %></b></a>
+          <% } else { %><p class="small dim mt-1">Не назначен</p><% } %>
+          <% if (canManage && t.open) { %>
+            <form method="post" action="/admin/tickets/<%= t.id %>/assign" class="row mt-2" style="gap:.4rem">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <select class="input" name="assignee" aria-label="Исполнитель"><option value="">— снять —</option><% team.forEach((m) => { %><option value="<%= m.id %>"<%= m.id === t.assignee_id ? ' selected' : '' %>>@<%= m.username %></option><% }) %></select>
+              <button class="btn btn-ghost btn-sm" type="submit">OK</button>
+            </form>
+          <% } else if (!t.assignee_id && t.open) { %>
+            <form method="post" action="/admin/tickets/<%= t.id %>/assign" class="mt-2"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="assignee" value="me"><button class="btn btn-ghost btn-sm" type="submit"><%- v.icon('user', 15) %> Взять себе</button></form>
+          <% } %>
+        </div>
+
+        <div class="card card-pad">
+          <h3 style="font-size:.95rem">Детали</h3>
+          <dl class="tk-dl mt-2">
+            <dt>Код</dt><dd class="mono"><%= t.code %></dd>
+            <dt>Область</dt><dd><%= T.AREA[t.area]?.label %></dd>
+            <dt>Срок</dt><dd class="<%= t.overdue ? 'danger' : '' %>"><%= u.formatDate(t.deadline, true) %><span class="xs dim"> · <%= t.due_at ? 'вручную' : 'SLA ' + pr.label.toLowerCase() %></span></dd>
+            <dt>Первая реакция</dt><dd><%= t.first_response_at ? dur(t.first_response_at - t.created_at) : 'ещё нет' %></dd>
+            <dt><%= t.open ? 'Открыт' : 'Длительность' %></dt><dd><%= dur(t.age) %></dd>
+            <% if (t.resolved_at) { %><dt>Решён</dt><dd><%= u.formatDate(t.resolved_at, true) %></dd><% } %>
+            <dt>SLA</dt><dd><% if (t.open) { %><%= t.overdue ? 'нарушен' : 'в норме' %><% } else { %><%= t.breached ? 'нарушен' : 'соблюдён' %><% } %></dd>
+          </dl>
+        </div>
+
+        <% if (canEdit && t.open) { %>
+          <details class="card card-pad">
+            <summary class="small"><b><%- v.icon('edit', 14) %> Изменить тикет</b></summary>
+            <form method="post" action="/admin/tickets/<%= t.id %>/edit" class="stack mt-2">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input class="input" name="title" maxlength="140" value="<%= t.title %>" aria-label="Заголовок">
+              <select class="input" name="type" aria-label="Тип"><% T.TICKET_TYPES.forEach((x) => { %><option value="<%= x.key %>"<%= t.type === x.key ? ' selected' : '' %>><%= x.label %></option><% }) %></select>
+              <% if (canManage) { %>
+                <select class="input" name="priority" aria-label="Приоритет"><% T.TICKET_PRIORITIES.forEach((x) => { %><option value="<%= x.key %>"<%= t.priority === x.key ? ' selected' : '' %>><%= x.label %></option><% }) %></select>
+                <label class="xs dim">Срок<input class="input" type="date" name="due" value="<%= t.due_at ? new Date(t.due_at).toISOString().slice(0, 10) : '' %>"></label>
+              <% } %>
+              <select class="input" name="area" aria-label="Область"><% T.TICKET_AREAS.forEach((x) => { %><option value="<%= x.key %>"<%= t.area === x.key ? ' selected' : '' %>><%= x.label %></option><% }) %></select>
+              <input class="input" name="tags" maxlength="160" value="<%= t.tags %>" placeholder="теги" aria-label="Теги">
+              <textarea class="input" name="body" rows="8" maxlength="20000" aria-label="Описание"><%= t.body_md %></textarea>
+              <button class="btn btn-ghost btn-sm" type="submit">Сохранить</button>
+            </form>
+          </details>
+        <% } %>
+      </aside>
+    </div>
+  </div>
+</div>
+<script src="<%= asset('js/tickets.js') %>?v=<%= assetV %>" defer nonce="<%= nonce %>"></script>

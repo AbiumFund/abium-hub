@@ -1,0 +1,25 @@
+<div class="container">
+  <div class="page-head"><h1>Исходящая почта</h1><p>Последние 30 писем сайта (копии из data/outbox) и их статус отправки.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div class="stack">
+      <div class="card card-pad row between row-wrap">
+        <div class="small">
+          <% if (smtpOn) { %><b class="ok"><%- v.icon('check', 16) %> SMTP подключён</b> · <span class="mono xs"><%= smtpHost %></span>
+          <% } else { %><b class="warn"><%- v.icon('alert', 16) %> SMTP не настроен</b><span class="muted" style="display:block">Письма только сохраняются здесь. Укажите SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS и MAIL_FROM в .env на сервере и перезапустите сайт.</span><% } %>
+        </div>
+        <% if (smtpOn) { %>
+          <form method="post" action="/admin/mail/test"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit"><%- v.icon('send', 16) %> Отправить тест себе</button></form>
+        <% } %>
+      </div>
+      <% mails.forEach((m) => { const st = (m.content.match(/^X-Abium-Status: (.*)$/m) || [])[1] || 'outbox'; const cls = st.startsWith('sent') ? 'badge-ok' : st.startsWith('failed') ? 'badge-danger' : 'badge-warn'; %>
+        <details class="card card-pad">
+          <summary class="small" style="cursor:pointer"><span class="badge <%= cls %>"><%= st.startsWith('sent') ? 'отправлено' : st.startsWith('failed') ? 'ошибка' : st.startsWith('sending') ? 'отправляется' : 'не отправлялось' %></span> <b><%= (m.content.match(/^Subject: (.*)$/m) || [])[1] %></b> → <%= (m.content.match(/^To: (.*)$/m) || [])[1] %></summary>
+          <% if (st.startsWith('failed')) { %><p class="xs danger mt-2"><%= st %></p><% } %>
+          <pre class="mono xs mt-2" style="white-space:pre-wrap"><%= m.content.replace(/^X-Abium-Status: .*\n/, '') %></pre>
+        </details>
+      <% }) %>
+      <% if (!mails.length) { %><div class="card empty">Писем нет.</div><% } %>
+    </div>
+  </div>
+</div>

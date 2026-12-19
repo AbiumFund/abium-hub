@@ -1,0 +1,32 @@
+<div class="container">
+  <div class="page-head"><h1>Пользователи</h1><p><%= pg.total %> найдено</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div>
+      <form class="card card-pad row row-wrap mb-2" style="padding:1rem">
+        <input class="input grow" name="q" value="<%= q %>" placeholder="Логин, почта, адрес кошелька или ID" style="min-width:220px">
+        <select class="input" name="role" style="width:auto"><option value="">Все роли</option><% ['user', 'moderator', 'developer', 'lead_developer', 'admin'].forEach((r) => { %><option value="<%= r %>"<% if (role === r) { %> selected<% } %>><%= v.ROLE_LABELS[r] %></option><% }) %></select>
+        <select class="input" name="status" style="width:auto"><option value="">Любой статус</option><option value="active"<% if (status === 'active') { %> selected<% } %>>Активные</option><option value="banned"<% if (status === 'banned') { %> selected<% } %>>Заблокированные</option></select>
+        <select class="input" name="sort" style="width:auto"><% [['new', 'Новые'], ['balance', 'По балансу'], ['rep', 'По репутации'], ['seen', 'По активности']].forEach(([k, l]) => { %><option value="<%= k %>"<% if (sort === k) { %> selected<% } %>><%= l %></option><% }) %></select>
+        <button class="btn btn-primary btn-sm"><%- v.icon('search', 15) %> Найти</button>
+      </form>
+      <div class="card"><div class="table-wrap"><table class="table">
+        <thead><tr><th>Пользователь</th><th>Почта</th><th>Роль</th><% if (user.role === 'admin') { %><th class="num">ABM</th><% } %><th class="num">Реп.</th><th>Был</th><th></th></tr></thead>
+        <tbody>
+          <% rows.forEach((r) => { %>
+            <tr>
+              <td><a href="/admin/users/<%= r.id %>" class="row"><%- v.presenceAvatar(r, 32, pres(r)) %><span><b class="small">@<%= r.username %></b><span class="xs dim" style="display:block">#<%= r.id %> · <%= u.formatDate(r.created_at) %></span></span></a></td>
+              <td class="small"><%= r.email %><% if (!r.email_verified) { %> <span class="badge badge-warn">?</span><% } %></td>
+              <td><%- v.roleBadge(r.role, r.is_system, r.dev_rank) || '<span class="small dim">участник</span>' %><% if (r.status === 'banned') { %> <span class="badge badge-danger">бан</span><% } %><% if (r.totp_enabled) { %> <span class="badge badge-ok">2FA</span><% } %></td>
+              <% if (user.role === 'admin') { %><td class="num abm small"><%= u.formatAbm(r.balance, { digits: 2 }) %></td><% } %>
+              <td class="num small"><%= r.reputation %></td>
+              <td class="xs dim"><%= u.timeAgo(r.last_seen_at) %></td>
+              <td class="num"><a href="/admin/users/<%= r.id %>" class="btn btn-ghost btn-xs">Открыть</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table></div></div>
+      <%- include('../../partials/pager', { pg }) %>
+    </div>
+  </div>
+</div>

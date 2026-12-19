@@ -1,0 +1,110 @@
+<div class="container">
+  <div class="page-head"><h1>Кошелёк ABM</h1><p>Внутренний баланс, переводы участникам, привязка EVM-кошелька и вывод в сеть.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/me-nav') %>
+    <div class="stack-lg">
+      <div class="grid g-2">
+        <div class="card card-pad balance-card">
+          <p class="small muted row"><span class="coin">A</span> Баланс на форуме</p>
+          <p class="abm-big mt-1" data-balance><%= u.formatAbm(user.balance, { digits: 8 }) %></p>
+          <p class="xs dim mt-1">ABM · 1 ABM = 100 000 000 базовых единиц</p>
+        </div>
+        <div class="card card-pad" id="link">
+          <div class="row between"><p class="small muted row"><%- v.icon('wallet', 16) %> EVM-кошелёк</p><% if (chainInfo.mode !== 'off') { %><span class="status-dot"><span class="dot dot-ok"></span><%= chainInfo.chainName %></span><% } else { %><span class="status-dot"><span class="dot dot-off"></span>сеть не подключена</span><% } %></div>
+          <% if (user.wallet_address) { %>
+            <p class="addr mt-2"><%= user.wallet_address %></p>
+            <div class="row between mt-2">
+              <span class="small">В кошельке: <b class="abm" data-onchain><%= u.formatAbm(user.onchain_balance, { digits: 4 }) %></b></span>
+              <div class="row">
+                <% if (chainInfo.mode !== 'off') { %><button class="btn-icon" data-refresh-onchain title="Обновить баланс"><%- v.icon('refresh', 16) %></button><% } %>
+                <form method="post" action="/me/wallet/unlink"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-xs" data-confirm="Отвязать кошелёк?">Отвязать</button></form>
+              </div>
+            </div>
+            <% if (user.onchain_checked_at) { %><p class="xs dim mt-1">Обновлено <%= u.timeAgo(user.onchain_checked_at) %></p><% } %>
+            <div class="mt-2"><%- include('../../partials/add-abium', { cls: 'btn-ghost btn-sm' }) %></div>
+          <% } else { %>
+            <p class="small muted mt-2">Привяжите кошелёк (MetaMask, Rabby, Trust и др.): баланс ABM в нём откроет закрытые разделы и бейдж «Холдер», а выводы будут приходить на этот адрес.</p>
+            <button class="btn btn-primary btn-sm mt-2" data-link-wallet data-chain="<%= chainInfo.chainId %>"><%- v.icon('link', 16) %> Подключить кошелёк</button>
+            <p class="err hidden mt-1" data-link-err></p>
+            <p class="xs dim mt-2">Подпись бесплатна, транзакция не отправляется. Мы никогда не просим сид-фразу.</p>
+            <div class="mt-2"><%- include('../../partials/add-abium', { cls: 'btn-ghost btn-sm' }) %></div>
+            <div class="mt-3"><%- include('../../partials/metamask-qr') %></div>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="grid g-2">
+        <form method="post" action="/me/wallet/send" class="card card-pad" id="send">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="idem" value="<%= Date.now().toString(36) + Math.random().toString(36).slice(2, 8) %>">
+          <h3 style="font-size:1.05rem" class="row"><%- v.icon('send', 18) %> Перевод участнику</h3>
+          <p class="xs dim mt-1">Мгновенно и без комиссии внутри Abium Hub.</p>
+          <div class="field mt-2"><label for="to">Получатель</label><input class="input" id="to" name="to" required placeholder="@username" maxlength="25" autocomplete="off"></div>
+          <div class="field"><label for="amount">Сумма, ABM</label><input class="input" id="amount" name="amount" required inputmode="decimal" placeholder="10"></div>
+          <div class="field"><label for="memo">Комментарий</label><input class="input" id="memo" name="memo" maxlength="140" placeholder="Спасибо за помощь!"></div>
+          <% if (user.totp_enabled) { %><div class="field"><label for="send-code">Код 2FA</label><input class="input input-mono" id="send-code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="11"></div><% } %>
+          <button class="btn btn-primary btn-block mt-3">Отправить</button>
+        </form>
+
+        <form method="post" action="/me/wallet/withdraw" class="card card-pad" id="withdraw">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <h3 style="font-size:1.05rem" class="row"><%- v.icon('upload', 18) %> Вывод в сеть</h3>
+          <p class="xs dim mt-1">Сумма резервируется, команда проверяет заявку, после одобрения вы забираете ABM из контракта ABMRewards своей транзакцией.</p>
+          <% if (!settings.withdraw_enabled) { %><div class="alert alert-warn mt-2">Вывод временно отключён.</div><% } %>
+          <% if (!user.wallet_address) { %><div class="alert alert-info mt-2">Сначала привяжите кошелёк.</div><% } %>
+          <div class="field mt-2"><label for="w-amount">Сумма, ABM</label><input class="input" id="w-amount" name="amount" required inputmode="decimal" placeholder="мин. <%= u.formatAbm(settings.withdraw_min) %>"></div>
+          <% if (user.totp_enabled) { %>
+            <div class="field"><label for="w-code">Код 2FA</label><input class="input input-mono" id="w-code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="11"></div>
+          <% } else { %>
+            <div class="field"><label for="w-pass">Пароль от аккаунта</label><input class="input" id="w-pass" name="password" type="password" autocomplete="current-password" required></div>
+          <% } %>
+          <dl class="kv xs mt-2"><dt>Минимум</dt><dd><%= u.formatAbm(settings.withdraw_min) %> ABM</dd><dt>Доступно после регистрации</dt><dd>через <%= settings.withdraw_min_account_age_days %> дн.</dd><% if (settings.withdraw_daily_max > 0) { %><dt>Лимит в сутки</dt><dd><%= u.formatAbm(settings.withdraw_daily_max) %> ABM</dd><% } %><% if (settings.withdraw_wallet_cooldown_hours > 0) { %><dt>После привязки кошелька</dt><dd>через <%= settings.withdraw_wallet_cooldown_hours %> ч.</dd><% } %></dl>
+          <% if (settings.withdraw_require_2fa && !user.totp_enabled) { %><div class="alert alert-warn mt-2"><%- v.icon('shield', 16) %><span>Для вывода нужна двухфакторная защита. <a href="/me/security">Включить 2FA</a></span></div><% } %>
+          <button class="btn btn-ghost btn-block mt-3"<% if (!user.wallet_address || !settings.withdraw_enabled) { %> disabled<% } %>>Создать заявку</button>
+        </form>
+      </div>
+
+      <% if (withdrawals.length) { %>
+        <div class="card">
+          <div class="card-head"><h3>Заявки на вывод</h3></div>
+          <div class="table-wrap"><table class="table">
+            <thead><tr><th>#</th><th>Сумма</th><th>Адрес</th><th>Статус</th><th>Дата</th><th></th></tr></thead>
+            <tbody>
+              <% withdrawals.forEach((w) => { const st = { pending: ['На проверке', 'badge-warn'], approved: ['Одобрено', 'badge-ok'], rejected: ['Отклонено', 'badge-danger'], claimed: ['Получено', 'badge-lvl'] }[w.status]; %>
+                <tr>
+                  <td class="dim">#<%= w.id %></td>
+                  <td class="abm"><%= u.formatAbm(w.amount) %></td>
+                  <td class="mono xs"><%= u.shortAddress(w.address) %></td>
+                  <td><span class="badge <%= st[1] %>"><%= st[0] %></span><% if (w.admin_note) { %><div class="xs dim mt-1"><%= w.admin_note %></div><% } %></td>
+                  <td class="xs dim nowrap"><%= u.formatDate(w.created_at, true) %></td>
+                  <td class="num">
+                    <% if (w.status === 'pending') { %><form method="post" action="/me/wallet/withdraw/<%= w.id %>/cancel"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-xs">Отменить</button></form><% } %>
+                    <% if (w.status === 'approved' && w.signature) { %><button class="btn btn-ok btn-xs" data-claim="<%= w.id %>"><%- v.icon('download', 14) %> Получить в кошелёк</button><% } %>
+                    <% if (w.tx_hash && chainInfo.explorerUrl) { %><a class="accent xs" href="<%= chainInfo.explorerUrl %>/tx/<%= w.tx_hash %>" target="_blank" rel="noopener">tx ↗</a><% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table></div>
+        </div>
+      <% } %>
+
+      <div class="card">
+        <div class="card-head"><h3>История операций</h3><span class="xs dim"><%= pg.total %></span></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Операция</th><th>Комментарий</th><th>Статус и хэш</th><th>Дата</th><th class="num">Сумма</th><th class="num">Остаток</th></tr></thead>
+          <tbody>
+            <% history.forEach((h) => { %>
+              <tr><td><a class="small" href="/me/wallet/op/<%= h.id %>"><b><%= h.label %></b></a></td><td class="small muted"><%= h.memo || '' %></td>
+                <td class="xs"><span class="<%= h.statusTone %>"><%= h.status %></span><br>
+                  <% if (h.tx) { %><% if (h.tx.url) { %><a class="mono accent" href="<%= h.tx.url %>"<% if (!h.tx.internal) { %> target="_blank" rel="noopener noreferrer"<% } %> title="Транзакция в сети <%= h.tx.network %>: <%= h.tx.hash %>"><%= h.tx.hash.slice(0, 10) %>…<%= h.tx.hash.slice(-6) %></a><% } else { %><span class="mono"><%= h.tx.hash.slice(0, 10) %>…</span><% } %>
+                  <% } else { %><a class="mono dim" href="/me/wallet/op/<%= h.id %>" title="Хэш операции: <%= h.hash %>"><%= h.hash.slice(0, 10) %>…</a><% } %></td><td class="xs dim nowrap"><%= u.formatDate(h.created_at, true) %></td><td class="num abm <%= h.delta > 0 ? 'pos' : 'neg' %>"><%= u.formatAbm(h.delta, { sign: true }) %></td><td class="num abm dim"><%= u.formatAbm(h.balance_after, { digits: 4 }) %></td></tr>
+            <% }) %>
+            <% if (!history.length) { %><tr><td colspan="6" class="muted small">Операций пока нет</td></tr><% } %>
+          </tbody>
+        </table></div>
+      </div>
+      <%- include('../../partials/pager', { pg }) %>
+    </div>
+  </div>
+</div>

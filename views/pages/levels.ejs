@@ -1,0 +1,43 @@
+<div class="container">
+  <div class="page-head"><h1>Уровни и опыт</h1><p>Уровень растёт вместе с вашей активностью на форуме. Опыт (XP) начисляется автоматически, а о новом уровне придёт уведомление.</p></div>
+
+  <% if (me) { %>
+    <div class="card card-pad lvl-me mb-3" style="--lc:<%= me.color %>">
+      <div class="row between row-wrap">
+        <div class="row"><span class="lvl-big"><%= me.index %></span><div><p class="xs dim">Ваш уровень</p><h2 style="font-size:1.4rem"><%= me.title %></h2></div></div>
+        <div style="text-align:right"><p class="v" style="font-size:1.6rem;font-weight:700"><%= me.xp %> <span class="small muted">XP</span></p><p class="xs dim"><%= me.special ? 'Особое звание от команды' : me.next ? `до «${me.next.title}» — ${me.toNext} XP` : 'максимальный уровень' %></p></div>
+      </div>
+      <div class="progress lvl-progress mt-3"><i style="width:<%= me.progress %>%"></i></div>
+      <div class="lvl-break mt-3">
+        <% breakdown.forEach((b) => { %><div><span class="xs dim"><%= b.label %></span><b><%= b.count %></b><span class="xs accent">+<%= b.xp %> XP</span></div><% }) %>
+      </div>
+    </div>
+  <% } %>
+
+  <div class="grid g-2" style="align-items:start">
+    <div class="card">
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Уровень</th><th>Звание</th><th class="num">Нужно XP</th></tr></thead>
+        <tbody>
+          <% levels.forEach((l, i) => { const cur = me && !me.special && me.index === i + 1; const done = me && !me.special && me.index > i + 1; %>
+            <tr class="<%= cur ? 'lvl-row-cur' : '' %><%= done ? ' lvl-row-done' : '' %>">
+              <td><span class="lvl-chip" style="--lc:<%= l.color %>"><%= i + 1 %></span></td>
+              <td><b><%= l.title %></b><% if (cur) { %> <span class="badge badge-ok">вы здесь</span><% } %></td>
+              <td class="num mono"><%= l.min %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="card card-pad">
+      <h3 style="font-size:1rem">Как получить опыт</h3>
+      <ul class="lvl-rules mt-2">
+        <li><span><%- v.icon('plus', 16) %> Создать тему</span><b>+<%= rules.thread %> XP</b></li>
+        <li><span><%- v.icon('reply', 16) %> Ответить в теме</span><b>+<%= rules.reply %> XP</b></li>
+        <li><span><%- v.icon('heart', 16) %> Получить лайк на сообщение</span><b>+<%= rules.like %> XP</b></li>
+      </ul>
+      <p class="small muted mt-3">Опыт считается по вашей реальной активности: если сообщение удалено модератором или лайк снят, опыт за него тоже уходит. Особые звания, например «Профессионал», присваивает команда Abium.</p>
+      <p class="small muted mt-2">Спам и бессмысленные ответы ради опыта нарушают правила сообщества и могут привести к блокировке.</p>
+    </div>
+  </div>
+</div>

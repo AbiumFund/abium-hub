@@ -1,0 +1,84 @@
+<%
+  const a = ASSETS[o.asset];
+  const amountStr = formatCoin(o.asset, o.amount);
+  const open = o.status === 'awaiting';
+  const badge = o.status === 'paid' ? 'badge-ok' : ['expired', 'rejected'].includes(o.status) ? 'badge-danger' : 'badge-warn';
+%>
+<div class="container narrow">
+  <div class="page-head">
+    <nav class="crumbs"><a href="/buy">Купить ABM</a><span>/</span><span>Заказ №<%= o.id %></span></nav>
+    <h1>Заказ №<%= o.id %></h1>
+    <p class="row row-wrap"><span class="badge <%= badge %>" data-order-status="<%= o.id %>" data-status="<%= o.status %>"><%= ORDER_STATUS[o.status] %></span><a class="btn btn-ghost btn-sm" href="/me/support?order=<%= o.id %>#new"><%- v.icon('help', 15) %> Проблема с заказом</a></p>
+  </div>
+
+  <div class="stack">
+    <div class="card card-pad">
+      <dl class="kv">
+        <dt>Покупка</dt><dd class="abm"><b><%= u.formatAbm(o.abm) %> ABM</b></dd>
+        <dt>Цена</dt><dd><%= formatUsd(o.price_micro, 2) %> $ за 1 ABM · итого <%= formatUsd(o.usd_micro) %> $</dd>
+        <dt>Курс <%= o.asset %></dt><dd><%= formatUsd(o.rate_micro) %> $</dd>
+        <dt>Создан</dt><dd><%= u.formatDate(o.created_at, true) %></dd>
+        <% if (o.txid) { %><dt>Транзакция</dt><dd class="mono xs" style="overflow-wrap:anywhere"><%= o.txid %></dd><% } %>
+        <% if (o.note && o.status !== 'paid') { %><dt>Комментарий</dt><dd><%= o.note %></dd><% } %>
+      </dl>
+    </div>
+
+    <% if (open || (o.status === 'expired' && !o.txid)) { %>
+      <div class="card card-pad pay-card">
+        <% if (open) { %>
+          <p class="eyebrow">Оплатите до <span data-deadline="<%= o.expires_at %>"><%= u.formatDate(o.expires_at, true) %></span></p>
+        <% } else { %>
+          <div class="alert alert-error"><%- v.icon('clock', 16) %><span>Срок счёта истёк. Если вы уже отправили оплату — вставьте хеш ниже, администратор проверит её вручную. Если нет — выставите новый счёт: курс мог измениться.</span></div>
+        <% } %>
+        <div class="pay-grid mt-2">
+          <div class="pay-qr" aria-label="QR-код для оплаты"><%- qr %></div>
+          <div class="stack" style="gap:1rem">
+            <div>
+              <p class="xs dim">Отправьте ровно</p>
+              <p class="pay-amount"><span data-amount><%= amountStr %></span> <%= o.asset %></p>
+              <button type="button" class="btn btn-ghost btn-xs mt-1" data-copy="[data-amount]"><%- v.icon('copy', 14) %> Скопировать сумму</button>
+            </div>
+            <div>
+              <p class="xs dim">На адрес · сеть <b><%= a.net %></b></p>
+              <p class="mono pay-addr" data-address><%= o.address %></p>
+              <button type="button" class="btn btn-ghost btn-xs mt-1" data-copy="[data-address]"><%- v.icon('copy', 14) %> Скопировать адрес</button>
+            </div>
+          </div>
+        </div>
+        <% if (open) { %>
+          <div class="pay-wallet mt-3">
+            <% if (o.network === 'eth') { %>
+              <button type="button" class="btn btn-primary" data-pay-wallet="<%= JSON.stringify({ to: o.address, amount: o.amount, token: a.token || null, chainId: 1, asset: o.asset }) %>"><%- v.icon('wallet', 16) %> Оплатить через MetaMask / кошелёк в браузере</button>
+            <% } %>
+            <a class="btn btn-ghost" href="<%= uri %>"><%- v.icon('arrowUpRight', 15) %> Открыть в приложении кошелька</a>
+            <p class="xs dim mt-1" data-pay-wallet-msg>Кошелёк откроется с уже заполненными адресом и суммой — останется только подтвердить.</p>
+          </div>
+        <% } %>
+        <ul class="pay-warn small mt-3">
+          <li>Сумма должна совпасть <b>до последнего знака</b> — по ней мы узнаём ваш платёж. Если биржа удерживает комиссию из суммы, добавьте её сверху.</li>
+          <% if (a.token) { %><li><%= o.asset %> — только в сети <b>Ethereum (ERC-20)</b>. Перевод через TRON, BSC или Solana не будет найден.</li><% } %>
+          <li>Один перевод — одной транзакцией. Не разбивайте оплату на части.</li>
+        </ul>
+      </div>
+
+      <form method="post" action="/buy/order/<%= o.id %>/tx" class="card card-pad">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <h2 style="font-size:1.05rem" class="row"><%- v.icon('check', 18) %> Я оплатил</h2>
+        <p class="small mt-1">Ничего вводить не обязательно: сайт сам раз в минуту проверяет кошелёк приёма и находит перевод ровно на сумму этого счёта. Как только сеть подтвердит платёж, ABM зачислятся автоматически, а статус на этой странице обновится сам.</p>
+        <p class="xs dim mt-1">Чтобы ускорить проверку, можно указать хеш вручную.</p>
+        <p class="xs dim mt-1">Вставьте хеш (ID) транзакции из кошелька или обозревателя блоков<%= o.network === 'sol' ? ' — для Solana это подпись транзакции' : '' %>. Можно вставить и ссылку на неё.</p>
+        <div class="field mt-2"><input class="input input-mono" name="txid" required maxlength="200" autocomplete="off" placeholder="<%= o.network === 'eth' ? '0x…' : o.network === 'btc' ? 'txid, 64 символа' : 'подпись транзакции' %>"></div>
+        <button class="btn btn-primary btn-block">Проверить оплату</button>
+      </form>
+    <% } else if (o.status === 'confirming') { %>
+      <div class="card card-pad"><p class="row"><span class="spinner" aria-hidden="true"></span> Транзакция найдена. Ждём подтверждений сети<%= o.network === 'btc' ? ' (обычно 20–40 минут)' : o.network === 'eth' ? ' (около 3 минут)' : ' (около минуты)' %> — страница обновится сама.</p></div>
+    <% } else if (o.status === 'review') { %>
+      <div class="card card-pad"><p>Оплата на проверке у администратора. Как только он подтвердит заказ, ABM придут на баланс, а вы получите уведомление.</p></div>
+    <% } else if (o.status === 'paid') { %>
+      <div class="card card-pad"><p class="row"><%- v.icon('check', 18) %> <span><b><%= u.formatAbm(o.abm) %> ABM</b> зачислены на ваш баланс.</span></p><div class="row mt-2"><a class="btn btn-primary btn-sm" href="/me/wallet">Открыть кошелёк</a><a class="btn btn-ghost btn-sm" href="/buy">Купить ещё</a></div></div>
+    <% } else if (o.status === 'rejected') { %>
+      <div class="card card-pad"><p>Заказ отклонён. Если вы отправили оплату, напишите администрации через раздел поддержки — укажите номер заказа и хеш транзакции.</p></div>
+    <% } %>
+  </div>
+</div>
+<script src="<%= asset('js/buy.js') %>?v=<%= assetV %>" defer nonce="<%= nonce %>"></script>

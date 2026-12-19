@@ -1,0 +1,61 @@
+<%
+  const nav = [
+    { href: '/forum', label: 'Форум' },
+    { href: '/token', label: 'Токен ABM' },
+    { href: '/buy', label: 'Купить ABM' },
+    { href: '/leaderboard', label: 'Рейтинг' },
+    { href: '/members', label: 'Участники' },
+    { href: '/network', label: 'Сеть' },
+  ];
+  const isActive = (h) => path === h || path.startsWith(h + '/');
+%>
+<% if (settings.announcement) { %><div class="announce"><%= settings.announcement %></div><% } %>
+<header class="header">
+  <div class="container header-in">
+    <a href="/" class="logo" aria-label="Abium Hub — на главную"><%- include('logo') %><span>abium</span><small>hub</small></a>
+    <nav class="nav" aria-label="Основная навигация">
+      <% nav.forEach((n) => { %><a href="<%= n.href %>"<% if (isActive(n.href)) { %> aria-current="page"<% } %>><%= n.label %></a><% }) %>
+    </nav>
+    <form class="header-search" action="/search" role="search">
+      <%- v.icon('search', 16) %>
+      <label class="sr-only" for="hs">Поиск по форуму</label>
+      <input id="hs" class="input" type="search" name="q" placeholder="Поиск по форуму…" value="<%= path === '/search' ? (query.q || '') : '' %>" maxlength="120">
+    </form>
+    <div class="header-actions">
+      <% if (user) { %>
+        <a href="/me/wallet" class="bal-chip" title="Ваш баланс ABM"><span class="coin">A</span><span class="abm" data-balance><%= u.formatAbm(user.balance, { digits: 2 }) %></span></a>
+        <a href="/forum/new" class="btn btn-primary btn-sm" title="Новая тема"><%- v.icon('plus', 16) %><span class="sr-only">Новая тема</span></a>
+        <a href="/messenger" class="btn-icon notif-btn" data-counter="messages" aria-label="Сообщения<%= unreadMessages ? `: ${unreadMessages} новых` : '' %>"><%- v.icon('chat', 20) %><span class="count<%= unreadMessages ? '' : ' hidden' %>"><%= unreadMessages > 99 ? '99+' : unreadMessages %></span></a>
+        <a href="/me/notifications" class="btn-icon notif-btn" aria-label="Уведомления<%= unread ? `: ${unread} новых` : '' %>"><%- v.icon('bell', 20) %><% if (unread) { %><span class="count"><%= unread > 99 ? '99+' : unread %></span><% } %></a>
+        <details class="menu">
+          <summary aria-label="Меню профиля<%= staffBadges.total ? `: ждёт команду — ${staffBadges.total}` : '' %>"><%- v.avatar(user, 36) %><% if (staffBadges.total) { %><span class="staff-dot" aria-hidden="true"><%= staffBadges.total > 99 ? '99+' : staffBadges.total %></span><% } %></summary>
+          <div class="menu-pop card">
+            <div class="who"><b><%= user.display_name || user.username %><%- v.verified(user) %></b><div class="xs dim">@<%= user.username %> · <%= v.ROLE_LABELS[v.roleKey(user.role, user.dev_rank)] %></div></div>
+            <a href="/me"><%- v.icon('dashboard', 17) %>Личный кабинет</a>
+            <a href="/u/<%= user.username %>"><%- v.icon('user', 17) %>Мой профиль</a>
+            <a href="/messenger"><%- v.icon('chat', 17) %>Сообщения<% if (unreadMessages) { %><span class="badge badge-danger" style="margin-left:auto"><%= unreadMessages %></span><% } %></a>
+            <a href="/me/friends"><%- v.icon('users', 17) %>Друзья<% if (friendRequests) { %><span class="badge badge-danger" style="margin-left:auto"><%= friendRequests %></span><% } %></a>
+            <a href="/me/wallet"><%- v.icon('wallet', 17) %>Кошелёк ABM</a>
+            <a href="/me/bookmarks"><%- v.icon('bookmark', 17) %>Закладки</a>
+            <a href="/me/security"><%- v.icon('shield', 17) %>Безопасность</a>
+            <% if (isStaff) { %><a href="/admin"><%- v.icon('settings', 17) %>Админ-панель<% if (staffBadges.total) { %><span class="badge badge-danger" style="margin-left:auto" title="Ждёт команду"><%= staffBadges.total > 99 ? '99+' : staffBadges.total %></span><% } %></a><% } %>
+            <div class="menu-lang" data-noi18n><span><%- v.icon('globe', 17) %><%= lang === 'en' ? 'Language' : 'Язык' %></span><span class="lang-toggle" role="group" aria-label="<%= lang === 'en' ? 'Language' : 'Язык' %>"><a href="/lang/ru" rel="nofollow" hreflang="ru"<% if (lang !== 'en') { %> aria-current="true"<% } %>>RU</a><a href="/lang/en" rel="nofollow" hreflang="en"<% if (lang === 'en') { %> aria-current="true"<% } %>>EN</a></span></div>
+            <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit"><%- v.icon('logout', 17) %>Выйти</button></form>
+          </div>
+        </details>
+      <% } else { %>
+        <a href="/login" class="btn btn-ghost btn-sm">Войти</a>
+        <a href="/register" class="btn btn-primary btn-sm">Регистрация</a>
+      <% } %>
+      <button type="button" class="btn-icon burger" data-toggle="#mobile-nav" aria-controls="mobile-nav" aria-expanded="false" aria-label="Меню"><%- v.icon('menu', 22) %></button>
+    </div>
+  </div>
+  <nav id="mobile-nav" class="mobile-nav hidden" aria-label="Мобильная навигация">
+    <div class="container">
+      <form action="/search" role="search" class="mb-2"><input class="input" type="search" name="q" placeholder="Поиск по форуму…" aria-label="Поиск"></form>
+      <% nav.forEach((n) => { %><a href="<%= n.href %>"><%= n.label %></a><% }) %>
+      <a href="/lang/<%= lang === 'en' ? 'ru' : 'en' %>" rel="nofollow" data-noi18n><%= lang === 'en' ? 'Русский' : 'English' %></a>
+      <% if (user) { %><a href="/me">Личный кабинет</a><a href="/messenger">Сообщения</a><a href="/me/friends">Друзья</a><% if (isStaff) { %><a href="/admin">Админ-панель<% if (staffBadges.total) { %> <span class="badge badge-danger"><%= staffBadges.total %></span><% } %></a><% } %><% } %>
+    </div>
+  </nav>
+</header>

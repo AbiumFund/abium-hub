@@ -1,0 +1,63 @@
+<div class="container">
+  <div class="page-head row between row-wrap">
+    <div><h1>Форум</h1><p>Обсуждения сообщества Abium: сеть, токен ABM, разработка и всё вокруг.</p></div>
+    <a href="/forum/new" class="btn btn-primary"><%- v.icon('plus', 18) %> Новая тема</a>
+  </div>
+  <div class="layout-side">
+    <div class="stack-lg">
+      <div class="card">
+        <div class="card-head"><h2>Разделы</h2><span class="small dim"><%= categories.length %></span></div>
+        <div class="cat-list">
+          <% categories.forEach((c) => { %>
+            <div class="cat-row" style="--c:<%= c.color %>">
+              <span class="cat-ico"><%- v.icon(c.locked_for_me ? 'lock' : c.icon, 22) %></span>
+              <div class="grow">
+                <h3><a class="c-link" href="/forum/c/<%= c.slug %>"><%= c.title %></a>
+                  <% if (c.min_abm > 0) { %><span class="badge badge-holder">от <%= u.formatAbm(c.min_abm) %> ABM</span><% } %>
+                  <% if (c.staff_only) { %><span class="badge">только команда</span><% } %>
+                  <% if (c.is_hidden) { %><span class="badge badge-danger">скрыт</span><% } %>
+                </h3>
+                <p class="desc"><%= c.description %></p>
+              </div>
+              <div class="cat-num"><b><%= u.compactNumber(c.thread_count) %></b>тем · <%= u.compactNumber(c.post_count) %> сообщ.</div>
+              <div class="cat-last">
+                <% if (c.last && !c.locked_for_me) { %>
+                  <%- v.avatar(c.last, 32) %>
+                  <div class="grow small"><a class="truncate" style="display:block" href="/forum/t/<%= c.last.id %>/<%= c.last.slug %>"><%= c.last.title %></a><span class="xs dim">@<%= c.last.username %> · <%= u.timeAgo(c.last.last_post_at) %></span></div>
+                <% } else if (c.locked_for_me) { %><span class="small dim">Доступ от <%= u.formatAbm(c.min_abm) %> ABM</span><% } else { %><span class="small dim">Тем пока нет</span><% } %>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+
+      <div class="card" id="feed">
+        <nav class="tabs" aria-label="Сортировка">
+          <a href="/forum?sort=latest#feed" aria-current="<%= sort === 'latest' %>">Активные</a>
+          <a href="/forum?sort=new#feed" aria-current="<%= sort === 'new' %>">Новые</a>
+          <a href="/forum?sort=top#feed" aria-current="<%= sort === 'top' %>">Популярные</a>
+        </nav>
+        <% if (feed.length) { feed.forEach((t) => { %><%- include('../../partials/thread-row', { t, showCat: true }) %><% }) } else { %>
+          <div class="empty"><%- v.icon('chat', 40) %><p>Тем пока нет — начните первое обсуждение.</p></div>
+        <% } %>
+      </div>
+      <%- include('../../partials/pager', { pg }) %>
+    </div>
+    <aside class="stack">
+      <div class="card card-pad">
+        <h3 style="font-size:1rem">Статистика</h3>
+        <dl class="kv mt-2">
+          <dt>Участников</dt><dd><%= stats.users %></dd>
+          <dt>Сейчас онлайн</dt><dd><span class="dot dot-ok"></span> <%= stats.online %></dd>
+          <dt>Тем</dt><dd><%= stats.threads %></dd>
+          <dt>Сообщений</dt><dd><%= stats.posts %></dd>
+          <dt>ABM у участников</dt><dd class="abm"><%= u.formatAbm(stats.circulating, { digits: 0 }) %></dd>
+        </dl>
+      </div>
+      <%- include('../../partials/reward-card') %>
+      <% if (!user) { %>
+        <div class="card card-pad glow"><h3 style="font-size:1rem">Присоединяйтесь</h3><p class="small muted mt-1">Задавайте вопросы, отвечайте и участвуйте в еженедельной раздаче ABM Reward.</p><a href="/register" class="btn btn-primary btn-block mt-2">Регистрация</a></div>
+      <% } %>
+    </aside>
+  </div>
+</div>

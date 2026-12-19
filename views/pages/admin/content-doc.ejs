@@ -1,0 +1,32 @@
+<div class="container">
+  <div class="page-head">
+    <nav class="crumbs"><a href="/admin/content">Документы и справочники</a><span>/</span><span><%= doc.title %></span></nav>
+    <h1><%= doc.title %></h1>
+    <p>Адрес: <a class="accent" href="<%= doc.path %>" target="_blank" rel="noopener"><%= doc.path %></a>. Сохранение сразу публикует новую редакцию; прежняя остаётся в истории.</p>
+  </div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <form method="post" action="/admin/content/doc/<%= doc.slug %>" class="card card-pad"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-error mb-2" role="alert"><%= error %></div><% } %>
+      <div class="grid g-3">
+        <div class="field" style="margin:0;grid-column:span 2"><label for="d-title">Заголовок</label><input class="input" id="d-title" name="title" required maxlength="120" value="<%= doc.title %>"></div>
+        <div class="field" style="margin:0"><label for="d-short">Короткое название (меню)</label><input class="input" id="d-short" name="short" maxlength="60" value="<%= doc.short %>"></div>
+      </div>
+      <div class="field"><label for="d-lead">Вступление</label><textarea class="input" id="d-lead" name="lead" rows="3" maxlength="3000"><%= doc.lead %></textarea></div>
+      <div class="field"><label for="d-body">Текст документа</label>
+        <textarea class="input mono xs" id="d-body" name="body" rows="32" required spellcheck="false"><%= body %></textarea>
+      </div>
+      <input type="hidden" name="icon" value="<%= doc.icon %>">
+      <details class="small muted mt-1"><summary>Как оформлять текст</summary>
+        <ul class="mt-1" style="padding-left:1.2rem">
+          <li><code class="mono">## id | Заголовок раздела</code> — новый раздел (id — латиница, используется в ссылках #id).</li>
+          <li><code class="mono">&gt; текст</code> — вступление к разделу.</li>
+          <li><code class="mono">- текст пункта</code> — пункт. В конце можно добавить <code class="mono">|| ст. 29</code> — ссылку на норму закона.</li>
+          <li><code class="mono">- [warn] текст</code> — пункт с мерой: <%= SEVERITIES.join(', ') %>.</li>
+          <li>Можно использовать <code class="mono">&lt;b&gt;</code>, <code class="mono">&lt;i&gt;</code>, <code class="mono">&lt;code&gt;</code> и ссылки <code class="mono">&lt;a href="/rules"&gt;</code>; остальная разметка будет экранирована. Реквизиты: <code class="mono">{{operator.legal}}</code>, <code class="mono">{{operator.inn}}</code> и т. д.</li>
+        </ul>
+      </details>
+      <button class="btn btn-primary mt-3" data-confirm="Опубликовать новую редакцию документа?">Сохранить и опубликовать</button>
+    </form>
+  </div>
+</div>

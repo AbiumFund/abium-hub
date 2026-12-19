@@ -1,0 +1,9 @@
+<div class="container">
+  <div class="page-head"><h1>Закладки</h1><p>Темы, к которым вы хотите вернуться.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/me-nav') %>
+    <div class="card">
+      <% if (rows.length) { rows.forEach((t) => { %><%- include('../../partials/thread-row', { t, showCat: true }) %><% }) } else { %><div class="empty"><%- v.icon('bookmark', 40) %><p>Закладок нет. Нажмите «В закладки» в любой теме.</p></div><% } %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,42 @@
+<%# Переписка по обращению в поддержку (DEV-24): общая для участника и команды. Текст — только как текст, без HTML. %>
+<% if (order) { %>
+  <div class="sp-order">
+    <span class="sp-order-ic"><%- v.icon('wallet', 18) %></span>
+    <div class="grow small">
+      <b><% if (asStaff) { %><a class="accent" href="/admin/exchange?status=<%= order.status %>">Заказ №<%= order.id %></a><% } else { %><a class="accent" href="/buy/order/<%= order.id %>">Заказ №<%= order.id %></a><% } %></b>
+      · <%= u.formatAbm(order.abm, { digits: 2 }) %> ABM · <span class="mono xs"><%= formatCoin(order.asset, order.amount) %> <%= order.asset %></span>
+      <span class="xs dim" style="display:block"><%= ORDER_STATUS[order.status] ?? order.status %> · создан <%= u.formatDate(order.created_at, true) %><% if (order.paid_at) { %> · оплачен <%= u.formatDate(order.paid_at, true) %><% } %><% if (asStaff && order.txid) { %> · хеш <span class="mono"><%= order.txid.slice(0, 18) %>…</span><% } %></span>
+    </div>
+  </div>
+<% } %>
+<ol class="sp-thread">
+  <% messages.forEach((m) => { const staffMsg = Boolean(m.is_staff); %>
+    <li class="sp-msg<%= staffMsg ? ' staff' : '' %><%= m.author_id === user.id ? ' mine' : '' %>">
+      <%- v.avatar(m, 34) %>
+      <div class="sp-bubble">
+        <div class="xs dim sp-meta">
+          <b class="sp-name"><%= staffMsg && !asStaff ? 'Команда Abium' : '@' + m.username %></b>
+          <% if (staffMsg) { %><span class="badge badge-mod sm">поддержка</span><% } %>
+          · <time datetime="<%= new Date(m.created_at).toISOString() %>"><%= u.formatDate(m.created_at, true) %></time>
+        </div>
+        <div class="sp-text"><%= m.body %></div>
+      </div>
+    </li>
+  <% }) %>
+</ol>
+<% if (req.status === 'closed') { %>
+  <div class="alert alert-info small mt-3"><%- v.icon('lock', 16) %><span>Обращение закрыто<%= req.closed_at ? ' ' + u.formatDate(req.closed_at, true) : '' %>. Изменить его нельзя<% if (!asStaff) { %> — если проблема осталась, <a class="accent" href="/me/support/new<%= req.order_id ? '?order=' + req.order_id : '' %>">создайте новое обращение</a><% } %>.</span></div>
+<% } else { %>
+  <form class="sp-reply mt-3" method="post" action="<%= asStaff ? '/admin/support/' : '/me/support/' %><%= req.id %>/reply">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="sr-only" for="sp-body">Ответ</label>
+    <textarea id="sp-body" class="input" name="body" rows="4" maxlength="2000" required placeholder="<%= asStaff ? 'Ответ участнику — придёт в уведомления и на почту…' : 'Дополните обращение…' %>"></textarea>
+    <div class="row between row-wrap mt-2">
+      <span class="xs dim">До 2000 символов</span>
+      <div class="row">
+        <button class="btn btn-ghost btn-sm" type="submit" formaction="<%= asStaff ? '/admin/support/' : '/me/support/' %><%= req.id %>/close" formnovalidate data-confirm="Закрыть обращение? После этого писать в него будет нельзя."><%- v.icon('check', 16) %> Закрыть</button>
+        <button class="btn btn-primary btn-sm" type="submit"><%- v.icon('send', 16) %> Отправить</button>
+      </div>
+    </div>
+  </form>
+<% } %>

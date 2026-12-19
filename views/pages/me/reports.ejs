@@ -1,0 +1,42 @@
+<%
+  const ST = { open: ['На рассмотрении', 'st-open', 'clock'], resolved: ['Подтверждена', 'st-ok', 'check'], dismissed: ['Отклонена', 'st-no', 'x'] };
+%>
+<div class="container">
+  <div class="page-head"><h1>Мои жалобы</h1><p>Жалобы, которые вы отправили, и ответы команды Abium. Ответ придёт и в уведомления.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/me-nav') %>
+    <div class="card">
+      <% if (!rows.length) { %>
+        <div class="empty"><%- v.icon('flag', 40) %><p>Вы ещё не отправляли жалоб.</p><p class="small muted">Пожаловаться можно в профиле участника, на сообщение форума или в личном чате.</p></div>
+      <% } %>
+      <% rows.forEach((r, i) => { const st = ST[r.status] ?? ST.open; %>
+        <article class="my-report" style="--i:<%= i %>">
+          <div class="row between row-wrap">
+            <div class="grow">
+              <b class="small">
+                <% if (r.kind === 'user') { %>Жалоба на <a class="accent" href="/u/<%= r.target %>">@<%= r.target %></a>
+                <% } else { %>Жалоба на <a class="accent" href="/forum/p/<%= r.post_id %>">сообщение #<%= r.post_id %></a> от @<%= r.target %><% } %>
+              </b>
+              <span class="xs dim" style="display:block">
+                <% if (r.kind === 'user') { %><%= categoryLabel(r.category) %><% if (r.msg_count) { %> · сообщений из чата: <%= r.msg_count %><% } %><% if (r.image_file) { %> · с фото<% } %><% } else { %>в теме «<%= r.thread_title %>»<% } %>
+                · <%= u.timeAgo(r.created_at) %>
+              </span>
+            </div>
+            <span class="report-st <%= st[1] %>"><%- v.icon(st[2], 13) %> <%= st[0] %></span>
+          </div>
+          <% if (r.reason) { %><p class="small muted mt-1" style="white-space:pre-wrap">«<%= r.reason %>»</p><% } %>
+          <% if (r.status !== 'open') { %>
+            <div class="verdict-box <%= st[1] %>">
+              <span class="vb-ic"><%- v.icon(r.status === 'resolved' ? 'shield' : 'info', 16) %></span>
+              <div class="grow small">
+                <b><%= r.status === 'resolved' ? 'Нарушение подтверждено — команда приняла меры' : 'Нарушений не найдено' %></b>
+                <% if (r.admin_comment) { %><span style="display:block;white-space:pre-wrap" class="mt-1">«<%= r.admin_comment %>»</span><% } %>
+                <span class="xs dim" style="display:block">Ответ команды · <%= u.timeAgo(r.resolved_at) %></span>
+              </div>
+            </div>
+          <% } %>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</div>

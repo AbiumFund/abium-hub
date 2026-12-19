@@ -1,0 +1,14 @@
+<%# Привязка кошелька по персональному QR: открывается во встроенном браузере MetaMask на телефоне (public/js/app.js, data-qr-link). %>
+<section class="container section" style="max-width:34rem">
+  <div class="card card-pad stack" style="gap:1rem">
+    <h1 style="font-size:1.6rem">Привязка кошелька</h1>
+    <% if (error) { %>
+      <div class="alert alert-error" role="alert"><%- v.icon('alert', 16) %><span><%= error %></span></div>
+    <% } else { %>
+      <p>Кошелёк будет привязан к аккаунту <b>@<%= target.username %></b>. Сеть Abium добавится в MetaMask, затем кошелёк попросит подписать сообщение — это бесплатно и не отправляет транзакцию.</p>
+      <button type="button" class="btn btn-primary" data-qr-link='<%= JSON.stringify({ token, chainId: chainInfo.chainId, rpcUrl: `${siteUrl}/rpc`, explorer: `${siteUrl}/network`, icon: `${siteUrl}/static/img/abm-hippo.png` }) %>'><%- v.icon('wallet', 16) %> Привязать кошелёк</button>
+      <p class="small muted" data-qr-link-msg>Если окно MetaMask не появилось само — нажмите кнопку.</p>
+      <p class="xs dim">Код одноразовый и действует 10 минут. Не отправляйте эту ссылку другим людям.</p>
+    <% } %>
+  </div>
+</section>

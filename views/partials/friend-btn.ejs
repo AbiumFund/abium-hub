@@ -1,0 +1,28 @@
+<%#
+  Кнопка дружбы. Работает и без JS (обычные формы); social.js перехватывает отправку и анимирует смену состояния.
+  Параметры: target (участник), fstatus: none | outgoing | incoming | friends
+%>
+<% const act = (a) => `/me/friends/${target.username}/${a}`; const next = `/u/${target.username}`; %>
+<div class="friend-btn" data-friend-btn data-user="<%= target.username %>" data-status="<%= fstatus %>">
+  <% if (fstatus === 'blocked') { %>
+    <form method="post" action="<%= act('unblock') %>" data-friend-form><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="next" value="<%= next %>">
+      <button class="btn btn-ghost btn-sm fb-blocked" type="submit" title="Нажмите, чтобы разблокировать"><%- v.icon('ban', 16) %><span>Заблокирован</span></button></form>
+  <% } else if (fstatus === 'blocked_by') { %>
+    <span class="btn btn-ghost btn-sm" aria-disabled="true" style="opacity:.55;cursor:default" title="Участник ограничил заявки и сообщения"><%- v.icon('lock', 16) %> Недоступно</span>
+  <% } else if (fstatus === 'friends') { %>
+    <a class="btn btn-primary btn-sm" href="/messenger/@<%= target.username %>"><%- v.icon('chat', 16) %> Написать</a>
+    <form method="post" action="<%= act('remove') %>" data-friend-form><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="next" value="<%= next %>">
+      <button class="btn btn-ghost btn-sm fb-friends" type="submit" data-confirm="Удалить @<%= target.username %> из друзей? Переписка сохранится, но писать будет нельзя." title="Удалить из друзей"><%- v.icon('check', 16) %><span>Друзья</span></button></form>
+  <% } else if (fstatus === 'incoming') { %>
+    <form method="post" action="<%= act('accept') %>" data-friend-form><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="next" value="<%= next %>">
+      <button class="btn btn-ok btn-sm fb-glow" type="submit"><%- v.icon('users', 16) %> Принять заявку</button></form>
+    <form method="post" action="<%= act('remove') %>" data-friend-form><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="next" value="<%= next %>">
+      <button class="btn btn-ghost btn-sm" type="submit"><%- v.icon('x', 16) %> Отклонить</button></form>
+  <% } else if (fstatus === 'outgoing') { %>
+    <form method="post" action="<%= act('remove') %>" data-friend-form><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="next" value="<%= next %>">
+      <button class="btn btn-ghost btn-sm fb-pending" type="submit" title="Нажмите, чтобы отозвать заявку"><span class="fb-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="fb-label">Заявка отправлена</span><span class="fb-hover">Отозвать</span></button></form>
+  <% } else { %>
+    <form method="post" action="<%= act('add') %>" data-friend-form><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="next" value="<%= next %>">
+      <button class="btn btn-primary btn-sm" type="submit"><%- v.icon('plus', 16) %> В друзья</button></form>
+  <% } %>
+</div>

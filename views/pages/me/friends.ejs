@@ -1,0 +1,90 @@
+<% const hidden = `<input type="hidden" name="_csrf" value="${v.esc(csrfToken)}"><input type="hidden" name="next" value="/me/friends">`; %>
+<div class="container">
+  <div class="page-head"><h1>Друзья</h1><p>Пишите друзьям в личные сообщения. Чат откроется, когда человек примет вашу заявку.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/me-nav') %>
+    <div class="stack-lg" data-friends-page>
+      <div class="card card-pad friend-add">
+        <form method="post" action="/me/friends" class="row row-wrap" data-friend-add>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="grow input-group fa-input">
+            <span class="fa-at" aria-hidden="true">@</span>
+            <label class="sr-only" for="fa-user">Логин участника</label>
+            <input id="fa-user" class="input" name="username" placeholder="логин участника" maxlength="40" autocomplete="off" required>
+          </div>
+          <button class="btn btn-primary" type="submit"><%- v.icon('send', 16) %> Отправить заявку</button>
+        </form>
+        <p class="xs dim mt-1">Найти человека можно в <a class="accent" href="/members">списке участников</a> или по поиску — на его профиле есть кнопка «В друзья».</p>
+      </div>
+
+      <section class="fr-section<%= incoming.length ? '' : ' hidden' %>" data-section="incoming">
+        <h2 class="fr-h">Входящие заявки <span class="badge badge-danger" data-count><%= incoming.length %></span></h2>
+        <div class="fr-grid">
+          <% incoming.forEach((f, i) => { %>
+          <article class="fr-card fr-incoming" style="--i:<%= i %>" data-user="<%= f.username %>">
+            <a href="/u/<%= f.username %>" class="fr-ava"><%- v.avatar(f, 56) %><% if (f.online) { %><span class="online-dot" title="В сети"></span><% } %></a>
+            <div class="grow"><a href="/u/<%= f.username %>" class="fr-name truncate"><%= f.display_name || f.username %><%- v.verified(f) %></a><span class="xs dim">@<%= f.username %> · <%= u.timeAgo(f.requested_at) %></span></div>
+            <div class="fr-actions">
+              <form method="post" action="/me/friends/<%= f.username %>/accept" data-friend-form><%- hidden %><button class="btn btn-ok btn-sm fb-glow" type="submit"><%- v.icon('check', 16) %> Принять</button></form>
+              <form method="post" action="/me/friends/<%= f.username %>/remove" data-friend-form><%- hidden %><button class="btn-icon" type="submit" aria-label="Отклонить заявку"><%- v.icon('x', 18) %></button></form>
+            </div>
+          </article>
+          <% }) %>
+        </div>
+      </section>
+
+      <section class="fr-section" data-section="friends">
+        <h2 class="fr-h">Мои друзья <span class="badge" data-count><%= list.length %></span></h2>
+        <div class="fr-grid" data-friends-grid>
+          <% list.forEach((f, i) => { %>
+          <article class="fr-card" style="--i:<%= i %>" data-user="<%= f.username %>">
+            <a href="/u/<%= f.username %>" class="fr-ava"><%- v.avatar(f, 56) %><% if (f.online) { %><span class="online-dot" title="В сети"></span><% } %></a>
+            <div class="grow"><a href="/u/<%= f.username %>" class="fr-name truncate"><%= f.display_name || f.username %><%- v.verified(f) %></a><span class="xs dim">@<%= f.username %> · <%= f.online ? 'в сети' : f.hide_online ? 'был(а) недавно' : `был(а) ${u.timeAgo(f.last_seen_at)}` %></span></div>
+            <div class="fr-actions">
+              <a class="btn btn-primary btn-sm" href="/messenger/@<%= f.username %>"><%- v.icon('chat', 16) %> Написать</a>
+              <form method="post" action="/me/friends/<%= f.username %>/remove" data-friend-form><%- hidden %><button class="btn-icon" type="submit" aria-label="Удалить из друзей" data-confirm="Удалить @<%= f.username %> из друзей? Писать друг другу будет нельзя."><%- v.icon('trash', 17) %></button></form>
+            </div>
+          </article>
+          <% }) %>
+        </div>
+        <div class="fr-empty card<%= list.length ? ' hidden' : '' %>" data-friends-empty>
+          <div class="fr-empty-art" aria-hidden="true"><%- include('../../partials/logo') %><span class="zz">z</span><span class="zz">z</span><span class="zz">z</span></div>
+          <p><b>Пока нет друзей</b></p>
+          <p class="small muted">Отправьте заявку — когда её примут, здесь появится друг, а в сообщениях откроется чат.</p>
+        </div>
+      </section>
+
+      <section class="fr-section<%= outgoing.length ? '' : ' hidden' %>" data-section="outgoing">
+        <h2 class="fr-h">Ждут ответа <span class="badge" data-count><%= outgoing.length %></span></h2>
+        <div class="fr-grid">
+          <% outgoing.forEach((f, i) => { %>
+          <article class="fr-card fr-outgoing" style="--i:<%= i %>" data-user="<%= f.username %>">
+            <a href="/u/<%= f.username %>" class="fr-ava"><%- v.avatar(f, 56) %></a>
+            <div class="grow"><a href="/u/<%= f.username %>" class="fr-name truncate"><%= f.display_name || f.username %><%- v.verified(f) %></a><span class="xs dim"><span class="fb-dots" aria-hidden="true"><i></i><i></i><i></i></span> ждём ответа · <%= u.timeAgo(f.requested_at) %></span></div>
+            <div class="fr-actions">
+              <form method="post" action="/me/friends/<%= f.username %>/remove" data-friend-form><%- hidden %><button class="btn btn-ghost btn-xs" type="submit">Отозвать</button></form>
+            </div>
+          </article>
+          <% }) %>
+        </div>
+      </section>
+      <% if (blocked.length) { %>
+      <section class="fr-section" data-section="blocked">
+        <h2 class="fr-h">Заблокированные <span class="badge" data-count><%= blocked.length %></span></h2>
+        <p class="xs dim mb-2">Они не могут писать вам и отправлять заявки в друзья.</p>
+        <div class="fr-grid">
+          <% blocked.forEach((f, i) => { %>
+          <article class="fr-card fr-outgoing" style="--i:<%= i %>" data-user="<%= f.username %>">
+            <a href="/u/<%= f.username %>" class="fr-ava"><%- v.avatar(f, 56) %></a>
+            <div class="grow"><a href="/u/<%= f.username %>" class="fr-name truncate"><%= f.display_name || f.username %></a><span class="xs dim">@<%= f.username %> · заблокирован(а) <%= u.timeAgo(f.blocked_at) %></span></div>
+            <div class="fr-actions">
+              <form method="post" action="/me/friends/<%= f.username %>/unblock" data-friend-form><%- hidden %><button class="btn btn-ghost btn-xs" type="submit">Разблокировать</button></form>
+            </div>
+          </article>
+          <% }) %>
+        </div>
+      </section>
+      <% } %>
+    </div>
+  </div>
+</div>

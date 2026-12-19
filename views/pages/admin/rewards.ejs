@@ -1,0 +1,25 @@
+<% const d8 = (t) => new Date(t).toLocaleString(u.loc(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' }); %>
+<div class="container">
+  <div class="page-head"><h1>ABM Reward</h1><p>Еженедельная раздача ABM случайным активным участникам. Параметры — в разделе <a class="accent" href="/admin/settings">Настройки</a>.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div class="stack">
+      <div class="grid g-4">
+        <div class="card kpi"><p class="k">Статус</p><p class="v"><%= settings.weekly_reward_enabled ? 'Включена' : 'Выключена' %></p></div>
+        <div class="card kpi"><p class="k">Следующая раздача</p><p class="v" style="font-size:1.1rem"><%= d8(next) %></p></div>
+        <div class="card kpi"><p class="k">Могут выиграть сейчас</p><p class="v"><%= eligible %></p></div>
+        <div class="card kpi"><p class="k">Бюджет недели</p><p class="v abm"><%= u.formatAbm(settings.weekly_reward_budget) %></p></div>
+      </div>
+      <p class="small muted">Каждый понедельник в 12:00 МСК: <%= settings.weekly_reward_winners %> случайных участников (аккаунт старше <%= settings.weekly_reward_min_age_days %> дн., заходили за <%= settings.weekly_reward_active_days %> дн., не заблокированы, не команда) получают от <%= u.formatAbm(settings.weekly_reward_min) %> до <%= u.formatAbm(settings.weekly_reward_max) %> ABM. Выбор — криптостойкий генератор, повтор раздачи за неделю невозможен.</p>
+      <% if (draws.length) { draws.forEach((d) => { %>
+        <section class="card card-pad">
+          <div class="row between"><h2 style="font-size:1rem">Неделя <%= d.week %></h2><span class="small muted"><%= d8(d.created_at) %> · <%= d.winners %> из <%= d.eligible %> · <span class="abm"><%= u.formatAbm(d.total) %></span></span></div>
+          <div class="row row-wrap mt-2" style="gap:.4rem">
+            <% d.list.forEach((w) => { %><a class="pill" href="/u/<%= w.username %>">@<%= w.username %> · <span class="abm"><%= u.formatAbm(w.amount) %></span></a><% }) %>
+            <% if (!d.list.length) { %><span class="small muted">Не было подходящих участников.</span><% } %>
+          </div>
+        </section>
+      <% }) } else { %><div class="card card-pad small muted">Раздач ещё не было.</div><% } %>
+    </div>
+  </div>
+</div>

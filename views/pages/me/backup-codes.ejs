@@ -1,0 +1,9 @@
+<div class="container narrow" style="max-width:560px;padding:4rem 1.25rem">
+  <div class="card card-pad">
+    <span class="cat-ico" style="--c:#4fd1a5"><%- v.icon('shieldCheck', 24) %></span>
+    <h1 class="mt-2" style="font-size:1.6rem">2FA включена</h1>
+    <p class="muted mt-1">Сохраните резервные коды в надёжном месте. Каждый код срабатывает один раз — если потеряете телефон, войдёте с их помощью. <b>Больше мы их не покажем.</b></p>
+    <div class="codes mt-3" data-codes><% codes.forEach((c) => { %><span><%= c %></span><% }) %></div>
+    <div class="row mt-3"><button type="button" class="btn btn-ghost btn-sm" data-copy="[data-codes]"><%- v.icon('copy', 15) %> Скопировать</button><a href="/me/security" class="btn btn-primary btn-sm">Я сохранил коды</a></div>
+  </div>
+</div>

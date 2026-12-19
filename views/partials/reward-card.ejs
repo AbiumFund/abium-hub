@@ -1,0 +1,15 @@
+<%# ABM Reward: параметры еженедельной раздачи и дата следующей. %>
+<% const rw = { on: settings.weekly_reward_enabled, n: settings.weekly_reward_winners, min: u.formatAbm(settings.weekly_reward_min), max: u.formatAbm(settings.weekly_reward_max), budget: u.formatAbm(settings.weekly_reward_budget) }; %>
+<div class="card card-pad">
+  <h3 style="font-size:1rem" class="row"><%- v.icon('gift', 17) %> ABM Reward</h3>
+  <% if (rw.on) { %>
+    <p class="small muted mt-1">Каждый понедельник в 12:00 МСК <%= rw.n %> случайных активных участников получают от <%= rw.min %> до <%= rw.max %> ABM.</p>
+    <dl class="kv mt-2 small">
+      <dt>Следующая раздача</dt><dd><%= new Date(nextRewardAt).toLocaleDateString(u.loc(), { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }) %></dd>
+      <dt>Бюджет недели</dt><dd class="abm"><%= rw.budget %></dd>
+    </dl>
+    <p class="xs dim mt-2">Участвуют аккаунты старше <%= settings.weekly_reward_min_age_days %> дн., заходившие за последние <%= settings.weekly_reward_active_days %> дн. Мультиаккаунты — бан. <a class="accent" href="/rules">Правила</a></p>
+  <% } else { %>
+    <p class="small muted mt-1">Еженедельная раздача сейчас приостановлена.</p>
+  <% } %>
+</div>

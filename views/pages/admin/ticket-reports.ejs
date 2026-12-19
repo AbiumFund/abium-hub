@@ -1,0 +1,163 @@
+<%
+  const R = rep.totals;
+  const dur = (ms) => { if (ms == null) return '—'; const h = ms / 3600000; return h < 1 ? Math.max(1, Math.round(ms / 60000)) + ' мин' : h < 48 ? h.toFixed(1).replace('.0', '') + ' ч' : (h / 24).toFixed(1).replace('.0', '') + ' дн.'; };
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  // График: созданные / закрытые по дням и линия бэклога
+  const W = 720, H = 200, P = 26;
+  const daily = rep.daily;
+  const maxBar = Math.max(1, ...daily.map((d) => Math.max(d.created, d.resolved)));
+  const maxBl = Math.max(1, ...daily.map((d) => d.backlog));
+  const step = (W - P * 2) / daily.length;
+  const bw = Math.max(1.5, Math.min(10, step / 2 - 1));
+  const y = (val, max) => H - P - (val / max) * (H - P * 2);
+  const line = daily.map((d, i) => `${(P + step * i + step / 2).toFixed(1)},${y(d.backlog, maxBl).toFixed(1)}`).join(' ');
+  const maxType = Math.max(1, ...rep.byType.map((x) => x.total));
+  const maxArea = Math.max(1, ...rep.byArea.map((x) => x.total));
+  const maxAge = Math.max(1, ...rep.ages.map((x) => x.count));
+  const allStatus = rep.byStatus.reduce((s, x) => s + x.count, 0);
+%>
+<div class="container">
+  <div class="page-head row between row-wrap">
+    <div><h1>Отчёты по разработке</h1><p>Поток тикетов, скорость реакции и решения, соблюдение SLA и нагрузка команды за выбранный период.</p></div>
+    <div class="row row-wrap">
+      <a class="btn btn-ghost btn-sm" href="/admin/tickets/export.csv?all=1"><%- v.icon('download', 16) %> Выгрузить все тикеты (CSV)</a>
+      <a class="btn btn-primary btn-sm" href="/admin/tickets"><%- v.icon('layers', 16) %> К тикетам</a>
+    </div>
+  </div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div class="stack-lg">
+      <div class="row between row-wrap">
+        <nav class="seg" aria-label="Период"><% [[7, '7 дней'], [30, '30 дней'], [90, '90 дней'], [365, 'Год']].forEach(([d, l]) => { %><a href="?days=<%= d %>" aria-current="<%= days === d %>"><%= l %></a><% }) %></nav>
+        <span class="xs dim">Период: <%= u.formatDate(rep.from) %> — сегодня · всего тикетов в системе: <%= R.all %></span>
+      </div>
+
+      <div class="grid g-4">
+        <div class="card kpi"><p class="k"><%- v.icon('plus', 15) %> Создано</p><p class="v"><%= R.created %></p><p class="xs dim">за период</p></div>
+        <div class="card kpi"><p class="k"><%- v.icon('check', 15) %> Решено</p><p class="v ok"><%= R.resolved %></p><p class="xs dim">отклонено: <%= R.rejected %></p></div>
+        <div class="card kpi"><p class="k"><%- v.icon('layers', 15) %> Открыто сейчас</p><p class="v"><%= R.open %></p><p class="xs dim">без исполнителя: <%= R.unassigned %></p></div>
+        <div class="card kpi"><p class="k"><%- v.icon('alert', 15) %> Риски</p><p class="v <%= R.overdue || R.critical ? 'danger' : '' %>"><%= R.overdue %> <span class="small muted">просрочено</span></p><p class="xs dim">критических открыто: <%= R.critical %></p></div>
+      </div>
+      <div class="grid g-4">
+        <div class="card kpi"><p class="k"><%- v.icon('clock', 15) %> Первая реакция</p><p class="v"><%= dur(R.medianResponse) %></p><p class="xs dim">медиана · среднее <%= dur(R.avgResponse) %></p></div>
+        <div class="card kpi"><p class="k"><%- v.icon('activity', 15) %> Время решения</p><p class="v"><%= dur(R.medianResolve) %></p><p class="xs dim">медиана · среднее <%= dur(R.avgResolve) %></p></div>
+        <div class="card kpi"><p class="k"><%- v.icon('shield', 15) %> SLA соблюдён</p><p class="v <%= R.slaRate == null ? 'dim' : R.slaRate >= 90 ? 'ok' : R.slaRate >= 70 ? 'warn' : 'danger' %>"><%= R.slaRate == null ? '—' : R.slaRate + '%' %></p><p class="xs dim">по решённым за период</p></div>
+        <div class="card kpi"><p class="k"><%- v.icon('trendingUp', 15) %> Пропускная способность</p><p class="v <%= R.flow == null ? 'dim' : R.flow >= 100 ? 'ok' : 'warn' %>"><%= R.flow == null ? '—' : R.flow + '%' %></p><p class="xs dim">закрыто / создано · переоткрыто: <%= R.reopened %></p></div>
+      </div>
+
+      <div class="card card-pad">
+        <div class="row between row-wrap"><h3 style="font-size:1rem">Динамика</h3>
+          <div class="row xs dim" style="gap:.9rem"><span class="tk-legend" style="--c:#5b8cff">создано</span><span class="tk-legend" style="--c:#4fd1a5">закрыто</span><span class="tk-legend line" style="--c:#f5c46b">открыто на конец дня</span></div></div>
+        <svg class="tk-chart mt-2" viewBox="0 0 <%= W %> <%= H %>" role="img" aria-label="Создано и закрыто тикетов по дням">
+          <% [0, .5, 1].forEach((g) => { const gy = P + (H - P * 2) * g; %><line x1="<%= P %>" x2="<%= W - P %>" y1="<%= gy %>" y2="<%= gy %>" class="grid-line"/><% }) %>
+          <% daily.forEach((d, i) => { const x = P + step * i + step / 2; %>
+            <rect x="<%= (x - bw - .5).toFixed(1) %>" y="<%= y(d.created, maxBar).toFixed(1) %>" width="<%= bw.toFixed(1) %>" height="<%= (H - P - y(d.created, maxBar)).toFixed(1) %>" rx="1.5" fill="#5b8cff"><title><%= d.d %>: создано <%= d.created %>, закрыто <%= d.resolved %>, открыто <%= d.backlog %></title></rect>
+            <rect x="<%= (x + .5).toFixed(1) %>" y="<%= y(d.resolved, maxBar).toFixed(1) %>" width="<%= bw.toFixed(1) %>" height="<%= (H - P - y(d.resolved, maxBar)).toFixed(1) %>" rx="1.5" fill="#4fd1a5"><title><%= d.d %>: создано <%= d.created %>, закрыто <%= d.resolved %>, открыто <%= d.backlog %></title></rect>
+          <% }) %>
+          <polyline points="<%= line %>" fill="none" stroke="#f5c46b" stroke-width="2" stroke-linejoin="round"/>
+          <text x="<%= P %>" y="<%= H - 6 %>" class="ax"><%= daily[0].d.slice(5) %></text>
+          <text x="<%= W - P %>" y="<%= H - 6 %>" class="ax" text-anchor="end"><%= daily[daily.length - 1].d.slice(5) %></text>
+          <text x="<%= P - 4 %>" y="<%= P + 4 %>" class="ax" text-anchor="end"><%= maxBar %></text>
+          <text x="<%= W - P + 4 %>" y="<%= P + 4 %>" class="ax" style="fill:#f5c46b"><%= maxBl %></text>
+        </svg>
+      </div>
+
+      <div class="card card-pad">
+        <h3 style="font-size:1rem">Статусы</h3>
+        <div class="tk-stack mt-2" role="img" aria-label="Распределение по статусам">
+          <% rep.byStatus.filter((s) => s.count).forEach((s) => { %><i style="flex:<%= s.count %>;--c:<%= s.color %>" title="<%= s.label %>: <%= s.count %>"></i><% }) %>
+          <% if (!allStatus) { %><i style="flex:1;--c:var(--bg-3)"></i><% } %>
+        </div>
+        <div class="row row-wrap mt-2" style="gap:.8rem">
+          <% rep.byStatus.forEach((s) => { %><a class="tk-legend small" style="--c:<%= s.color %>" href="/admin/tickets?status=<%= s.key %>"><%= s.label %> <b><%= s.count %></b> <span class="dim">(<%= pct(s.count, allStatus) %>%)</span></a><% }) %>
+        </div>
+      </div>
+
+      <div class="grid g-2" style="align-items:start">
+        <div class="card card-pad">
+          <h3 style="font-size:1rem">По типам</h3>
+          <div class="tk-bars mt-2">
+            <% rep.byType.forEach((x) => { %>
+              <a class="tk-bar" href="/admin/tickets?all=1&type=<%= x.key %>"><span><%- v.icon(x.icon, 14) %> <%= x.label %></span>
+                <span class="tk-track"><i style="width:<%= pct(x.total, maxType) %>%;--c:<%= x.color %>"></i><i class="open" style="width:<%= pct(x.open, maxType) %>%;--c:<%= x.color %>"></i></span>
+                <b><%= x.total %></b><span class="xs dim"><%= x.open %> откр.</span></a>
+            <% }) %>
+          </div>
+        </div>
+        <div class="card card-pad">
+          <h3 style="font-size:1rem">По областям</h3>
+          <% if (!rep.byArea.length) { %><p class="small dim mt-2">Пока нет данных.</p><% } %>
+          <div class="tk-bars mt-2">
+            <% rep.byArea.forEach((x) => { %>
+              <a class="tk-bar" href="/admin/tickets?all=1&area=<%= x.key %>"><span><%= x.label %></span>
+                <span class="tk-track"><i style="width:<%= pct(x.total, maxArea) %>%;--c:#5b8cff"></i><i class="open" style="width:<%= pct(x.open, maxArea) %>%;--c:#5b8cff"></i></span>
+                <b><%= x.total %></b><span class="xs dim"><%= x.open %> откр.</span></a>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>SLA по приоритетам</h3><span class="xs dim">критический 24 ч · высокий 3 дн. · обычный 7 дн. · низкий 14 дн.</span></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Приоритет</th><th class="num">Открыто</th><th class="num">Просрочено сейчас</th><th class="num">Решено за период</th><th class="num">В срок</th><th class="num">Среднее время решения</th><th>Соблюдение</th></tr></thead>
+          <tbody>
+            <% rep.slaByPriority.forEach((p) => { const open = rep.byPriority.find((b) => b.key === p.key)?.open ?? 0; const rate = p.finished ? pct(p.met, p.finished) : null; %>
+              <tr>
+                <td><span class="tk-pill" style="--c:<%= p.color %>"><span class="tk-prio" style="--c:<%= p.color %>"></span><%= p.label %></span></td>
+                <td class="num"><%= open %></td>
+                <td class="num <%= p.openOverdue ? 'danger' : 'dim' %>"><%= p.openOverdue %></td>
+                <td class="num"><%= p.finished %></td>
+                <td class="num"><%= p.met %></td>
+                <td class="num"><%= dur(p.avgResolve) %></td>
+                <td style="min-width:140px"><% if (rate == null) { %><span class="xs dim">нет данных</span><% } else { %><div class="progress lvl-progress" style="--lc:<%= rate >= 90 ? '#4fd1a5' : rate >= 70 ? '#f5c46b' : '#ff6b81' %>"><i style="width:<%= rate %>%"></i></div><span class="xs dim"><%= rate %>%</span><% } %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Команда</h3><span class="xs dim">нагрузка сейчас и результат за период</span></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Участник</th><th class="num">Открыто</th><th class="num">В работе</th><th class="num">На проверке</th><th class="num">Просрочено</th><th class="num">Решено</th><th class="num">Ср. время решения</th><th class="num">Создал тикетов</th><th class="num">Комментариев</th></tr></thead>
+          <tbody>
+            <% rep.people.forEach((m) => { %>
+              <tr>
+                <td><a class="row" href="/admin/tickets?all=1&assignee=<%= m.id %>" style="gap:.5rem"><%- v.avatar(m, 28) %><span><b>@<%= m.username %></b> <%- v.roleBadge(m.role, false, m.dev_rank) %></span></a></td>
+                <td class="num"><%= m.open %></td><td class="num"><%= m.inProgress %></td><td class="num"><%= m.review %></td>
+                <td class="num <%= m.overdue ? 'danger' : 'dim' %>"><%= m.overdue %></td>
+                <td class="num ok"><b><%= m.resolved %></b></td><td class="num"><%= dur(m.avgResolve) %></td>
+                <td class="num"><%= m.created %></td><td class="num"><%= m.comments %></td>
+              </tr>
+            <% }) %>
+            <% if (!rep.people.length) { %><tr><td colspan="9" class="dim small">В команде пока нет разработчиков. Назначьте роль «Разработчик» в разделе «Пользователи».</td></tr><% } %>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="grid g-2" style="align-items:start">
+        <div class="card card-pad">
+          <h3 style="font-size:1rem">Возраст открытых тикетов</h3>
+          <div class="tk-bars mt-2">
+            <% rep.ages.forEach((a, i) => { %>
+              <div class="tk-bar"><span><%= a.label %></span><span class="tk-track"><i style="width:<%= pct(a.count, maxAge) %>%;--c:<%= ['#4fd1a5', '#8bd46a', '#d6d36b', '#f5c46b', '#f59f6b', '#ff6b81'][i] %>"></i></span><b><%= a.count %></b><span></span></div>
+            <% }) %>
+          </div>
+        </div>
+        <div class="card card-pad">
+          <h3 style="font-size:1rem">Просроченные</h3>
+          <% if (!rep.overdueList.length) { %><p class="small ok mt-2"><%- v.icon('check', 14) %> Просроченных тикетов нет.</p><% } %>
+          <ul class="tk-mini mt-2">
+            <% rep.overdueList.forEach((t) => { %><li><a href="/admin/tickets/<%= t.id %>"><span class="tk-prio" style="--c:<%= T.PRIORITY[t.priority].color %>"></span><span class="mono xs dim"><%= t.code %></span> <%= t.title %></a><span class="xs danger nowrap">срок <%= u.timeAgo(t.deadline) %></span></li><% }) %>
+          </ul>
+          <h3 style="font-size:1rem" class="mt-3">Самые старые открытые</h3>
+          <% if (!rep.oldest.length) { %><p class="small dim mt-2">Открытых тикетов нет.</p><% } %>
+          <ul class="tk-mini mt-2">
+            <% rep.oldest.forEach((t) => { %><li><a href="/admin/tickets/<%= t.id %>"><span class="tk-prio" style="--c:<%= T.PRIORITY[t.priority].color %>"></span><span class="mono xs dim"><%= t.code %></span> <%= t.title %></a><span class="xs dim nowrap"><%= u.timeAgo(t.created_at) %></span></li><% }) %>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

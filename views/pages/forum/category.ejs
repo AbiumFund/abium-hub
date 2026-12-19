@@ -1,0 +1,20 @@
+<div class="container">
+  <div class="page-head">
+    <nav class="crumbs" aria-label="Навигация"><a href="/forum">Форум</a><span>/</span><span><%= cat.title %></span></nav>
+    <div class="row between row-wrap" style="--c:<%= cat.color %>">
+      <div class="row"><span class="cat-ico"><%- v.icon(cat.icon, 24) %></span><div><h1><%= cat.title %></h1><p><%= cat.description %></p></div></div>
+      <% if (canPost) { %><a href="/forum/new?c=<%= cat.slug %>" class="btn btn-primary"><%- v.icon('plus', 18) %> Новая тема</a><% } else if (!user) { %><a href="/login?next=/forum/c/<%= cat.slug %>" class="btn btn-ghost">Войдите, чтобы писать</a><% } else if (needAbm) { %><span class="badge badge-holder" title="Читать раздел команда может, а писать — только с нужным балансом"><%- v.icon('lock', 12) %> Писать — от <%= u.formatAbm(cat.min_abm) %> ABM</span><% } %>
+    </div>
+  </div>
+  <div class="card">
+    <nav class="tabs" aria-label="Сортировка">
+      <a href="?sort=latest" aria-current="<%= sort === 'latest' %>">Активные</a>
+      <a href="?sort=new" aria-current="<%= sort === 'new' %>">Новые</a>
+      <a href="?sort=top" aria-current="<%= sort === 'top' %>">Популярные</a>
+    </nav>
+    <% if (threads.length) { threads.forEach((t) => { %><%- include('../../partials/thread-row', { t, showCat: false }) %><% }) } else { %>
+      <div class="empty"><%- v.icon(cat.icon, 40) %><p>В этом разделе пока нет тем.</p><% if (canPost) { %><a href="/forum/new?c=<%= cat.slug %>" class="btn btn-primary mt-2">Создать первую</a><% } %></div>
+    <% } %>
+  </div>
+  <%- include('../../partials/pager', { pg }) %>
+</div>

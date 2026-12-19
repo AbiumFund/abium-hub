@@ -1,0 +1,25 @@
+<div class="container narrow">
+  <div class="page-head"><h1>Поиск</h1>
+    <form action="/search" class="row mt-2"><input class="input" type="search" name="q" value="<%= q %>" placeholder="Темы, сообщения, @логин или ID участника" autofocus maxlength="120" aria-label="Запрос"><button class="btn btn-primary"><%- v.icon('search', 17) %> Найти</button></form>
+  </div>
+  <% if (q) { %>
+    <% if (people.length) { %>
+      <h2 class="small muted mb-2" style="font-weight:600">Участники</h2>
+      <div class="card mb-3">
+        <% people.forEach((m) => { const lvl = u.levelOf(m.reputation, m); %>
+          <a class="list-item" href="/u/<%= m.username %>"><%- v.presenceAvatar(m, 40, pres(m)) %><span class="grow"><b style="display:block"><%= m.display_name || m.username %><%- v.verified(m) %> <%- v.officialBadge(m) %><%- v.roleBadge(m.role, m.is_system, m.dev_rank) %></b><span class="xs dim">@<%= m.username %> · ID <%= m.id %><% if (!m.is_system) { %> · Ур. <%= lvl.index %> · <%= lvl.title %><% } %></span></span><%- v.icon('arrowRight', 16) %></a>
+        <% }) %>
+      </div>
+    <% } else if (/^(?:#|id\s*[:#]?\s*)?\d{1,10}$/i.test(q.trim())) { %>
+      <div class="alert mb-3">Участник с ID <%= q.trim().replace(/\D/g, '') %> не найден.</div>
+    <% } %>
+    <p class="small muted mb-2">Сообщений найдено: <%= result.total %></p>
+    <div class="card">
+      <% result.rows.forEach((r) => { %>
+        <a class="list-item" href="/forum/p/<%= r.post_id %>"><span class="dim"><%- v.icon('chat', 18) %></span><span class="grow"><b style="display:block"><%= r.thread.title %></b><span class="small muted"><%- v.esc(r.snip).replace(/\[\[/g, '<mark style="background:rgb(91 140 255 / .25);color:var(--fg);border-radius:3px;padding:0 2px">').replace(/\]\]/g, '</mark>') %></span><span class="xs dim" style="display:block;margin-top:.2rem"><%= r.thread.cat_title %> · @<%= r.thread.author %></span></span></a>
+      <% }) %>
+      <% if (!result.rows.length) { %><div class="empty"><%- v.icon('search', 40) %><p>Ничего не нашлось. Попробуйте другие слова.</p></div><% } %>
+    </div>
+    <%- include('../partials/pager', { pg }) %>
+  <% } %>
+</div>

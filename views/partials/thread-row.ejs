@@ -1,0 +1,18 @@
+<div class="thread-row">
+  <%- v.avatar({ username: t.author, avatar_hue: t.author_hue, avatar_file: t.author_avatar, is_official: t.author_official }, 42) %>
+  <div class="grow">
+    <div class="t-title">
+      <% if (t.pinned) { %><span class="accent" title="Закреплено"><%- v.icon('pin', 15) %></span><% } %>
+      <% if (t.locked) { %><span class="dim" title="Закрыто"><%- v.icon('lock', 15) %></span><% } %>
+      <a class="t-link" href="/forum/t/<%= t.id %>/<%= t.slug %>"><%= t.title %></a>
+    </div>
+    <div class="t-meta">
+      <% if (typeof showCat !== 'undefined' && showCat) { %><a class="cat-chip" style="--c:<%= t.cat_color %>" href="/forum/c/<%= t.cat_slug %>"><%= t.cat_title %></a><% } %>
+      <a href="/u/<%= t.author %>">@<%= t.author %><%- v.verified(t) %></a><span>·</span><span><%= u.timeAgo(t.created_at) %></span>
+      <% t.tags && t.tags.split(',').forEach((tag) => { %><span class="tag">#<%= tag %></span><% }) %>
+    </div>
+  </div>
+  <div class="t-num"><b><%= u.compactNumber(t.reply_count) %></b>ответов</div>
+  <div class="t-num"><b><%= u.compactNumber(t.views) %></b>просмотров</div>
+  <div class="t-last"><a href="/u/<%= t.last_user %>" class="muted">@<%= t.last_user %></a><br><%= u.timeAgo(t.last_post_at) %></div>
+</div>

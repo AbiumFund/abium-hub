@@ -1,0 +1,17 @@
+<div class="container">
+  <div class="page-head"><h1>Уведомления</h1><p>Ответы, упоминания, лайки, чаевые и решения по выводам.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/me-nav') %>
+    <div>
+      <div class="card">
+        <% if (list.length) { list.forEach((n) => { const ic = { reply: 'reply', mention: 'chat', like: 'heart', tip: 'gift', withdrawal: 'upload', abm: 'coin', friend: 'users', report: 'flag', level: 'trophy', support: 'help', support_staff: 'help' }[n.kind] || 'bell'; %>
+          <% const href = v.notifLink(n); %><<%= href ? 'a' : 'div' %> class="list-item<%= n.read_at ? '' : ' unread' %><%= href ? ' notif-link' : '' %>"<% if (href) { %> href="<%= href %>"<% } %>>
+            <span class="cat-ico" style="--c:#5b8cff;width:38px;height:38px;border-radius:12px"><%- v.icon(ic, 18) %></span>
+            <span class="grow small"><%= n.text %><span class="xs dim" style="display:block"><%= u.timeAgo(n.created_at) %></span></span>
+          <% if (href) { %><span class="dim" aria-hidden="true"><%- v.icon('arrowRight', 16) %></span><% } %></<%= href ? 'a' : 'div' %>>
+        <% }) } else { %><div class="empty"><%- v.icon('bell', 40) %><p>Пока ничего нового.</p></div><% } %>
+      </div>
+      <%- include('../../partials/pager', { pg }) %>
+    </div>
+  </div>
+</div>

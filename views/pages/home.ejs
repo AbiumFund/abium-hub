@@ -1,0 +1,159 @@
+<canvas id="scene" class="x-canvas" aria-hidden="true"></canvas>
+
+<section class="x-hero" data-hero aria-labelledby="h-hero">
+  <div class="x-giant" aria-hidden="true"><span>ABIUM</span></div>
+  <div class="container x-hero-in">
+    <div class="x-hero-copy">
+      <p class="x-label">[ СООБЩЕСТВО ABIUM, VOL. 01 ]</p>
+      <h1 id="h-hero" class="x-h1">Строим сеть,<br>которую можно<br><span class="grad">потрогать.</span></h1>
+      <p class="x-lead">Форум, рейтинг и кошелёк ABM сообщества распределённого реестра Abium. Пишите, помогайте — и участвуйте в еженедельной раздаче ABM Reward.</p>
+      <div class="x-cta">
+        <% if (user) { %>
+          <a href="/forum" class="x-btn x-btn-dark">На форум <span class="x-btn-dot"><%- v.icon('arrowUpRight', 14) %></span></a>
+          <a href="/me" class="x-btn">Кабинет <span class="x-btn-dot"><%- v.icon('arrowRight', 14) %></span></a>
+        <% } else { %>
+          <a href="/register" class="x-btn x-btn-dark">Присоединиться <span class="x-btn-dot"><%- v.icon('arrowUpRight', 14) %></span></a>
+          <a href="/forum" class="x-btn">Почитать форум <span class="x-btn-dot"><%- v.icon('arrowRight', 14) %></span></a>
+        <% } %>
+      </div>
+      <dl class="x-stats">
+        <div><dt><%= u.compactNumber(stats.users) %></dt><dd>участников</dd></div>
+        <div><dt><%= u.compactNumber(stats.posts) %></dt><dd>сообщений</dd></div>
+        <div><dt><%= u.formatAbm(stats.rewarded, { digits: 0 }) %></dt><dd>ABM Reward</dd></div>
+      </dl>
+    </div>
+  </div>
+  <aside class="x-corner" aria-label="Собственный стек"><p class="x-corner-num">100%<span>свой<br>стек</span></p><p class="x-corner-text">Go · C++ · Rust. Не форк — собственная сеть.</p></aside>
+  <p class="x-hint"><span class="x-hint-dot"></span> Наведите на сферу. Кликните, чтобы пересобрать.</p>
+  <a href="#directions" class="x-scroll" aria-label="Листать дальше">Листайте <i></i></a>
+  <div class="x-fallback" aria-hidden="true"><%- include('../partials/hippo') %></div>
+</section>
+
+<section class="x-services" id="directions" aria-labelledby="h-dir">
+  <div class="container">
+    <p class="x-label">[ НАПРАВЛЕНИЯ ]</p>
+    <h2 id="h-dir" class="sr-only">Что есть в Abium Hub</h2>
+    <ol class="x-list">
+      <% [
+        ['01', 'Форум', 'Темы, ответы, цитаты, упоминания, закладки и поиск. Разделы для новостей, разработки, сети и нод и закрытый клуб холдеров.', '/forum'],
+        ['02', 'Кошелёк ABM', 'Внутренний баланс, переводы и чаевые в один клик, привязка EVM-кошелька подписью, вывод через смарт-контракт.', '/me/wallet'],
+        ['03', 'Рейтинг и уровни', 'Репутация за полезные ответы, шесть уровней от «Новичка» до «Легенды», бейджи команды и холдеров.', '/leaderboard'],
+        ['04', 'Сеть Abium', 'Собственный EVM-блокчейн с родной монетой ABM. Обозреватель блоков в реальном времени, контракты и подключение MetaMask.', '/network'],
+      ].forEach(([n, title, text, href]) => { %>
+        <li class="x-item">
+          <a href="<%= href %>">
+            <span class="x-num">[<%= n %>]</span>
+            <span class="x-title" data-text="<%= title %>"><%= title %></span>
+            <span class="x-arrow"><%- v.icon('arrowUpRight', 22) %></span>
+          </a>
+          <p class="x-desc"><%= text %></p>
+        </li>
+      <% }) %>
+    </ol>
+  </div>
+</section>
+
+<section class="x-chain" aria-labelledby="h-chain">
+  <div class="container">
+    <p class="x-label">[ ПОТОК ]</p>
+    <h2 id="h-chain" class="x-h2">Каждая капля —<br>чей-то вклад.</h2>
+    <div class="x-cards">
+      <div class="x-card"><span class="x-card-k">1 раз</span><span>в неделю — ABM Reward</span></div>
+      <div class="x-card"><span class="x-card-k"><%= settings.weekly_reward_winners %></span><span>случайных участников получают ABM</span></div>
+      <div class="x-card"><span class="x-card-k">до <%= u.formatAbm(settings.weekly_reward_max) %></span><span>ABM одному участнику</span></div>
+      <div class="x-card"><span class="x-card-k">21 млн</span><span>ABM — предел эмиссии</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="x-solid" data-3d-end>
+<section class="container section" aria-labelledby="h-how">
+  <div class="section-head"><div><p class="eyebrow">Как это работает</p><h2 id="h-how" class="mt-1">Активность → ABM Reward → кошелёк</h2><p>Будьте активны в сообществе — и каждую неделю у вас есть шанс получить ABM в раздаче ABM Reward. Полученные ABM можно вывести в свой кошелёк.</p></div></div>
+  <div class="grid g-4">
+    <% [
+      ['users', 'Регистрация', 'Создайте аккаунт, заполните профиль и участвуйте в обсуждениях.'],
+      ['chat', 'ABM Reward', `Каждый понедельник ${settings.weekly_reward_winners} случайных активных участников получают от ${u.formatAbm(settings.weekly_reward_min)} до ${u.formatAbm(settings.weekly_reward_max)} ABM.`],
+      ['gift', 'Чаевые', 'Благодарите авторов полезных ответов переводом ABM в один клик.'],
+      ['wallet', 'Вывод', 'Привяжите кошелёк подписью и заберите ABM из смарт-контракта ABMRewards.'],
+    ].forEach(([ic, t, d]) => { %>
+      <article class="card card-pad card-hover feature reveal"><div class="ico"><%- v.icon(ic, 22) %></div><h3><%= t %></h3><p><%= d %></p></article>
+    <% }) %>
+  </div>
+</section>
+
+<section class="container section" aria-labelledby="h-forum">
+  <div class="layout-side">
+    <div>
+      <div class="section-head"><div><p class="eyebrow">Форум</p><h2 id="h-forum" class="mt-1">Сейчас обсуждают</h2></div><a href="/forum" class="btn btn-ghost btn-sm">Все темы <%- v.icon('arrowRight', 16) %></a></div>
+      <div class="card">
+        <% if (latest.length) { latest.forEach((t) => { %><%- include('../partials/thread-row', { t, showCat: true }) %><% }) } else { %>
+          <div class="empty"><%- v.icon('chat', 40) %><p>Пока тихо. Станьте первым, кто начнёт обсуждение!</p><a href="/forum/new" class="btn btn-primary mt-2">Создать тему</a></div>
+        <% } %>
+      </div>
+    </div>
+    <aside class="stack">
+      <div class="card">
+        <div class="card-head"><h3>Новости команды</h3><a href="/forum/c/news" class="small accent">Все</a></div>
+        <% if (news.length) { news.forEach((n) => { %>
+          <a href="/forum/t/<%= n.id %>/<%= n.slug %>" class="list-item"><span class="accent"><%- v.icon('megaphone', 18) %></span><span class="grow"><b class="small" style="display:block"><%= n.title %></b><span class="xs dim"><%= u.formatDate(n.created_at) %> · <%= n.reply_count %> отв.</span></span></a>
+        <% }) } else { %><p class="card-pad small muted">Скоро здесь появятся анонсы.</p><% } %>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Топ участников</h3><a href="/leaderboard" class="small accent">Рейтинг</a></div>
+        <% top.forEach((m, i) => { %>
+          <a href="/u/<%= m.username %>" class="list-item" style="align-items:center"><span class="dim small" style="width:1.2rem"><%= i + 1 %></span><%- v.avatar(m, 32) %><span class="grow truncate small"><b><%= m.display_name || m.username %><%- v.verified(m) %></b></span><span class="badge badge-lvl"><%= m.reputation %> реп.</span></a>
+        <% }) %>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="container section" aria-labelledby="h-cats">
+  <div class="section-head"><div><p class="eyebrow">Разделы</p><h2 id="h-cats" class="mt-1">Найдите свою тему</h2></div></div>
+  <div class="grid g-4">
+    <% categories.forEach((c) => { %>
+      <a href="/forum/c/<%= c.slug %>" class="card card-pad card-hover reveal" style="--c:<%= c.color %>">
+        <div class="row between"><span class="cat-ico"><%- v.icon(c.icon, 22) %></span><% if (c.min_abm > 0) { %><span class="badge badge-holder"><%- v.icon('lock', 12) %> от <%= u.formatAbm(c.min_abm) %></span><% } %></div>
+        <h3 class="mt-2" style="font-size:1.05rem"><%= c.title %></h3>
+        <p class="small muted mt-1"><%= c.description %></p>
+        <p class="xs dim mt-2"><%= c.thread_count %> тем · <%= c.post_count %> сообщений</p>
+      </a>
+    <% }) %>
+  </div>
+</section>
+
+<section class="container section" aria-labelledby="h-sec">
+  <div class="grid g-2" style="align-items:center">
+    <div>
+      <p class="eyebrow">Безопасность</p>
+      <h2 id="h-sec" class="mt-1" style="font-size:clamp(1.7rem,3vw,2.3rem);font-weight:800">Защищено как кошелёк</h2>
+      <p class="muted mt-2">Аккаунт в сообществе Abium хранит ABM, поэтому защищён по стандартам финансовых сервисов.</p>
+      <div class="steps stack mt-3">
+        <div class="step"><h3>Пароли — scrypt + секретный «перец»</h3><p>Даже при утечке базы пароли не восстановить. Блокировка после серии неудачных входов.</p></div>
+        <div class="step"><h3>Двухфакторная защита TOTP</h3><p>Google Authenticator, Aegis, 1Password. Резервные коды на случай потери телефона.</p></div>
+        <div class="step"><h3>Вывод только с подтверждением</h3><p>Код 2FA, ручная проверка командой и одноразовый подписанный ваучер EIP-712.</p></div>
+      </div>
+    </div>
+    <div class="card card-pad">
+      <dl class="kv">
+        <dt>Хэширование паролей</dt><dd>scrypt N=2¹⁵</dd>
+        <dt>Сессии</dt><dd>HttpOnly, SameSite, хэш в БД</dd>
+        <dt>CSRF</dt><dd>подписанный токен + Origin</dd>
+        <dt>XSS</dt><dd>строгая CSP + санитайзер</dd>
+        <dt>2FA</dt><dd>TOTP RFC 6238</dd>
+        <dt>Привязка кошелька</dt><dd>подпись EIP-4361</dd>
+        <dt>Вывод ABM</dt><dd>ваучер EIP-712</dd>
+        <dt>Журнал аудита</dt><dd>все действия команды</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="container section">
+  <div class="card glow cta-card">
+    <div><h2 style="font-size:clamp(1.5rem,2.6vw,2rem);font-weight:800">Готовы присоединиться?</h2><p class="muted mt-1">Регистрация занимает минуту. Бонус ABM — сразу на баланс.</p></div>
+    <a href="<%= user ? '/forum/new' : '/register' %>" class="btn btn-primary"><%= user ? 'Создать тему' : 'Создать аккаунт' %> <%- v.icon('arrowRight', 18) %></a>
+  </div>
+</section>
+
+</div>

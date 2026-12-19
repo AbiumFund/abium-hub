@@ -1,0 +1,65 @@
+<% const csrf = `<input type="hidden" name="_csrf" value="${csrfToken}">`; const fmt = (t) => new Date(t).toLocaleString(u.loc(), { timeZone: 'Europe/Moscow' }); %>
+<div class="container">
+  <div class="page-head"><h1>Документы и справочники</h1><p>Все тексты и справочные данные сайта хранятся в базе данных. Изменения публикуются сразу; прежние версии остаются в истории правок.</p></div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div class="stack">
+      <section class="card">
+        <div class="card-pad" style="padding-bottom:0"><h2 style="font-size:1.1rem">Правовые документы</h2></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Документ</th><th>Адрес</th><th>Разделов</th><th></th></tr></thead>
+          <tbody>
+          <% docs.forEach((d) => { %>
+            <tr><td><span class="row"><%- v.icon(d.icon || 'file', 16) %> <b><%= d.title %></b></span></td><td class="mono xs"><a class="accent" href="<%= d.path %>" target="_blank" rel="noopener"><%= d.path %></a></td><td><%= d.sections.length %></td><td style="text-align:right"><a class="btn btn-ghost btn-sm" href="/admin/content/doc/<%= d.slug %>">Редактировать</a></td></tr>
+          <% }) %>
+          </tbody>
+        </table></div>
+      </section>
+
+      <form method="post" action="/admin/content/operator" class="card card-pad" id="operator"><%- csrf %>
+        <h2 style="font-size:1.1rem">Реквизиты правообладателя и оператора ПДн</h2>
+        <p class="small muted mt-1">Подставляются во все документы (Соглашение, Политика конфиденциальности и др.). 152-ФЗ требует указать оператора персональных данных.</p>
+        <div class="grid g-2 mt-2">
+          <% OPERATOR_FIELDS.forEach(([k, label]) => { %>
+            <div class="field" style="margin:0"><label for="op-<%= k %>"><%= label %></label><input class="input" id="op-<%= k %>" name="<%= k %>" <%= k === 'name' ? 'required' : '' %> maxlength="300" value="<%= operator[k] %>"></div>
+          <% }) %>
+          <div class="field" style="margin:0"><label for="op-edition">Дата редакции документов</label><input class="input" id="op-edition" name="edition" required maxlength="40" value="<%= edition %>"></div>
+        </div>
+        <button class="btn btn-primary btn-sm mt-3" data-confirm="Сохранить реквизиты? Они сразу появятся во всех документах.">Сохранить реквизиты</button>
+      </form>
+
+      <form method="post" action="/admin/content/levels" class="card card-pad" id="levels"><%- csrf %>
+        <h2 style="font-size:1.1rem">Уровни и звания</h2>
+        <p class="small muted mt-1">Одна строка — один уровень: <code class="mono">опыт | звание | #цвет</code>. Первый уровень — с 0 опыта, дальше по возрастанию.</p>
+        <textarea class="input mono mt-2" name="levels" rows="12" required spellcheck="false"><%= levelsText %></textarea>
+        <div class="grid g-3 mt-2">
+          <div class="field" style="margin:0"><label for="xp-t">Опыт за тему</label><input class="input" id="xp-t" name="xp_thread" inputmode="numeric" required value="<%= xp.thread %>"></div>
+          <div class="field" style="margin:0"><label for="xp-r">Опыт за ответ</label><input class="input" id="xp-r" name="xp_reply" inputmode="numeric" required value="<%= xp.reply %>"></div>
+          <div class="field" style="margin:0"><label for="xp-l">Опыт за полученный лайк</label><input class="input" id="xp-l" name="xp_like" inputmode="numeric" required value="<%= xp.like %>"></div>
+        </div>
+        <button class="btn btn-primary btn-sm mt-3" data-confirm="Сохранить уровни? Уровни участников пересчитаются.">Сохранить уровни</button>
+      </form>
+
+      <div class="grid g-3" id="dicts">
+        <% Object.entries(DICTS).forEach(([key, d]) => { %>
+          <form method="post" action="/admin/content/dict/<%= key %>" class="card card-pad"><%- csrf %>
+            <h2 style="font-size:1rem"><%= d.title %></h2>
+            <p class="xs dim mt-1">Строка: <code class="mono"><%= d.cols.join(' | ') %></code>. Ключи, которые уже используются, удалить нельзя.</p>
+            <textarea class="input mono mt-2 xs" name="rows" rows="10" required spellcheck="false"><%= dictText(key) %></textarea>
+            <button class="btn btn-ghost btn-sm mt-2">Сохранить</button>
+          </form>
+        <% }) %>
+      </div>
+
+      <section class="card">
+        <div class="card-pad" style="padding-bottom:0"><h2 style="font-size:1.1rem">История правок</h2><p class="xs dim mt-1">Неизменяемый журнал: прежняя версия каждой записи сохраняется в базе.</p></div>
+        <% if (history.length) { %>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Когда</th><th>Что</th><th>Кто</th></tr></thead>
+          <tbody><% history.forEach((h) => { %><tr><td class="xs"><%= fmt(h.changed_at) %></td><td class="mono xs"><%= h.key %></td><td><%= h.username ? '@' + h.username : 'сервер' %></td></tr><% }) %></tbody>
+        </table></div>
+        <% } else { %><p class="card-pad small muted">Правок ещё не было.</p><% } %>
+      </section>
+    </div>
+  </div>
+</div>

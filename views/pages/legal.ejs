@@ -1,0 +1,67 @@
+<%
+  const SEV = { info: ['Рекомендация', 'sev-info'], warn: ['Предупреждение', 'sev-warn'], mute: ['Ограничение', 'sev-mute'], ban: ['Блокировка', 'sev-ban'], perm: ['Бессрочный бан', 'sev-perm'] };
+  const count = doc.sections.reduce((n, s) => n + s.items.length, 0);
+%>
+<div class="container legal">
+  <div class="legal-hero">
+    <div class="legal-kicker"><%- v.icon(doc.icon || 'file', 14) %> Правовой центр Abium</div>
+    <h1><%= doc.title %></h1>
+    <% if (doc.lead) { %><p class="legal-lead"><%- doc.lead %></p><% } %>
+    <div class="legal-meta">
+      <span class="badge badge-ru">Законодательство РФ</span>
+      <span>Редакция от <b><%= legal.edition %></b></span>
+      <span><%= doc.sections.length %> разделов · <%= count %> пунктов</span>
+    </div>
+  </div>
+
+  <div class="legal-grid">
+    <aside class="legal-side">
+      <nav class="card legal-docs" aria-label="Правовые документы">
+        <p class="xs dim legal-side-h">Документы</p>
+        <% legal.list.forEach((d) => { %>
+          <a href="<%= d.path %>" aria-current="<%= d.slug === doc.slug ? 'page' : 'false' %>"><%- v.icon(d.icon || 'file', 15) %><span><%= d.short || d.title %></span></a>
+        <% }) %>
+      </nav>
+      <% if (doc.sections.length > 1) { %>
+      <nav class="card legal-toc" aria-label="Содержание">
+        <p class="xs dim legal-side-h">Содержание</p>
+        <ol>
+          <% doc.sections.forEach((s, i) => { %><li><a href="#<%= s.id %>"><span class="mono"><%= i + 1 %>.</span> <%= s.title %></a></li><% }) %>
+        </ol>
+      </nav>
+      <% } %>
+    </aside>
+
+    <div class="legal-main">
+      <% if (doc.cards) { %>
+        <div class="legal-cards">
+          <% doc.cards.forEach((c) => { %>
+            <a class="card card-pad card-hover legal-card" href="<%= c.path %>"><span class="legal-card-ico"><%- v.icon(c.icon || 'file', 20) %></span><b><%= c.title %></b><span class="small muted"><%= c.text %></span><span class="xs accent">Открыть →</span></a>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <% doc.sections.forEach((s, i) => { %>
+        <section class="card legal-sec" id="<%= s.id %>">
+          <header class="legal-sec-h">
+            <span class="legal-num"><%= i + 1 %></span>
+            <div><h2><%= s.title %></h2><% if (s.intro) { %><p class="small muted"><%- s.intro %></p><% } %></div>
+          </header>
+          <ol class="legal-items">
+            <% s.items.forEach((it, j) => { const item = typeof it === 'string' ? { t: it } : it; %>
+              <li id="<%= s.id %>-<%= j + 1 %>">
+                <a class="legal-ix mono" href="#<%= s.id %>-<%= j + 1 %>"><%= i + 1 %>.<%= j + 1 %></a>
+                <div class="legal-t"><%- item.t %><% if (item.sev && SEV[item.sev]) { %> <span class="sev <%= SEV[item.sev][1] %>"><%= SEV[item.sev][0] %></span><% } %><% if (item.law) { %><span class="legal-law"><%- v.icon('book', 11) %> <%= item.law %></span><% } %></div>
+              </li>
+            <% }) %>
+          </ol>
+        </section>
+      <% }) %>
+
+      <div class="card card-pad legal-foot small muted">
+        <p>Документ опубликован на сайте Abium Hub и действует с даты редакции. Администрация вправе изменять его в одностороннем порядке; новая редакция вступает в силу с момента публикации, если в ней не указано иное. Продолжение использования сайта после публикации означает согласие с новой редакцией.</p>
+        <p class="mt-2">Вопросы по документу: раздел форума «Поддержка» или обращение к администрации через личный кабинет. <a class="accent" href="#">Наверх ↑</a></p>
+      </div>
+    </div>
+  </div>
+</div>

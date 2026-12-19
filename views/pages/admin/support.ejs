@@ -1,0 +1,21 @@
+<div class="container">
+  <div class="page-head"><h1>Поддержка</h1><p>Обращения участников. Сначала — те, что дольше всего ждут ответа.<% if (user.role !== 'admin') { %> Обращения про заказы и кошелёк видят только администраторы.<% } %></p></div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div class="card">
+      <nav class="tabs"><% [['open', 'Ждут ответа'], ['answered', 'Отвечено'], ['closed', 'Закрытые']].forEach(([k, l]) => { %><a href="?status=<%= k %>" aria-current="<%= status === k %>"><%= l %><% if (counts[k] && k !== 'closed') { %> <span class="badge <%= k === 'open' ? 'badge-danger' : '' %>"><%= counts[k] %></span><% } %></a><% }) %></nav>
+      <% if (!rows.length) { %><div class="empty"><%- v.icon('help', 40) %><p>Здесь пусто.</p></div><% } %>
+      <% rows.forEach((r) => { %>
+        <a class="list-item sp-row" href="/admin/support/<%= r.id %>">
+          <%- v.avatar(r, 36) %>
+          <div class="grow" style="min-width:0">
+            <b class="small">#<%= r.id %> · <%= r.subject %></b>
+            <span class="xs dim" style="display:block">@<%= r.username %> · <%= categoryLabel(r.category) %><% if (r.order_id) { %> · заказ №<%= r.order_id %><% } %> · сообщений: <%= r.msg_count %><% if (r.assignee) { %> · отвечает @<%= r.assignee %><% } %></span>
+            <span class="xs muted truncate" style="display:block"><%= (r.last_body || '').slice(0, 140) %></span>
+          </div>
+          <span class="xs dim nowrap"><%= u.timeAgo(r.status === 'open' ? r.last_user_at : r.updated_at) %></span>
+        </a>
+      <% }) %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,19 @@
+<div class="editor" data-editor>
+  <div class="editor-bar" role="toolbar" aria-label="Форматирование">
+    <button type="button" data-md="**|**" title="Жирный"><b>B</b></button>
+    <button type="button" data-md="*|*" title="Курсив"><i>I</i></button>
+    <button type="button" data-md="~~|~~" title="Зачёркнутый"><s>S</s></button>
+    <button type="button" data-md="`|`" title="Код">&lt;/&gt;</button>
+    <button type="button" data-md="\n```\n|\n```\n" title="Блок кода">{ }</button>
+    <button type="button" data-md="\n> |" title="Цитата">❝</button>
+    <button type="button" data-md="\n- |" title="Список">• —</button>
+    <button type="button" data-md="[|](https://)" title="Ссылка">🔗</button>
+    <button type="button" data-emoji-toggle aria-expanded="false" title="Эмодзи и стикеры"><img src="/static/emoji/joy.svg" alt="" width="18" height="18"></button>
+    <span class="grow"></span>
+    <button type="button" data-preview aria-pressed="false">Предпросмотр</button>
+  </div>
+  <%- include('emoji-pop') %>
+  <textarea class="input" name="<%= typeof name !== 'undefined' ? name : 'body' %>" id="<%= typeof id !== 'undefined' ? id : 'body' %>" maxlength="30000" required placeholder="<%= typeof placeholder !== 'undefined' ? placeholder : 'Поддерживается Markdown: **жирный**, *курсив*, `код`, > цитата, @упоминание' %>"<% if (typeof fields !== 'undefined' && fields.body) { %> aria-invalid="true"<% } %>><%= typeof value !== 'undefined' ? value : '' %></textarea>
+  <div class="preview md hidden" aria-live="polite"></div>
+</div>
+<% if (typeof fields !== 'undefined' && fields.body) { %><p class="err mt-1"><%= fields.body %></p><% } %>

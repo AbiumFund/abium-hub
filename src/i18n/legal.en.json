@@ -1,0 +1,1262 @@
+{
+ "edition": "17 December 2026",
+ "docs": {
+  "legal": {
+   "title": "Abium Legal Center",
+   "short": "Legal Center",
+   "lead": "All the documents Abium Hub is built on. The project operates in accordance with the laws of the Russian Federation. <b>Abium</b> and <b>ABM</b> are entirely our own property as brands, software and content.",
+   "sections": [
+    {
+     "id": "basis",
+     "title": "Legal basis",
+     "intro": "Abium Hub documents are based on the laws of the Russian Federation.",
+     "items": [
+      {
+       "law": "art. 29",
+       "t": "The Constitution of the Russian Federation — freedom of thought and speech, with propaganda of hatred and enmity prohibited."
+      },
+      {
+       "law": "Civil Code of the RF part 1, 4",
+       "t": "The Civil Code of the Russian Federation: public offer agreements, intellectual property, trademarks and commercial designations."
+      },
+      {
+       "law": "152-FZ",
+       "t": "Federal Law “On Personal Data”."
+      },
+      {
+       "law": "149-FZ",
+       "t": "Federal Law “On Information, Information Technologies and Information Protection”."
+      },
+      {
+       "law": "259-FZ",
+       "t": "Federal Law “On Digital Financial Assets, Digital Currency…”."
+      },
+      {
+       "law": "38-FZ",
+       "t": "Federal Law “On Advertising”."
+      },
+      {
+       "law": "436-FZ",
+       "t": "Federal Law “On Protection of Children from Information Harmful to Their Health and Development”."
+      },
+      {
+       "law": "114-FZ",
+       "t": "Federal Law “On Countering Extremist Activity”."
+      },
+      {
+       "law": "Administrative Code, Criminal Code of the RF",
+       "t": "The Code of Administrative Offences of the Russian Federation and the Criminal Code of the Russian Federation — as regards liability for violations."
+      }
+     ]
+    },
+    {
+     "id": "ours",
+     "title": "Our rights",
+     "items": [
+      "<b>Abium, ABM, Abium Hub</b>, the logos, the hippo, the ABM coin, the code, smart contracts and design belong to the Abium project. Details are in the <a href=\"/trademarks\">Regulation on Rights and Trademarks</a>.",
+      "The Administration sets the site rules and the rules for crediting and withdrawing ABM, moderates content and manages accounts — see the <a href=\"/terms#rights-admin\">Terms of Service</a>.",
+      "Violation of the project's rights leads to a permanent ban and protection of rights in court."
+     ]
+    }
+   ]
+  },
+  "terms": {
+   "title": "Terms of Service",
+   "short": "Terms of Service",
+   "lead": "A public offer on the terms of use of the Abium Hub website, forum, personal account and the ABM unit of account. By registering or using the site, you accept these terms in full (Articles 437, 438 of the Civil Code of the Russian Federation).",
+   "sections": [
+    {
+     "id": "general",
+     "title": "General provisions",
+     "items": [
+      {
+       "law": "Civil Code of the RF art. 435, 437",
+       "t": "This agreement (the “Agreement”) governs the relationship between <b>{{operator.name}}</b> (the “Administration”, “we”) and any person using the Abium Hub website (the “User”, “you”)."
+      },
+      {
+       "law": "Civil Code of the RF art. 438",
+       "t": "The Agreement is a public offer. Any of the following actions constitutes acceptance: registering an account, signing in with a wallet, publishing a post, receiving or transferring ABM, or otherwise using the site's features."
+      },
+      {
+       "t": "The relationship of the parties is governed by the laws of the Russian Federation, including the Civil Code of the Russian Federation and Federal Laws No. 149-FZ “On Information, Information Technologies and Information Protection”, No. 152-FZ “On Personal Data”, No. 259-FZ “On Digital Financial Assets, Digital Currency…”, No. 38-FZ “On Advertising” and No. 436-FZ “On Protection of Children from Information Harmful to Their Health and Development”."
+      },
+      "Integral parts of the Agreement are: the <a href=\"/rules\">Community Rules</a>, <a href=\"/privacy\">Privacy Policy</a>, <a href=\"/cookies\">Cookie Policy</a>, <a href=\"/security\">Security Rules</a>, <a href=\"/trademarks\">Regulation on Rights and Trademarks</a> and <a href=\"/abm-terms\">ABM Terms</a>. In case of conflict, this Agreement prevails.",
+      "If you do not agree with any provision of the Agreement, you must stop using the site and delete your account.",
+      "The site is provided “as is”. The Administration does not guarantee its uninterrupted operation, absence of errors or conformity with the User's expectations."
+     ]
+    },
+    {
+     "id": "terms-def",
+     "title": "Terms",
+     "items": [
+      "<b>Site</b> — the Abium Hub software and hardware complex, including the forum, personal account, leaderboard, network and token pages, API and all subdomains.",
+      "<b>Account</b> — the User's account protected by a username, password and (when enabled) a second factor.",
+      "<b>Content</b> — any texts, images, links, files and other materials posted on the Site.",
+      "<b>ABM</b> — the internal unit of account of the Abium community and network. ABM is not money, electronic money, a digital currency within the meaning of 259-FZ, a security or a digital financial asset unless expressly stated otherwise in a separate document of the Administration.",
+      "<b>Abium designations</b> — the names “Abium”, “ABM”, “Abium Hub”, the logos, the brand hippo, the letter “A” with three nodes, color and graphic solutions, domains and other means of individualization of the project.",
+      "<b>Moderator</b> — a User granted rights by the Administration to maintain order on the Site.",
+      "<b>Technical account</b> — a service account of the Administration (for example, @AbiumOff) used for official publications."
+     ]
+    },
+    {
+     "id": "account",
+     "title": "Registration and account",
+     "items": [
+      "Persons aged 14 and over may register. Persons aged 14 to 18 use the Site with the consent of their legal representatives.",
+      "When registering, the User undertakes to provide a valid email address and keep it up to date.",
+      {
+       "sev": "ban",
+       "t": "One person — one account. Creating multiple accounts to inflate rewards or votes or to evade a ban is prohibited."
+      },
+      "The User is solely responsible for keeping their password, backup codes and the device with the two-factor authentication app safe. All actions performed from the account are deemed to have been performed by the User.",
+      {
+       "sev": "ban",
+       "t": "Transferring, selling or renting out an account and its ABM balance to third parties is prohibited."
+      },
+      "A username must not infringe the rights of third parties, contain obscene language, imitate the Administration or use Abium designations without permission.",
+      "The Administration may request confirmation of account ownership and suspend the account until confirmation is received.",
+      "The User may delete their account at any time. Published posts may be kept in anonymized form to preserve the integrity of discussions."
+     ]
+    },
+    {
+     "id": "rights-admin",
+     "title": "Rights of the Administration",
+     "intro": "The Administration owns the Site and may determine how it operates at its own discretion.",
+     "items": [
+      "To change, supplement, suspend or terminate the Site and any of its features without prior notice.",
+      "To set, change and cancel the rules for crediting, transferring, withdrawing and burning ABM, limits and fees.",
+      "To moderate, hide, edit and delete any Content that violates the Agreement, the laws of the Russian Federation or the interests of the community, without giving reasons.",
+      "To restrict, suspend and ban accounts, and to reset or freeze an ABM balance obtained in violation of the rules.",
+      "To refuse registration, an ABM withdrawal or any other action without giving reasons, for security purposes and to counter abuse.",
+      "To appoint and remove moderators, and to assign special statuses, levels, badges and official account marks.",
+      "To post official announcements on the Site, including from technical accounts.",
+      "To use anonymized Site usage data for analytics and service improvement.",
+      "To provide information to authorized government bodies in the cases and manner provided for by the laws of the Russian Federation.",
+      "To assign rights and obligations under the Agreement to third parties, notifying Users on the Site."
+     ]
+    },
+    {
+     "id": "duties-user",
+     "title": "Obligations of the User",
+     "items": [
+      "To comply with the laws of the Russian Federation, this Agreement and the <a href=\"/rules\">Community Rules</a>.",
+      "Not to violate the rights and legitimate interests of other Users, the Administration and third parties.",
+      "Not to interfere with the Site: no vulnerability scanning without permission, DoS attacks, automated data collection or circumvention of restrictions.",
+      "Not to use the Site to distribute advertising without the consent of the Administration or in violation of 38-FZ “On Advertising”.",
+      "To immediately inform the Administration of unauthorized access to the account and of vulnerabilities found.",
+      "To assess on their own the risks associated with linking external crypto wallets and networks."
+     ]
+    },
+    {
+     "id": "content",
+     "title": "User Content",
+     "items": [
+      "The User retains the rights to the Content they create, unless otherwise implied by its nature.",
+      "By publishing Content, the User grants the Administration, free of charge, a simple (non-exclusive) license to use it in any way for the operation, promotion and development of the Site throughout the world for the term of the exclusive right.",
+      "The User warrants that they hold all rights to the published Content and that posting it does not infringe the rights of third parties.",
+      "The User who published the Content is responsible for it. The Administration does not carry out mandatory prior review of Content.",
+      "The Site uses automatic moderation of texts and images. An automatic decision may be reviewed by a moderator upon a report.",
+      "The Administration may use official topics, announcements and other Content of technical accounts without restriction."
+     ]
+    },
+    {
+     "id": "abm",
+     "title": "ABM",
+     "items": [
+      "ABM is recorded in the Site's internal ledger. Ledger entries are the only reliable source of balance information.",
+      "ABM <b>is not</b> a means of payment, cannot be used to pay for goods, works or services, and is not exchanged by the Administration for money.",
+      "The Administration does not guarantee any value of ABM and assumes no obligation to buy it back.",
+      "Withdrawal of ABM to an external smart contract is possible only when this feature is enabled by the Administration and on the terms set out in the <a href=\"/abm-terms\">ABM Terms</a>.",
+      "ABM credited by mistake, as a result of a failure or in violation of the rules is subject to debiting.",
+      "The ABM designation and the related smart contracts, logos and materials belong to the Administration (see the <a href=\"/trademarks\">Regulation on Rights</a>)."
+     ]
+    },
+    {
+     "id": "ip-short",
+     "title": "Intellectual property",
+     "items": [
+      "The Site, its program code, design, 3D scenes, texts, logos, Abium designations and database are intellectual property of the Administration and are protected by Part Four of the Civil Code of the Russian Federation.",
+      "Use of Abium designations and Site materials without the written consent of the Administration is prohibited and entails liability under Articles 1252, 1301, 1515 of the Civil Code of the Russian Federation.",
+      "Detailed terms are in the <a href=\"/trademarks\">Regulation on Rights and Trademarks</a>."
+     ]
+    },
+    {
+     "id": "liability",
+     "title": "Liability and its limitation",
+     "items": [
+      "The Administration is not responsible for the actions of Users, third-party Content or the consequences of its use.",
+      "The Administration is not liable for losses caused by: loss of a password, seed phrase or private key; the operation of third-party wallets and blockchain networks; actions of third parties; communication failures.",
+      "The total liability of the Administration to the User is in any case limited to 1,000 (one thousand) rubles, unless otherwise established by mandatory provisions of law.",
+      "The User shall compensate the Administration for losses, fines and expenses incurred as a result of the User's violation of the Agreement or the law.",
+      "The parties are released from liability in the event of force majeure."
+     ]
+    },
+    {
+     "id": "disputes",
+     "title": "Dispute resolution",
+     "items": [
+      "A pre-trial claim procedure is mandatory. A claim is sent to the Administration via the personal account or to the address given in the details. The response period is 30 days.",
+      "If no agreement is reached, the dispute is considered in court at the location of the Administration in accordance with the laws of the Russian Federation, unless another jurisdiction is established by law.",
+      "If any provision of the Agreement is held invalid, the remaining provisions remain valid."
+     ]
+    },
+    {
+     "id": "requisites",
+     "title": "Details",
+     "items": [
+      "Rights holder and Administration: {{operator.legal}}.",
+      "INN: {{operator.inn}}; OGRN: {{operator.ogrn}}.",
+      "Address: {{operator.address}}.",
+      "Email for requests and claims: {{operator.email}}."
+     ]
+    }
+   ]
+  },
+  "rules": {
+   "title": "Community Rules",
+   "short": "Community Rules",
+   "lead": "The rules of the Abium Hub forum and personal account. Each rule shows the penalty that moderation usually applies. For repeated or gross violations the penalty may be stricter. Ignorance of the rules does not exempt from responsibility.",
+   "sections": [
+    {
+     "id": "principles",
+     "title": "Basic principles",
+     "items": [
+      {
+       "sev": "info",
+       "t": "Respect other members. Discuss ideas, not people."
+      },
+      {
+       "sev": "info",
+       "t": "Write in Russian or English. Write clearly, correctly and without ALL CAPS."
+      },
+      {
+       "sev": "info",
+       "t": "Before creating a topic, use the search: the answer may already exist."
+      },
+      {
+       "sev": "info",
+       "t": "Help newcomers. The community rewards helpful answers with reputation."
+      },
+      {
+       "sev": "warn",
+       "t": "Decisions of moderators and the Administration are binding. Express disagreement via the “Support” section, not in topics."
+      },
+      {
+       "sev": "info",
+       "t": "The rules apply to all sections of the site: topics, replies, profiles, signatures, usernames, avatars, covers and ABM transfer messages."
+      }
+     ]
+    },
+    {
+     "id": "respect",
+     "title": "Communication and respect",
+     "items": [
+      {
+       "sev": "mute",
+       "t": "Insults, humiliation, personal attacks."
+      },
+      {
+       "sev": "warn",
+       "t": "Obscene language, including when masked with symbols, transliteration or spaces."
+      },
+      {
+       "sev": "ban",
+       "t": "Harassment, stalking, systematic attacks on a member."
+      },
+      {
+       "sev": "perm",
+       "t": "Threats to life, health or property."
+      },
+      {
+       "sev": "perm",
+       "law": "art. 282 Criminal Code of the RF",
+       "t": "Discrimination on the grounds of sex, race, nationality, language, origin or attitude to religion, as well as incitement of hatred and enmity."
+      },
+      {
+       "sev": "mute",
+       "t": "Provocations, trolling, deliberately stirring up conflicts."
+      },
+      {
+       "sev": "warn",
+       "t": "Discussing moderators' actions in public topics."
+      },
+      {
+       "sev": "mute",
+       "t": "Publishing private correspondence without the other party's consent."
+      }
+     ]
+    },
+    {
+     "id": "prohibited",
+     "title": "Prohibited content",
+     "intro": "Content prohibited by the laws of the Russian Federation is removed immediately; information may be passed to the competent authorities.",
+     "items": [
+      {
+       "sev": "perm",
+       "t": "Pornography, sexual material, erotica — in texts, avatars, covers and attachments."
+      },
+      {
+       "sev": "perm",
+       "law": "art. 242.1 Criminal Code of the RF",
+       "t": "Any material involving the sexual exploitation of minors."
+      },
+      {
+       "sev": "perm",
+       "law": "149-FZ art. 15.1",
+       "t": "Propaganda of and instructions for making narcotic drugs, weapons and explosives."
+      },
+      {
+       "sev": "perm",
+       "law": "114-FZ",
+       "t": "Calls for extremist and terrorist activity, materials from the federal list of extremist materials."
+      },
+      {
+       "sev": "perm",
+       "law": "149-FZ art. 15.1",
+       "t": "Calls for suicide and descriptions of ways to commit it."
+      },
+      {
+       "sev": "ban",
+       "t": "Shock content: violence, cruelty, graphic images of injuries."
+      },
+      {
+       "sev": "ban",
+       "t": "Information that violates the requirements of 436-FZ on the protection of children, without appropriate labeling."
+      },
+      {
+       "sev": "ban",
+       "t": "Calls to take part in unauthorized mass events."
+      },
+      {
+       "sev": "ban",
+       "law": "149-FZ art. 15.3",
+       "t": "Knowingly false socially significant information (fakes)."
+      },
+      {
+       "sev": "ban",
+       "law": "38-FZ",
+       "t": "Advertising of gambling, casinos, betting and financial pyramids."
+      }
+     ]
+    },
+    {
+     "id": "fraud",
+     "title": "Fraud and security",
+     "items": [
+      {
+       "sev": "perm",
+       "t": "Phishing links, fake sign-in pages, Abium clone sites."
+      },
+      {
+       "sev": "perm",
+       "t": "Requests to send a password, 2FA code, backup codes, seed phrase or private key."
+      },
+      {
+       "sev": "perm",
+       "t": "Impersonating the Administration, moderators, the technical account @AbiumOff or the Abium team."
+      },
+      {
+       "sev": "perm",
+       "t": "Offers to “double ABM”, “airdrops” and giveaways not announced by official accounts."
+      },
+      {
+       "sev": "perm",
+       "law": "art. 273 Criminal Code of the RF",
+       "t": "Distribution of malware, stealer scripts and browser extensions of dubious origin."
+      },
+      {
+       "sev": "perm",
+       "law": "art. 272 Criminal Code of the RF",
+       "t": "Attempts to gain unauthorized access to other people's accounts and the site infrastructure."
+      },
+      {
+       "sev": "ban",
+       "t": "Deception in deals between members, failure to fulfil agreements."
+      },
+      {
+       "sev": "warn",
+       "t": "Shortened and masking links (except official domains) without stating the real address."
+      },
+      {
+       "sev": "ban",
+       "t": "Publishing vulnerabilities found before they are fixed — report them via <a href=\"/security#disclosure\">responsible disclosure</a>."
+      }
+     ]
+    },
+    {
+     "id": "abm-rules",
+     "title": "Rewards and ABM",
+     "items": [
+      {
+       "sev": "ban",
+       "t": "Inflating reputation and likes: mutual likes by agreement, “like rings”."
+      },
+      {
+       "sev": "perm",
+       "t": "Multiple accounts to obtain rewards or vote."
+      },
+      {
+       "sev": "perm",
+       "t": "Bots, scripts and automated creation of posts."
+      },
+      {
+       "sev": "mute",
+       "t": "Flooding: short meaningless replies, “+1”, repetitions."
+      },
+      {
+       "sev": "ban",
+       "t": "Promising returns, calls to “invest” in ABM, comparing ABM to securities."
+      },
+      {
+       "sev": "ban",
+       "law": "259-FZ art. 14",
+       "t": "Organizing the sale, purchase or exchange of ABM for rubles, foreign currency or cryptocurrency."
+      },
+      {
+       "sev": "ban",
+       "t": "Offering ABM as payment for goods and services."
+      },
+      {
+       "sev": "ban",
+       "t": "Exploiting site bugs to obtain ABM. Bugs must be reported; ABM obtained this way will be debited."
+      },
+      {
+       "sev": "warn",
+       "t": "Begging for ABM, mass requests for transfers."
+      },
+      {
+       "sev": "info",
+       "t": "For violations of this section the Administration may reset or freeze the ABM balance and reject withdrawal requests."
+      }
+     ]
+    },
+    {
+     "id": "topics",
+     "title": "Topics and posts",
+     "items": [
+      {
+       "sev": "warn",
+       "t": "Create topics in the appropriate sections. Off-topic — moved or closed."
+      },
+      {
+       "sev": "warn",
+       "t": "The title must reflect the essence. Titles like “Help!!!”, “Urgent”, “Question” are prohibited."
+      },
+      {
+       "sev": "warn",
+       "t": "Duplicating topics and posts in several sections is prohibited."
+      },
+      {
+       "sev": "warn",
+       "t": "Off-topic — posts unrelated to the subject of discussion."
+      },
+      {
+       "sev": "warn",
+       "t": "Bumping topics with meaningless posts (“up”, “bump”)."
+      },
+      {
+       "sev": "info",
+       "t": "Excessive quoting: quote only the part you need."
+      },
+      {
+       "sev": "warn",
+       "t": "Do not edit posts so that replies to them lose their meaning."
+      },
+      {
+       "sev": "info",
+       "t": "Do not delete the content of a solved question — leave the solution for others."
+      },
+      {
+       "sev": "info",
+       "t": "Format code in blocks, logs — under a spoiler or as a file."
+      },
+      {
+       "sev": "warn",
+       "t": "Necroposting: replying in a topic older than 6 months without new useful information."
+      }
+     ]
+    },
+    {
+     "id": "ads",
+     "title": "Advertising and links",
+     "items": [
+      {
+       "sev": "ban",
+       "law": "38-FZ",
+       "t": "Advertising third-party projects, goods, services, channels and chats without the Administration's approval."
+      },
+      {
+       "sev": "mute",
+       "t": "Referral links, promo codes, affiliate programs."
+      },
+      {
+       "sev": "ban",
+       "t": "Sending advertising in mentions and ABM transfer messages."
+      },
+      {
+       "sev": "ban",
+       "t": "Promoting other tokens and coins under the guise of discussing Abium."
+      },
+      {
+       "sev": "ban",
+       "law": "149-FZ",
+       "t": "Links to resources blocked in the Russian Federation."
+      },
+      {
+       "sev": "info",
+       "t": "Links to documentation, GitHub and relevant scientific papers are welcome."
+      }
+     ]
+    },
+    {
+     "id": "profile",
+     "title": "Profile, avatar and cover",
+     "items": [
+      {
+       "sev": "ban",
+       "t": "Avatars and covers are checked automatically. Attempts to bypass the filter (cropping, overlays, noise)."
+      },
+      {
+       "sev": "perm",
+       "t": "Usernames and names similar to official accounts, moderators and the Administration."
+      },
+      {
+       "sev": "warn",
+       "t": "Using the Abium and ABM logos and the brand hippo in a profile without permission."
+      },
+      {
+       "sev": "mute",
+       "law": "Civil Code of the RF art. 152.1",
+       "t": "Other people's photos and images that infringe copyright and a citizen's right to their image."
+      },
+      {
+       "sev": "warn",
+       "t": "Links to sites in a profile that violate the “Advertising and links” rules."
+      },
+      {
+       "sev": "warn",
+       "t": "Political campaigning in the profile and signature."
+      }
+     ]
+    },
+    {
+     "id": "privacy-rules",
+     "title": "Other people's personal data",
+     "items": [
+      {
+       "sev": "perm",
+       "law": "152-FZ",
+       "t": "Publishing other people's personal data: full names, addresses, phone numbers, documents, photos (doxxing)."
+      },
+      {
+       "sev": "ban",
+       "t": "Publishing other people's wallet addresses to de-anonymize and harass them."
+      },
+      {
+       "sev": "mute",
+       "t": "Screenshots of profiles and correspondence aimed at humiliation."
+      },
+      {
+       "sev": "perm",
+       "t": "Collecting member data with scripts and scrapers."
+      }
+     ]
+    },
+    {
+     "id": "ip-rules",
+     "title": "Copyright",
+     "items": [
+      {
+       "sev": "warn",
+       "law": "Civil Code of the RF art. 1274",
+       "t": "Publishing other people's materials without crediting the author and source."
+      },
+      {
+       "sev": "ban",
+       "law": "Civil Code of the RF art. 1301",
+       "t": "Pirated content, activation keys, cracked software."
+      },
+      {
+       "sev": "ban",
+       "law": "Civil Code of the RF art. 1515",
+       "t": "Commercial use of Abium designations without a license from the Administration."
+      },
+      {
+       "sev": "info",
+       "t": "A rights holder can file an infringement notice via the “Support” section — the material will be reviewed within 3 business days."
+      }
+     ]
+    },
+    {
+     "id": "moderation",
+     "title": "Moderation and penalties",
+     "items": [
+      "<b>Warning</b> — an entry in the violations log. Three warnings within 30 days lead to a restriction.",
+      "<b>Restriction</b> — a ban on posting and receiving rewards for 1 to 30 days.",
+      "<b>Ban</b> — no sign-in for up to 1 year, ABM frozen, withdrawal requests rejected.",
+      "<b>Permanent ban</b> — full account ban, ABM debited, linked accounts and addresses banned.",
+      "A moderator may apply a stricter penalty than indicated, taking into account the severity, intent and history of violations.",
+      "Evading a ban with another account leads to a permanent ban of all accounts.",
+      "All moderator decisions are recorded in the audit log and can be reviewed by the Administration.",
+      "A decision can be appealed once within 14 days via the “Support” section. The Administration's decision is final.",
+      "Moderators must be impartial; abuse of authority leads to removal of the status.",
+      "You can report a violation with the “Report” button under a post. False mass reports are a violation."
+     ]
+    },
+    {
+     "id": "official",
+     "title": "Official accounts",
+     "items": [
+      "Official accounts are marked with a <b>blue check mark</b> next to the name. Only they speak on behalf of Abium.",
+      "The technical account <b>@AbiumOff</b> publishes announcements and system messages. It never asks you to transfer ABM or share data.",
+      "Announcements of giveaways, rule changes and ABM withdrawals are valid only from official accounts and the “News and announcements” section.",
+      "If an “Abium employee” without a check mark contacts you, it is a scammer. Report them to the moderators."
+     ]
+    }
+   ]
+  },
+  "privacy": {
+   "title": "Personal Data Processing Policy",
+   "short": "Privacy",
+   "lead": "This document sets out what data Abium Hub collects, why, how long it is stored and how it is protected. The Policy is drawn up pursuant to Federal Law No. 152-FZ of 27.07.2006 “On Personal Data” and published in accordance with Part 2 of Article 18.1 of that law.",
+   "sections": [
+    {
+     "id": "operator",
+     "title": "Operator",
+     "items": [
+      "Personal data operator: {{operator.legal}} (the “Operator”).",
+      "INN {{operator.inn}}, OGRN {{operator.ogrn}}, address: {{operator.address}}.",
+      "Person responsible for organizing personal data processing: {{operator.dpo}}. Contact: {{operator.email}}.",
+      {
+       "law": "152-FZ art. 5",
+       "t": "The Operator follows the principles of lawfulness, purpose limitation, data minimization and accuracy."
+      }
+     ]
+    },
+    {
+     "id": "data",
+     "title": "What data we process",
+     "items": [
+      "<b>Account data:</b> username, email address, password hash (the password itself is not stored), registration date, role, status.",
+      "<b>Profile data (optional):</b> display name, about me, city, website, avatar, profile cover, color scheme.",
+      "<b>Security data:</b> two-factor authentication secret (encrypted), backup code hashes, session token hashes, IP address and browser information (User-Agent) of active sessions, history of sign-ins and failed attempts.",
+      "<b>Wallet data:</b> the public address of the linked EVM wallet, message signatures when signing in with a wallet. We <b>never</b> request or store seed phrases and private keys.",
+      "<b>ABM data:</b> balance, history of credits, transfers, rewards, withdrawal requests, transfer comments.",
+      "<b>Content:</b> topics, posts, likes, bookmarks, reports, mentions, notifications.",
+      "<b>Service data:</b> audit log entries (action, time, IP), technical server logs, cookies.",
+      "We <b>do not process</b> special categories of personal data (health, beliefs, etc.) or biometric data."
+     ]
+    },
+    {
+     "id": "purposes",
+     "title": "Purposes of processing",
+     "items": [
+      "Registering and identifying the User, providing access to the personal account.",
+      "Performing the Terms of Service: operating the forum and leaderboard, crediting and accounting for ABM.",
+      "Ensuring security: protection against hacking, fraud, inflation and multiple accounts.",
+      "Automatic moderation of texts and images to comply with the laws of the Russian Federation.",
+      "Sending service emails: email confirmation, password reset, security notifications.",
+      "Answering User requests and reviewing reports.",
+      "Complying with the laws of the Russian Federation and requests from competent authorities.",
+      "Analyzing anonymized statistics to improve the Site."
+     ]
+    },
+    {
+     "id": "grounds",
+     "title": "Legal grounds",
+     "items": [
+      {
+       "law": "152-FZ art. 6 part 1 cl. 1",
+       "t": "The consent of the personal data subject, given at registration by ticking the box in the form."
+      },
+      {
+       "law": "152-FZ art. 6 part 1 cl. 5",
+       "t": "Performance of a contract (the Terms of Service) to which the subject is a party."
+      },
+      {
+       "law": "152-FZ art. 6 part 1 cl. 7",
+       "t": "Exercise of the rights and legitimate interests of the Operator, including protection against fraud."
+      },
+      {
+       "law": "152-FZ art. 6 part 1 cl. 2",
+       "t": "Fulfilment of obligations imposed on the Operator by the laws of the Russian Federation."
+      },
+      "Information the User publishes on the forum (username, posts, profile) becomes publicly available at the User's will. Such data is disseminated on the basis of a separate consent that the User gives at registration and can limit in the profile settings."
+     ]
+    },
+    {
+     "id": "public",
+     "title": "What others see",
+     "items": [
+      "All visitors can see: username, display name, avatar, cover, “about me”, city, website, ID, role, level, reputation, posts and topics.",
+      "Your ABM balance is visible to other members only if you have not enabled “Hide balance” in the profile settings. A hidden balance is visible only to you and the Administration.",
+      "Email address, IP addresses, sessions, sign-in history and 2FA data are <b>never</b> shown to other members.",
+      "The wallet address is shown in the profile in shortened form."
+     ]
+    },
+    {
+     "id": "retention",
+     "title": "Retention periods",
+     "items": [
+      "Account data — for the entire lifetime of the account and 30 days after its deletion.",
+      "Session token hashes — until sign-out or session expiry (no more than 30 days).",
+      "Audit log and security records — 3 years for investigating incidents and disputes.",
+      "ABM ledger entries — indefinitely in anonymized form to preserve the integrity of accounting.",
+      "Deleted avatars and covers are erased from disk immediately; no copies are kept.",
+      "Published posts are kept after account deletion with the label “Deleted user”.",
+      {
+       "law": "152-FZ art. 21",
+       "t": "Once the purposes of processing are achieved or consent is withdrawn, the data is destroyed within 30 days."
+      }
+     ]
+    },
+    {
+     "id": "transfer",
+     "title": "Transfer to third parties",
+     "items": [
+      "The Operator does not sell or transfer personal data to third parties for marketing purposes.",
+      "Data may be transferred to: the mail service for delivering emails; the hosting provider to the extent necessary for the Site to operate; competent authorities upon a lawful request.",
+      {
+       "law": "152-FZ art. 18 part 5",
+       "t": "Recording, systematization, accumulation, storage and clarification of personal data of citizens of the Russian Federation are carried out using databases located in the Russian Federation."
+      },
+      "No cross-border transfer of personal data takes place. The public wallet address and transactions on public blockchains are visible to everyone by the nature of such networks.",
+      "Images are checked for unacceptable content by a local model on the Operator's server — images are not sent to external services."
+     ]
+    },
+    {
+     "id": "protection",
+     "title": "Protection measures",
+     "intro": "Details are on the <a href=\"/security\">Security</a> page.",
+     "items": [
+      {
+       "law": "152-FZ art. 18.1",
+       "t": "A person responsible for organizing data processing has been appointed, and internal data protection regulations have been issued."
+      },
+      "Passwords are stored as a scrypt hash with a salt and a server “pepper”; 2FA secrets are encrypted.",
+      "Data is transmitted only over the secure HTTPS protocol; session cookies are not accessible to JavaScript.",
+      "Only staff who need it to perform their duties have access to data; all staff actions are recorded in the audit log.",
+      "Regular backups and database integrity checks.",
+      {
+       "law": "152-FZ art. 21 part 3.1",
+       "t": "In the event of a data leak incident, the Operator notifies Roskomnadzor within 24 hours and conducts an investigation within 72 hours."
+      }
+     ]
+    },
+    {
+     "id": "rights",
+     "title": "Your rights",
+     "items": [
+      {
+       "law": "152-FZ art. 14",
+       "t": "To receive information about the processing of your data: what data, purposes, periods, sources."
+      },
+      "To demand clarification, blocking or destruction of incomplete, outdated, inaccurate or unlawfully obtained data.",
+      "To withdraw consent to the processing of personal data. Withdrawal entails deletion of the account, as the account cannot work without the data.",
+      "To change most data yourself in the personal account: profile, email, password, balance hiding, sessions.",
+      "To appeal the Operator's actions to Roskomnadzor or in court.",
+      {
+       "law": "152-FZ art. 20",
+       "t": "The Operator responds to a request within 10 business days (the period may be extended by 5 business days with notice)."
+      }
+     ]
+    },
+    {
+     "id": "minors",
+     "title": "Children",
+     "items": [
+      "The Site is not intended for persons under 14. If you learn that a child under 14 has registered, let us know — the account will be deleted.",
+      "Persons aged 14 to 18 use the Site with the consent of their legal representatives."
+     ]
+    },
+    {
+     "id": "changes",
+     "title": "Policy changes",
+     "items": [
+      "The Operator may change the Policy. A new edition takes effect upon publication on this page.",
+      "We will announce significant changes via official accounts and the “News and announcements” section."
+     ]
+    }
+   ]
+  },
+  "security": {
+   "title": "Security",
+   "short": "Security",
+   "lead": "How Abium Hub protects accounts, ABM and member data, and what you need to do. This page describes the real protection mechanisms that work on the site, safe behavior rules and what to do in an incident.",
+   "sections": [
+    {
+     "id": "passwords",
+     "title": "Passwords and sign-in",
+     "items": [
+      "Passwords are stored only as a <b>scrypt</b> hash (N = 2¹⁵) with a unique salt and a server secret (“pepper”). Even the Administration does not know your password.",
+      "The minimum password length is 10 characters. Passwords that are too simple or common are rejected.",
+      "After 8 failed attempts in a row, sign-in to the account is locked for 15 minutes.",
+      "The number of sign-in and registration attempts is limited per IP address: no more than 20 sign-in attempts in 15 minutes.",
+      "For a wrong username and a wrong password the site responds identically and in the same time — this prevents finding out whether an account exists.",
+      {
+       "sev": "info",
+       "t": "Use a unique password that is not used on other sites. Keep it in a password manager."
+      }
+     ]
+    },
+    {
+     "id": "twofa",
+     "title": "Two-factor authentication",
+     "items": [
+      "2FA is supported using the <b>TOTP</b> standard (Google Authenticator, Aegis, 1Password, Bitwarden, etc.).",
+      "The 2FA secret is stored in the database in encrypted form (AES-256-GCM).",
+      "When enabled, one-time backup codes are issued; only their hashes are stored in the database.",
+      "ABM withdrawals and changes to critical settings require confirmation with a 2FA code or password.",
+      "2FA is reset only by the Administration after verifying account ownership, and this is recorded in the audit log.",
+      {
+       "sev": "info",
+       "t": "Enable 2FA in “Account → Security”. It is the main protection against account theft."
+      },
+      {
+       "sev": "info",
+       "t": "Keep your backup codes offline. Losing your phone without backup codes may lead to loss of access."
+      }
+     ]
+    },
+    {
+     "id": "sessions",
+     "title": "Sessions and cookies",
+     "items": [
+      "After sign-in, a random session token is stored in the browser. Only its SHA-256 hash is stored in the database, so a database leak does not give access to sessions.",
+      "Session cookies are marked <b>HttpOnly</b>, <b>Secure</b> and <b>SameSite</b>, have the <code>__Host-</code> prefix and are not accessible to JavaScript.",
+      "A normal session lasts 12 hours; with “Remember me” — up to 30 days.",
+      "All active sessions with IP address and browser are visible in the account; you can end any of them or all at once.",
+      "When the password is changed, all other sessions are ended automatically.",
+      {
+       "sev": "info",
+       "t": "Do not sign in on other people's devices. If you had to — click “Sign out” and end the session in your account."
+      }
+     ]
+    },
+    {
+     "id": "abm-sec",
+     "title": "ABM and wallet",
+     "items": [
+      "Every ABM movement is a separate ledger entry. The database schema does not allow negative balances or double spending.",
+      "Transfers between members are executed in a single transaction: they either go through completely or not at all.",
+      "The weekly ABM Reward giveaway is held among verified active accounts; multiple accounts are excluded and banned.",
+      "ABM withdrawals are available 7 days after registration, from a minimum amount, with 2FA or password confirmation and manual review by a moderator.",
+      "An on-chain withdrawal is issued as a signed <b>EIP-712</b> voucher: the ABMRewards smart contract checks the signature, expiry and nonce, so a voucher cannot be used twice. The contract has per-payout and daily limits and can be paused.",
+      "A wallet is linked by signing a message in your wallet. The signature does not give access to funds.",
+      {
+       "sev": "perm",
+       "t": "Abium will <b>never</b> ask for a seed phrase, a private key or a transfer “for verification”. Whoever asks is a scammer."
+      },
+      {
+       "sev": "info",
+       "t": "Sign in your wallet only what you understand. Check the domain in the signature text."
+      }
+     ]
+    },
+    {
+     "id": "site",
+     "title": "Site protection",
+     "items": [
+      "All traffic goes over HTTPS with the HSTS header.",
+      "A strict <b>Content Security Policy</b>: scripts run only from our domain and with a one-time nonce; inline and third-party code is prohibited.",
+      "All forms and requests are protected against CSRF by a signed token and a check of the request source (Origin).",
+      "User Markdown is sanitized using an allowlist of tags and attributes — a script cannot be injected into a post.",
+      "Security headers: X-Content-Type-Options, X-Frame-Options/frame-ancestors, Referrer-Policy, Permissions-Policy.",
+      "General per-IP request limits protect against brute force and automated attacks.",
+      "All SQL queries are parameterized, which rules out SQL injection."
+     ]
+    },
+    {
+     "id": "media",
+     "title": "Image uploads",
+     "items": [
+      "Avatars and covers are accepted only in JPEG, PNG, WebP, GIF, AVIF and HEIF formats and up to 8 MB.",
+      "Every image is fully re-encoded to WebP: metadata (EXIF, geolocation), hidden data and malicious inserts are removed.",
+      "Our server checks the image automatically for unacceptable content; the image does not leave the server.",
+      "Files are served with execution prohibited (CSP default-src 'none', nosniff) and random names.",
+      "The old image is deleted from disk immediately after replacement."
+     ]
+    },
+    {
+     "id": "automod",
+     "title": "Moderation and anti-fraud",
+     "items": [
+      "An automatic filter checks titles, posts, tags, profiles, usernames and transfer comments, including letter substitution, transliteration and spaces.",
+      "Every filter trigger is recorded in the log.",
+      "All actions of moderators and the Administration are recorded in an immutable audit log: who, what, when and from which IP.",
+      "Moderators' rights are limited: they cannot change roles or manage ABM balances.",
+      "Administrators cannot change the role, balance, 2FA or data of other administrators via the site: administrators can be appointed and removed only on the server."
+     ]
+    },
+    {
+     "id": "phishing",
+     "title": "How to recognize a scammer",
+     "items": [
+      {
+       "sev": "info",
+       "t": "The official site opens only on our domain. Check the address bar before entering your password."
+      },
+      {
+       "sev": "info",
+       "t": "Official accounts are marked with a blue check mark. “Support” without a check mark is a scammer."
+      },
+      {
+       "sev": "warn",
+       "t": "Messages like “urgently confirm your account”, “your ABM is blocked”, “claim a bonus” are signs of phishing."
+      },
+      {
+       "sev": "warn",
+       "t": "No one from the team will message you first asking to transfer ABM, connect a wallet on a third-party site or install a program."
+      },
+      {
+       "sev": "warn",
+       "t": "“Airdrops” and “giveaways” are valid only from the “News and announcements” section."
+      },
+      {
+       "sev": "warn",
+       "t": "Do not install extensions and programs from links in messages."
+      },
+      {
+       "sev": "info",
+       "t": "Found a scammer? Click “Report”. Moderators review reports with priority."
+      }
+     ]
+    },
+    {
+     "id": "incident",
+     "title": "If your account was hacked",
+     "items": [
+      "Change your password immediately via “Forgot password?” — all other sessions will be ended.",
+      "End all sessions in your account and check the list of devices.",
+      "Enable or reissue 2FA and backup codes.",
+      "Check your mailbox: change your email password and enable 2FA on it.",
+      "Tell the Administration via the “Support” section. We will check the audit log and freeze transfers if necessary.",
+      "If an external wallet was affected, immediately move the remaining funds to a new wallet with a new seed phrase.",
+      {
+       "law": "art. 159.6, 272 Criminal Code of the RF",
+       "t": "In case of theft of property or unauthorized access, contact the police."
+      }
+     ]
+    },
+    {
+     "id": "disclosure",
+     "title": "Responsible vulnerability disclosure",
+     "items": [
+      "If you have found a vulnerability, report it to the Administration in a private request without publishing details.",
+      "Describe the steps to reproduce, the affected pages and possible consequences.",
+      "Do not use the vulnerability to access other people's data, change balances or disrupt the site.",
+      "Do not run automated scanning, DoS tests or social engineering against members.",
+      "We guarantee good-faith researchers a waiver of claims and gratitude in the form of an ABM reward and a mention (optional).",
+      "We will reply within 5 business days and let you know the fix timeline.",
+      {
+       "sev": "perm",
+       "law": "art. 272–274 Criminal Code of the RF",
+       "t": "Exploiting a vulnerability without reporting it violates the laws of the Russian Federation and the Rules."
+      }
+     ]
+    },
+    {
+     "id": "checklist",
+     "title": "Member checklist",
+     "items": [
+      "A unique password of 12+ characters in a password manager.",
+      "2FA enabled, backup codes stored offline.",
+      "Email confirmed and protected with 2FA.",
+      "You regularly check the list of active sessions.",
+      "The linked wallet is a separate one, without large amounts.",
+      "Do not follow links from private messages from strangers.",
+      "“Hide balance” is enabled if you don't want others to see it."
+     ]
+    }
+   ]
+  },
+  "trademarks": {
+   "title": "Regulation on Rights and Trademarks",
+   "short": "Rights and trademarks",
+   "lead": "<b>Abium</b> and <b>ABM</b> are entirely our property. The names, logos, brand identity, program code, smart contracts, design and content of the project belong to the Abium project Administration and are protected by Part Four of the Civil Code of the Russian Federation.",
+   "sections": [
+    {
+     "id": "owner",
+     "title": "Rights holder",
+     "items": [
+      "The sole rights holder of all objects listed in this Regulation is {{operator.legal}} (the “Rights Holder”, the “Administration”).",
+      {
+       "law": "Civil Code of the RF art. 1229",
+       "t": "The Rights Holder has the exclusive right to use these objects in any lawful way and to dispose of this right."
+      },
+      {
+       "law": "Civil Code of the RF art. 1229 cl. 1",
+       "t": "The absence of a prohibition is not consent (permission). Any use without the written permission of the Rights Holder is unlawful."
+      },
+      "No provision of the Terms of Service, the Rules or other documents means a transfer to Users of any rights to the Rights Holder's objects, other than those expressly stated."
+     ]
+    },
+    {
+     "id": "marks",
+     "title": "Abium and ABM designations",
+     "intro": "List of the project's means of individualization, the rights to which belong to the Rights Holder.",
+     "items": [
+      "The word designation <b>“Abium”</b> in all spellings: Abium, ABIUM, abium, Абиум.",
+      "The word designation <b>“ABM”</b> as the name of the project's unit of account and token, as well as “ABM (Abium)”, “Abium Token”, “ABM token”.",
+      "The designations <b>“Abium Hub”</b>, “AbiumOff”, “Abium Official”, “Abium Network”, “Сеть Abium”.",
+      "The figurative mark — the letter <b>“A” with three nodes</b> in any color and execution.",
+      "The brand character — the <b>Abium hippo</b>, including the 3D model, the cartoon image on the ABM coin and any of its variations.",
+      "The ABM coin logo: the rim, the disk with nodes, the obverse and reverse.",
+      "Brand identity: the color combination, typefaces, 3D scenes with a sphere, chain and blocks, and the design of official accounts.",
+      "The project's domain names and their subdomains.",
+      {
+       "law": "Civil Code of the RF art. 1477, 1484, 1538, 1539",
+       "t": "These designations are used by the Rights Holder as commercial designations and means of individualization of the project; the rights to them are protected by law, and for registered designations — as exclusive trademark rights."
+      },
+      "The ™ and ® symbols next to designations are used in accordance with their status."
+     ]
+    },
+    {
+     "id": "works",
+     "title": "Software, design and content",
+     "items": [
+      {
+       "law": "Civil Code of the RF art. 1259, 1261",
+       "t": "The program code of the Site, server side, client scripts and 3D scenes — a computer program protected as a literary work."
+      },
+      "The <b>ABM</b> and <b>ABMRewards</b> smart contracts, their source code, architecture and documentation.",
+      "The Abium blockchain platform, its protocol, nodes, prototypes and specifications.",
+      {
+       "law": "Civil Code of the RF art. 1259",
+       "t": "The Site design, graphics, icons, illustrations, animations — works of design and fine art."
+      },
+      "Site texts, legal documents, official topics and announcements.",
+      {
+       "law": "Civil Code of the RF art. 1260, 1334",
+       "t": "The Site database, including the structure of the ABM ledger — as a composite work and as an object of the related rights of the database maker."
+      },
+      "The names of sections, levels and ranks (“Professional”, “Holder”, etc.) together with the Site design."
+     ]
+    },
+    {
+     "id": "abm-own",
+     "title": "ABM is the property of the project",
+     "items": [
+      "<b>ABM belongs entirely to the Abium project.</b> The name, logo, ticker, smart contracts, and the rules of ABM issuance and accounting are created and controlled exclusively by the Rights Holder.",
+      "The Rights Holder alone determines: the total supply, the procedure for crediting, burning, transferring and withdrawing ABM, the parameters of the smart contracts, and the MINTER, PAUSER and SIGNER roles.",
+      "A User who receives ABM on the internal balance only gains the ability to use the Site's features within the limits set by the Administration, not rights to the ABM designation, the token as an object or the software.",
+      "It is prohibited to create, issue and distribute tokens, coins, NFTs and other digital objects named “ABM”, “Abium” or with confusingly similar designations.",
+      "It is prohibited to create forks, clones and copies of the ABM smart contracts under the same or a similar name.",
+      "Any exchange listings, liquidity pools and trading pairs with ABM created without the written consent of the Rights Holder are unofficial; the Rights Holder may demand that they be stopped."
+     ]
+    },
+    {
+     "id": "prohibited-use",
+     "title": "What is prohibited",
+     "items": [
+      {
+       "sev": "ban",
+       "t": "Using Abium and ABM designations in the names of sites, domains, channels, chats, accounts, apps, companies, goods and services."
+      },
+      {
+       "sev": "perm",
+       "t": "Creating sites confusingly similar to Abium Hub, as well as copying the design, 3D scenes and animations."
+      },
+      {
+       "sev": "ban",
+       "law": "Civil Code of the RF art. 1280",
+       "t": "Copying, modifying, decompiling and distributing the program code of the Site and smart contracts except as expressly permitted by law."
+      },
+      {
+       "sev": "ban",
+       "t": "Using the logos, the hippo and the ABM coin on goods, merch, in advertising and NFTs."
+      },
+      {
+       "sev": "perm",
+       "t": "Impersonating the Abium project, its team or partners, or claiming cooperation without a contract."
+      },
+      {
+       "sev": "perm",
+       "t": "Registering domain names and trademarks similar to Abium designations."
+      },
+      {
+       "sev": "perm",
+       "law": "Civil Code of the RF art. 1335.1",
+       "t": "Collecting and copying the Site database, including posts, profiles and ABM ledger data."
+      },
+      {
+       "sev": "ban",
+       "t": "Training machine learning models on Site content without the Rights Holder's permission."
+      }
+     ]
+    },
+    {
+     "id": "allowed",
+     "title": "What is allowed without approval",
+     "items": [
+      {
+       "law": "Civil Code of the RF art. 1274",
+       "t": "Mentioning the Abium project and ABM by name in news, reviews, discussions and academic works with the source indicated."
+      },
+      "Quoting Site texts to the extent justified by the purpose of quoting, with a link to the source.",
+      "Posting links to Abium Hub.",
+      "Using the logo unchanged on a page that expressly reports on the Abium project, without creating the impression of official status.",
+      "Any other use — only under a written license. License requests are sent to the Administration."
+     ]
+    },
+    {
+     "id": "liability-ip",
+     "title": "Liability for infringement",
+     "intro": "The Rights Holder protects its rights by all means provided for by the laws of the Russian Federation.",
+     "items": [
+      {
+       "law": "Civil Code of the RF art. 1250, 1252",
+       "t": "A claim for recognition of the right, suppression of the infringement, seizure of counterfeit materials and publication of the court decision."
+      },
+      {
+       "law": "Civil Code of the RF art. 1301",
+       "t": "Recovery of damages or compensation for infringement of the exclusive right to a work — from 10,000 to 5,000,000 rubles or twice the value of the right."
+      },
+      {
+       "law": "Civil Code of the RF art. 1515",
+       "t": "Recovery of compensation for unlawful use of a trademark — from 10,000 to 5,000,000 rubles or twice the value of the goods or the right."
+      },
+      {
+       "law": "Civil Code of the RF art. 1539",
+       "t": "Recovery of compensation for unlawful use of a commercial designation."
+      },
+      {
+       "law": "Administrative Code of the RF art. 14.10",
+       "t": "Administrative liability for unlawful use of means of individualization."
+      },
+      {
+       "law": "Criminal Code of the RF art. 146, 180",
+       "t": "Criminal liability for unlawful use of a trademark and copyright infringement."
+      },
+      {
+       "law": "149-FZ art. 15.2",
+       "t": "Contacting domain registrars, hosting providers, app stores and Roskomnadzor to block infringing resources."
+      },
+      "On the Site the infringer is banned permanently and their ABM balance is debited."
+     ]
+    },
+    {
+     "id": "report-ip",
+     "title": "Report an infringement",
+     "items": [
+      "If you see a fake site, token, channel or account using the name Abium or ABM, let us know via the “Support” section or the “Report” button.",
+      "Include a link to the infringement, screenshots and the date of discovery.",
+      "The Administration may reward helpful infringement reports with ABM.",
+      "Official claims are sent to: {{operator.address}}; email: {{operator.email}}."
+     ]
+    }
+   ]
+  },
+  "abm-terms": {
+   "title": "ABM Terms of Use",
+   "short": "ABM Terms",
+   "lead": "What ABM is from a legal point of view, how it is credited and withdrawn, and what its risks are. ABM is the internal unit of account of the Abium community and network, not money and not an investment.",
+   "sections": [
+    {
+     "id": "status",
+     "title": "Legal status of ABM",
+     "items": [
+      "ABM is the internal unit of account of the Site and the Abium network, reflecting a member's contribution to the community.",
+      {
+       "law": "161-FZ",
+       "t": "ABM is not money, electronic money or a national or foreign currency."
+      },
+      {
+       "law": "259-FZ art. 14",
+       "t": "ABM is not a digital currency used as a means of payment and is not accepted as payment for goods, works and services."
+      },
+      {
+       "law": "39-FZ, 259-FZ",
+       "t": "ABM is not a security, a digital financial asset or a utility digital right and gives no rights to income, a share or governance."
+      },
+      "Crediting ABM is not remuneration for work, payment under a contract or a gift within the meaning of the Civil Code of the Russian Federation.",
+      "The rights to the ABM designation, logo and smart contracts belong to the Abium project (see the <a href=\"/trademarks\">Regulation on Rights</a>)."
+     ]
+    },
+    {
+     "id": "earn",
+     "title": "Crediting",
+     "items": [
+      "ABM is not credited automatically for registration, topics, replies or likes.",
+      "Weekly ABM Reward giveaway: every Monday at 12:00 Moscow time, random active members receive random amounts of ABM. The number of recipients, range of amounts, weekly budget and eligibility conditions are set by the Administration.",
+      "Recipients are selected by a cryptographically secure random number generator; the results of each giveaway are published on the token page.",
+      "Banned accounts, service accounts and team accounts do not take part. ABM obtained in violation of the rules (multiple accounts, inflated activity) may be debited.",
+      "The Administration may hold official giveaways only through official accounts."
+     ]
+    },
+    {
+     "id": "transfers",
+     "title": "Transfers between members",
+     "items": [
+      "Members can thank each other with ABM transfers (tips) if the feature is enabled.",
+      "Transfers are final and are not reversed, except in cases of fraud and technical errors.",
+      {
+       "sev": "ban",
+       "t": "It is prohibited to use transfers to buy or sell ABM, pay for goods and services, or circumvent the rules."
+      },
+      "A transfer comment goes through automatic moderation."
+     ]
+    },
+    {
+     "id": "withdraw",
+     "title": "On-chain withdrawal",
+     "items": [
+      "Withdrawing ABM to the smart contract is a right, not an obligation, of the Administration. The feature may be suspended at any time.",
+      "Conditions: account older than 7 days, balance not below the minimum amount, 2FA or password confirmation, a linked wallet.",
+      "Every request is reviewed by a moderator. A request may be rejected without explanation if inflation is suspected.",
+      "After approval, a signed EIP-712 voucher with a limited validity period is issued, which the member redeems in the smart contract themselves, paying the network fee.",
+      "The Administration is not responsible for fees, delays and failures of external blockchain networks and wallets."
+     ]
+    },
+    {
+     "id": "risks",
+     "title": "Risks",
+     "items": [
+      "ABM may have no value at all. The Administration does not guarantee value, liquidity or the possibility of exchange.",
+      "The rules for crediting and withdrawal may change, and features may be disabled.",
+      "Errors in smart contracts and external networks may lead to the loss of tokens.",
+      "Losing access to a wallet means irreversible loss of the withdrawn tokens.",
+      "The member determines and fulfils their tax obligations themselves, if any arise."
+     ]
+    }
+   ]
+  },
+  "cookies": {
+   "title": "Cookie Policy",
+   "short": "Cookie Policy",
+   "lead": "Abium Hub uses only necessary cookies. We have no advertising, analytics or third-party trackers.",
+   "sections": [
+    {
+     "id": "what",
+     "title": "What cookies we use",
+     "items": [
+      "<code>__Host-abm_sid</code> — the session token after sign-in. HttpOnly, Secure, SameSite. Lifetime — 12 hours, or 30 days with “Remember me”.",
+      "<code>__Host-abm_csrf</code> — protects forms against request forgery. Deleted when the browser is closed.",
+      "<code>abm_2fa</code> — temporary state of a sign-in with two-factor verification, up to 5 minutes.",
+      "<code>abm_flash</code> — a one-time notification after an action, deleted right after it is shown.",
+      "<code>abm_draft</code> — a draft message if sending failed, so the text is not lost.",
+      "<code>lang</code> — the selected site language (Russian or English), 1 year. Set only when you switch the language.",
+      "The topic view counter cookie — 1 hour, so that one visitor does not inflate views."
+     ]
+    },
+    {
+     "id": "none",
+     "title": "What we don't have",
+     "items": [
+      "Advertising cookies and social network pixels.",
+      "Third-party analytics (visit counters, session recording).",
+      "Third-party scripts: all scripts and fonts are loaded only from our domain."
+     ]
+    },
+    {
+     "id": "control",
+     "title": "Management",
+     "items": [
+      "Since all cookies are necessary for the site to work, no separate consent is required for them; you can disable them in your browser settings, but signing in and submitting forms will stop working.",
+      "Signing out deletes the session cookie and the session itself on the server."
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,69 @@
+<div class="container">
+  <div class="page-head row between row-wrap">
+    <div><h1>Тикеты разработки</h1><p>Ошибки, доработки и задачи команды. Создают разработчики, рассматривают главные разработчики и администраторы.</p></div>
+    <div class="row row-wrap">
+      <a class="btn btn-ghost btn-sm" href="/admin/tickets/reports"><%- v.icon('chart', 16) %> Отчёты</a>
+      <a class="btn btn-ghost btn-sm" href="/admin/tickets/export.csv?<%= qs %>"><%- v.icon('download', 16) %> CSV</a>
+      <a class="btn btn-primary btn-sm" href="/admin/tickets/new"><%- v.icon('plus', 16) %> Новый тикет</a>
+    </div>
+  </div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div class="stack-lg">
+      <div class="grid g-4">
+        <a href="?status=open" class="card kpi card-hover"><p class="k"><%- v.icon('layers', 15) %> Открыто</p><p class="v"><%= summary.open %></p><p class="xs dim">новых: <%= summary.fresh %></p></a>
+        <a href="?status=open&assignee=me" class="card kpi card-hover"><p class="k"><%- v.icon('user', 15) %> На мне</p><p class="v"><%= summary.mine %></p><p class="xs dim">в работе у вас</p></a>
+        <a href="?status=open&priority=critical" class="card kpi card-hover"><p class="k"><%- v.icon('alert', 15) %> Критические</p><p class="v <%= summary.critical ? 'danger' : '' %>"><%= summary.critical %></p><p class="xs dim">открытые</p></a>
+        <a href="?overdue=1" class="card kpi card-hover"><p class="k"><%- v.icon('clock', 15) %> Просрочено</p><p class="v <%= summary.overdue ? 'warn' : '' %>"><%= summary.overdue %></p><p class="xs dim">по сроку / SLA</p></a>
+      </div>
+
+      <div class="card">
+        <nav class="tabs">
+          <% [['open', 'Открытые'], ['new', 'Новые'], ['in_progress', 'В работе'], ['review', 'На проверке'], ['closed', 'Завершённые'], ['', 'Все']].forEach(([k, l]) => { %>
+            <a href="?<%= k ? 'status=' + k : 'all=1' %>" aria-current="<%= (f.status || '') === k && !f.overdue %>"><%= l %></a>
+          <% }) %>
+        </nav>
+        <form class="tk-filters" method="get">
+          <input type="hidden" name="status" value="<%= f.status || '' %>">
+          <input class="input" type="search" name="q" value="<%= f.q || '' %>" placeholder="Поиск: DEV-12, текст, тег" aria-label="Поиск по тикетам">
+          <select class="input" name="type" aria-label="Тип"><option value="">Все типы</option><% T.TICKET_TYPES.forEach((x) => { %><option value="<%= x.key %>"<%= f.type === x.key ? ' selected' : '' %>><%= x.label %></option><% }) %></select>
+          <select class="input" name="priority" aria-label="Приоритет"><option value="">Любой приоритет</option><% T.TICKET_PRIORITIES.forEach((x) => { %><option value="<%= x.key %>"<%= f.priority === x.key ? ' selected' : '' %>><%= x.label %></option><% }) %></select>
+          <select class="input" name="area" aria-label="Область"><option value="">Все области</option><% T.TICKET_AREAS.forEach((x) => { %><option value="<%= x.key %>"<%= f.area === x.key ? ' selected' : '' %>><%= x.label %></option><% }) %></select>
+          <select class="input" name="assignee" aria-label="Исполнитель"><option value="">Любой исполнитель</option><option value="me"<%= f.assignee === 'me' ? ' selected' : '' %>>Мои</option><option value="none"<%= f.assignee === 'none' ? ' selected' : '' %>>Без исполнителя</option><% team.forEach((m) => { %><option value="<%= m.id %>"<%= String(f.assignee) === String(m.id) ? ' selected' : '' %>>@<%= m.username %></option><% }) %></select>
+          <select class="input" name="sort" aria-label="Сортировка"><% [['', 'По приоритету'], ['updated', 'Недавно обновлённые'], ['created', 'Новые сначала'], ['old', 'Старые сначала'], ['due', 'Ближайший срок']].forEach(([k, l]) => { %><option value="<%= k %>"<%= (f.sort || '') === k ? ' selected' : '' %>><%= l %></option><% }) %></select>
+          <button class="btn btn-ghost btn-sm" type="submit"><%- v.icon('search', 15) %> Найти</button>
+        </form>
+
+        <% if (!rows.length) { %>
+          <div class="empty"><%- v.icon('check', 28) %><p>Тикетов по этому фильтру нет.</p></div>
+        <% } %>
+        <div class="tk-list">
+          <% rows.forEach((t) => { const ty = T.TYPE[t.type], pr = T.PRIORITY[t.priority], st = T.STATUS[t.status]; %>
+            <a class="tk-row" href="/admin/tickets/<%= t.id %>">
+              <span class="tk-prio" style="--c:<%= pr.color %>" title="Приоритет: <%= pr.label %>"></span>
+              <div class="tk-main">
+                <div class="row row-wrap" style="gap:.4rem">
+                  <span class="mono xs dim"><%= t.code %></span>
+                  <span class="tk-type" style="--c:<%= ty.color %>"><%- v.icon(ty.icon, 12) %> <%= ty.label %></span>
+                  <b class="tk-title"><%= t.title %></b>
+                </div>
+                <div class="xs dim mt-1 row row-wrap" style="gap:.6rem">
+                  <span><%= T.AREA[t.area]?.label %></span>
+                  <span>от @<%= t.author %> · <%= u.timeAgo(t.created_at) %></span>
+                  <% if (t.comment_count) { %><span><%- v.icon('chat', 12) %> <%= t.comment_count %></span><% } %>
+                  <% if (t.tags) t.tags.split(',').forEach((g) => { %><span class="tag">#<%= g %></span><% }) %>
+                </div>
+              </div>
+              <div class="tk-side">
+                <span class="tk-status" style="--c:<%= st.color %>"><%= st.label %></span>
+                <span class="xs <%= t.overdue ? 'danger' : 'dim' %>"><%- v.icon('clock', 12) %> <%= t.open ? (t.overdue ? 'просрочен' : 'до ' + u.formatDate(t.deadline)) : u.timeAgo(t.closed_at || t.updated_at) %></span>
+                <% if (t.assignee) { %><span class="xs row" style="gap:.3rem"><%- v.avatar({ username: t.assignee, avatar_hue: t.assignee_hue, avatar_file: t.assignee_avatar, is_official: t.assignee_official }, 18) %>@<%= t.assignee %></span><% } else { %><span class="xs dim">без исполнителя</span><% } %>
+              </div>
+            </a>
+          <% }) %>
+        </div>
+      </div>
+      <%- include('../../partials/pager', { pg, path: '/admin/tickets', query: f }) %>
+    </div>
+  </div>
+</div>

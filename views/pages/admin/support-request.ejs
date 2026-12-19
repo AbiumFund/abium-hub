@@ -1,0 +1,13 @@
+<div class="container">
+  <div class="page-head">
+    <p class="small"><a class="accent" href="/admin/support"><%- v.icon('arrowRight', 14, 'flip') %> Все обращения</a></p>
+    <h1>#<%= req.id %> · <%= req.subject %></h1>
+    <p>От <a class="accent" href="/admin/users/<%= req.user_id %>">@<%= req.username %></a> · <%= categoryLabel(req.category) %> · <%= u.formatDate(req.created_at, true) %> · <b><%= SUPPORT_STATUS[req.status] %></b><% if (req.closed_by_name) { %> (закрыл @<%= req.closed_by_name %>)<% } %></p>
+  </div>
+  <div class="layout-left">
+    <%- include('../../partials/admin-nav') %>
+    <div class="card card-pad">
+      <%- include('../../partials/support-thread', { asStaff: true }) %>
+    </div>
+  </div>
+</div>

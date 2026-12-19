@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="ABM — бегемотик Abium">
+  <defs>
+    <linearGradient id="rim" x1="30" y1="10" x2="226" y2="246" gradientUnits="userSpaceOnUse"><stop stop-color="#C3D4FF"/><stop offset=".45" stop-color="#5B8CFF"/><stop offset="1" stop-color="#23407F"/></linearGradient>
+    <radialGradient id="disk" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(104 92) rotate(55) scale(170)"><stop stop-color="#1E3266"/><stop offset=".6" stop-color="#121F3D"/><stop offset="1" stop-color="#0B1428"/></radialGradient>
+  </defs>
+  <circle cx="128" cy="128" r="124" fill="url(#rim)"/>
+  <circle cx="128" cy="128" r="110" fill="url(#disk)"/>
+  <circle cx="128" cy="128" r="98" fill="none" stroke="#8FB0FF" stroke-opacity=".35" stroke-width="2" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <g transform="translate(128 136) scale(1.04) translate(-120 -100)">
+    <ellipse cx="78" cy="52" rx="13" ry="15" fill="#9db1e6"/><ellipse cx="78" cy="54" rx="6" ry="8" fill="#e9a6bd" opacity=".85"/>
+    <ellipse cx="162" cy="52" rx="13" ry="15" fill="#9db1e6"/><ellipse cx="162" cy="54" rx="6" ry="8" fill="#e9a6bd" opacity=".85"/>
+    <ellipse cx="120" cy="96" rx="60" ry="50" fill="#9db1e6"/>
+    <ellipse cx="120" cy="132" rx="72" ry="40" fill="#c3d0f2"/>
+    <ellipse cx="66" cy="122" rx="11" ry="7" fill="#f2a5b8" opacity=".5"/>
+    <ellipse cx="174" cy="122" rx="11" ry="7" fill="#f2a5b8" opacity=".5"/>
+    <circle cx="96" cy="86" r="10" fill="#0B1220"/><circle cx="144" cy="86" r="10" fill="#0B1220"/>
+    <circle cx="99" cy="83" r="3.6" fill="#fff"/><circle cx="147" cy="83" r="3.6" fill="#fff"/>
+    <ellipse cx="102" cy="122" rx="5" ry="7" fill="#6a7fb4"/><ellipse cx="138" cy="122" rx="5" ry="7" fill="#6a7fb4"/>
+    <path d="M100 146 Q120 160 140 146" stroke="#2a3b60" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <rect x="111" y="151" width="7" height="7" rx="1.5" fill="#fff"/><rect x="122" y="151" width="7" height="7" rx="1.5" fill="#fff"/>
+  </g>
+</svg>

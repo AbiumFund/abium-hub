@@ -1,0 +1,21 @@
+<% const n = Number(b.number); const fmt = (w) => (Number(BigInt(w) / 10n ** 12n) / 1e6).toLocaleString(u.loc(), { maximumFractionDigits: 6 }); const lab = (a) => (a ? labels[a.toLowerCase()] || (a.slice(0, 10) + '…' + a.slice(-6)) : 'создание контракта'); %>
+<div class="container">
+  <div class="page-head"><nav class="crumbs"><a href="/network">Сеть</a><span>/</span><span>Блок</span></nav><h1>Блок #<%= n %></h1></div>
+  <div class="card card-pad"><dl class="tk-dl">
+    <dt>Хеш</dt><dd class="mono xs"><%= b.hash %></dd>
+    <dt>Родитель</dt><dd class="mono xs"><% if (n > 0) { %><a class="accent" href="/network/block/<%= n - 1 %>"><%= b.parentHash %></a><% } else { %>генезис<% } %></dd>
+    <dt>Время</dt><dd><%= new Date(Number(b.timestamp) * 1000).toLocaleString(u.loc()) %></dd>
+    <dt>Валидатор</dt><dd class="mono xs"><a class="accent" href="/network/address/<%= b.miner %>"><%= lab(b.miner) %></a></dd>
+    <dt>Транзакций</dt><dd><%= b.transactions.length %></dd>
+    <dt>Газ</dt><dd><%= Number(b.gasUsed).toLocaleString(u.loc()) %> / <%= Number(b.gasLimit).toLocaleString(u.loc()) %></dd>
+    <dt>Base fee</dt><dd><%= (Number(b.baseFeePerGas) / 1e9).toFixed(4) %> gwei</dd>
+    <dt>Сожжено</dt><dd><%= fmt(b.abium.burnt) %> ABM</dd>
+    <dt>State root</dt><dd class="mono xs"><%= b.stateRoot %></dd>
+    <dt>Подпись валидатора</dt><dd class="mono xs" style="word-break:break-all"><%= b.abium.signature %></dd>
+  </dl></div>
+  <div class="card mt-3"><div class="card-head"><h3>Транзакции</h3></div><div class="net-list">
+    <% if (!txs.length) { %><p class="card-pad dim small">В блоке нет транзакций.</p><% } %>
+    <% txs.forEach((t) => { %><a class="net-row" href="/network/tx/<%= t.hash %>"><span class="mono xs"><%= t.hash.slice(0, 18) %>…</span><span class="xs"><%= lab(t.from_addr) %> → <%= lab(t.to_addr || t.contract_addr) %></span><b class="xs"><%= fmt(t.value) %> ABM</b></a><% }) %>
+  </div></div>
+  <div class="row mt-3" style="gap:.5rem"><% if (n > 0) { %><a class="btn btn-ghost btn-sm" href="/network/block/<%= n - 1 %>">← #<%= n - 1 %></a><% } %><a class="btn btn-ghost btn-sm" href="/network/block/<%= n + 1 %>">#<%= n + 1 %> →</a></div>
+</div>

@@ -1,0 +1,28 @@
+<aside>
+  <div class="card card-pad" style="padding:1rem">
+    <p class="eyebrow" style="padding:.4rem .5rem .8rem">Админ-панель</p>
+    <nav class="side-nav" aria-label="Админка">
+      <% [
+        ['/admin', 'dashboard', 'Обзор', false],
+        ['/admin/users', 'users', 'Пользователи', false],
+        ['/admin/reports', 'flag', 'Жалобы', false, 'reports'],
+        ['/admin/support', 'help', 'Поддержка', false, 'support'],
+        ['/admin/tickets', 'code', 'Тикеты разработки', 'dev', 'tickets'],
+        ['/admin/tickets/reports', 'chart', 'Отчёты разработки', 'dev'],
+        ['/admin/withdrawals', 'upload', 'Выводы ABM', true, 'withdrawals'],
+        ['/admin/categories', 'layers', 'Разделы форума', false],
+        ['/admin/ledger', 'coin', 'Реестр ABM', true],
+        ['/admin/settings', 'settings', 'Настройки', true],
+        ['/admin/content', 'book', 'Документы и справочники', true],
+        ['/admin/rewards', 'gift', 'ABM Reward', true],
+        ['/admin/exchange', 'wallet', 'Покупка ABM', true, 'exchange'],
+        ['/admin/audit', 'activity', 'Журнал аудита', true],
+        ['/admin/mail', 'mail', 'Исходящая почта', true],
+      ].filter((i) => !i[3] || user.role === 'admin' || (i[3] === 'dev' && user.dev_rank >= 1)).forEach(([href, ic, label, , bk]) => { const nb = bk ? staffBadges[bk] : 0; %>
+        <a href="<%= href %>"<% if (typeof path !== 'undefined' && path === href) { %> aria-current="page"<% } %>><%- v.icon(ic, 18) %><%= label %><% if (nb) { %><span class="badge badge-danger" style="margin-left:auto" title="Ждёт ответа"><%= nb %></span><% } %></a>
+      <% }) %>
+      <div class="sep"></div>
+      <a href="/forum"><%- v.icon('arrowUpRight', 18) %>На форум</a>
+    </nav>
+  </div>
+</aside>

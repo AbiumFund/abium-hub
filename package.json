@@ -1,0 +1,46 @@
+{
+  "name": "abium-hub",
+  "version": "1.0.0",
+  "description": "Abium Hub — форум, личный кабинет и ABM",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --watch --disable-warning=ExperimentalWarning src/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "seed": "node --disable-warning=ExperimentalWarning scripts/seed.js",
+    "admin:create": "node --disable-warning=ExperimentalWarning scripts/create-admin.js",
+    "admin:role": "node --disable-warning=ExperimentalWarning scripts/set-admin.js",
+    "abm:reset": "node --disable-warning=ExperimentalWarning scripts/reset-balances.js",
+    "build": "node scripts/build-assets.mjs"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/manrope": "^5.3.2",
+    "@tensorflow/tfjs": "^4.22.0",
+    "compression": "^1.8.2",
+    "cookie-parser": "^1.4.7",
+    "ejs": "^7.0.2",
+    "ethers": "^6.17.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "marked": "^18.4.2",
+    "nodemailer": "^7.0.13",
+    "nsfwjs": "^4.3.0",
+    "qrcode": "^1.5.4",
+    "sanitize-html": "^2.19.0",
+    "sharp": "^0.35.6",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
+  }
+}

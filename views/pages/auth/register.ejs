@@ -1,0 +1,43 @@
+<% const f = typeof fields !== 'undefined' ? fields : {}; const d = typeof form !== 'undefined' ? form : {}; %>
+<div class="container auth-wrap">
+  <%- include('../../partials/auth-side') %>
+  <div class="card auth-card">
+    <h1>Создать аккаунт</h1>
+    <p class="muted mt-1">Уже есть аккаунт? <a href="/login" class="accent">Войти</a></p>
+    <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-error mt-2" role="alert"><%= error %></div><% } %>
+    <% if (!settings.registration_open) { %><div class="alert alert-warn mt-2">Регистрация временно закрыта.</div><% } %>
+    <form method="post" action="/register" class="mt-3" novalidate data-register>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="hp" aria-hidden="true"><label>Сайт <input name="website_url" tabindex="-1" autocomplete="off"></label></div>
+      <div class="field">
+        <label for="username">Логин</label>
+        <input class="input" id="username" name="username" autocomplete="username" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]+" value="<%= d.username || '' %>"<% if (f.username) { %> aria-invalid="true"<% } %> aria-describedby="username-hint">
+        <p class="hint" id="username-hint" data-hint-for="username"><%= f.username || 'Латиница, цифры и _, 3–24 символа. Будет виден всем.' %></p>
+      </div>
+      <div class="field">
+        <label for="email">Почта</label>
+        <input class="input" id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="<%= d.email || '' %>"<% if (f.email) { %> aria-invalid="true"<% } %>>
+        <% if (f.email) { %><p class="err"><%= f.email %></p><% } else { %><p class="hint">Для восстановления доступа. Никому не показываем.</p><% } %>
+      </div>
+      <div class="field">
+        <label for="password">Пароль</label>
+        <div class="input-group">
+          <input class="input" id="password" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"<% if (f.password) { %> aria-invalid="true"<% } %> data-strength>
+          <button type="button" class="btn-icon" data-reveal="#password" aria-label="Показать пароль"><%- v.icon('eye', 18) %></button>
+        </div>
+        <div class="strength" aria-hidden="true"><i></i></div>
+        <% if (f.password) { %><p class="err"><%= f.password %></p><% } else { %><p class="hint" data-strength-hint>Минимум 10 символов. Лучше — фраза из нескольких слов.</p><% } %>
+      </div>
+      <div class="field">
+        <label for="password2">Повторите пароль</label>
+        <input class="input" id="password2" name="password2" type="password" autocomplete="new-password" required<% if (f.password2) { %> aria-invalid="true"<% } %>>
+        <% if (f.password2) { %><p class="err"><%= f.password2 %></p><% } %>
+      </div>
+      <div class="field">
+        <label class="check"><input type="checkbox" name="agree" required<% if (d.agree) { %> checked<% } %>><span>Я принимаю <a href="/terms" class="accent" target="_blank">Пользовательское соглашение</a> и <a href="/rules" class="accent" target="_blank">Правила</a>, даю согласие на обработку персональных данных по <a href="/privacy" class="accent" target="_blank">Политике</a> и понимаю, что ABM — не платёжное средство и не инвестиция.</span></label>
+        <% if (f.agree) { %><p class="err"><%= f.agree %></p><% } %>
+      </div>
+      <button class="btn btn-primary btn-block mt-3" type="submit"<% if (!settings.registration_open) { %> disabled<% } %>>Зарегистрироваться</button>
+    </form>
+  </div>
+</div>

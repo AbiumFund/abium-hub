@@ -1,0 +1,37 @@
+<div class="container">
+  <div class="page-head row between row-wrap">
+    <div><h1>Сеть Abium <span class="net-live" data-net-live><i></i>в реальном времени</span></h1>
+      <p>EVM-блокчейн с родной монетой ABM · chainId <b><%= info.chainId %></b> · хардфорк Prague · Proof of Authority</p></div>
+    <% if (!(typeof user !== 'undefined' && user && user.wallet_address)) { %><div class="row row-wrap">
+      <%- include('../partials/add-abium') %>
+    </div><% } %>
+  </div>
+  <form class="net-search mb-3" method="get" action="/network"><input class="input" name="q" placeholder="Номер блока, хеш транзакции или адрес 0x…" aria-label="Поиск по сети"><button class="btn btn-ghost btn-sm"><%- v.icon('search', 15) %> Найти</button></form>
+  <div class="grid g-4" data-net-kpi>
+    <div class="card kpi"><p class="k"><%- v.icon('boxes', 15) %> Высота</p><p class="v" data-k="height">—</p><p class="xs dim" data-k="blocktime">—</p></div>
+    <div class="card kpi"><p class="k"><%- v.icon('activity', 15) %> Транзакции</p><p class="v" data-k="txs">—</p><p class="xs dim" data-k="txs24">—</p></div>
+    <div class="card kpi"><p class="k"><%- v.icon('coin', 15) %> Комиссия (base fee)</p><p class="v" data-k="fee">—</p><p class="xs dim" data-k="burnt">—</p></div>
+    <div class="card kpi"><p class="k"><%- v.icon('users', 15) %> Адреса и контракты</p><p class="v" data-k="accounts">—</p><p class="xs dim" data-k="pending">—</p></div>
+  </div>
+  <div class="grid g-2 mt-3" style="align-items:start">
+    <div class="card"><div class="card-head"><h3>Последние блоки</h3></div><div class="net-list" data-net-blocks><p class="card-pad dim small">Загрузка…</p></div></div>
+    <div class="card"><div class="card-head"><h3>Последние транзакции</h3></div><div class="net-list" data-net-txs><p class="card-pad dim small">Загрузка…</p></div></div>
+  </div>
+  <div class="grid g-2 mt-3" style="align-items:start">
+    <div class="card card-pad">
+      <h3 style="font-size:1rem">Параметры сети</h3>
+      <dl class="tk-dl mt-2">
+        <dt>Название</dt><dd>Abium Network</dd><dt>Chain ID</dt><dd class="mono"><%= info.chainId %></dd>
+        <dt>Монета</dt><dd>ABM (18 знаков)</dd><dt>Эмиссия</dt><dd>21 000 000 ABM (в генезисе)</dd>
+        <dt>RPC</dt><dd class="mono xs"><%= rpcUrl %></dd><dt>Валидатор</dt><dd class="mono xs" data-k="validator">—</dd>
+        <dt>Пул наград</dt><dd data-k="vault">—</dd><dt>Клиент</dt><dd class="xs" data-k="client">—</dd>
+      </dl>
+    </div>
+    <div class="card card-pad">
+      <h3 style="font-size:1rem">Контракты</h3>
+      <ul class="tk-mini mt-2"><% contracts.forEach((c) => { %><li><a href="/network/address/<%= c.address %>"><%= c.label %></a><span class="mono xs dim"><%= c.address.slice(0, 10) %>…<%= c.address.slice(-6) %></span></li><% }) %></ul>
+      <p class="xs dim mt-2">Вывод с сайта: администратор одобряет заявку — AbiumVault отправляет ABM на ваш кошелёк. Пополнение: вызов <code class="mono">deposit(ваш ID)</code> контракта AbiumVault.</p>
+    </div>
+  </div>
+</div>
+<script src="<%= asset('js/network.js') %>?v=<%= assetV %>" defer nonce="<%= nonce %>"></script>

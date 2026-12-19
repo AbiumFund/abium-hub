@@ -1,0 +1,15 @@
+<div class="container narrow" style="padding:5rem 1.25rem;text-align:center">
+  <div class="card card-pad glow" style="max-width:560px;margin:0 auto;--c:<%= cat.color %>">
+    <span class="cat-ico" style="margin:0 auto"><%- v.icon('lock', 26) %></span>
+    <h1 class="mt-2" style="font-size:1.8rem"><%= cat.title %></h1>
+    <p class="muted mt-1"><%= cat.description %></p>
+    <div class="alert alert-info mt-3" style="text-align:left">
+      <span><%- v.icon('coin', 18) %></span>
+      <span>Доступ открыт участникам, у которых <b>от <%= u.formatAbm(cat.min_abm) %> ABM</b> (внутренний баланс + привязанный кошелёк). Сейчас у вас: <b><%= u.formatAbm(holdings) %> ABM</b>.</span>
+    </div>
+    <div class="row mt-3" style="justify-content:center">
+      <% if (user) { %><a href="/me/wallet" class="btn btn-primary">Мой кошелёк</a><% } else { %><a href="/login?next=/forum/c/<%= cat.slug %>" class="btn btn-primary">Войти</a><% } %>
+      <a href="/forum" class="btn btn-ghost">К разделам</a>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,21 @@
+<%# Аккаунт команды без 2FA заморожен (staffTwoFactorGuard): доступны только «Безопасность» и выход. %>
+<div class="container" style="max-width:640px;padding-top:3rem;padding-bottom:4rem">
+  <div class="card card-pad" role="alert">
+    <p class="warn row" style="gap:.5rem;font-weight:700"><%- v.icon('shield', 18) %> Аккаунт заморожен</p>
+    <h1 class="mt-2" style="font-size:1.6rem">@<%= user.username %>, включите двухфакторную защиту</h1>
+    <p class="mt-2">У аккаунтов команды Abium (<%= user.role === 'admin' ? 'администраторы' : 'модераторы и разработчики' %>) теперь обязательна 2FA. Пока она не включена, аккаунт заморожен: нельзя пользоваться форумом, кошельком, админ-панелью и тикетами.</p>
+    <ol class="small muted mt-2" style="padding-left:1.2rem;display:grid;gap:.3rem">
+      <li>Установите приложение-аутентификатор: Google Authenticator, Яндекс Ключ, Aegis, 2FAS или аналог.</li>
+      <li>Откройте «Безопасность» → «Двухфакторная защита», отсканируйте QR-код и введите 6 цифр из приложения.</li>
+      <li>Сохраните резервные коды в надёжном месте — они понадобятся, если телефон потеряется.</li>
+    </ol>
+    <p class="small muted mt-2">Сразу после включения аккаунт разморозится сам.</p>
+    <div class="row mt-3" style="gap:.6rem;flex-wrap:wrap">
+      <a class="btn btn-primary" href="/me/security"><%- v.icon('shield', 16) %> Включить 2FA</a>
+      <form method="post" action="/logout">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-ghost" type="submit"><%- v.icon('logout', 16) %> Выйти</button>
+      </form>
+    </div>
+  </div>
+</div>

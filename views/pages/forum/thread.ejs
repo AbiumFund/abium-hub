@@ -1,0 +1,151 @@
+<div class="container">
+  <div class="page-head">
+    <nav class="crumbs"><a href="/forum">Форум</a><span>/</span><a href="/forum/c/<%= cat.slug %>"><%= cat.title %></a></nav>
+    <div class="row between row-wrap" style="align-items:flex-start">
+      <div class="grow">
+        <h1 style="font-size:clamp(1.6rem,3vw,2.2rem)">
+          <% if (th.pinned) { %><span class="accent" title="Закреплено"><%- v.icon('pin', 22) %></span><% } %>
+          <% if (th.locked) { %><span class="dim" title="Закрыто"><%- v.icon('lock', 22) %></span><% } %>
+          <%= th.title %>
+        </h1>
+        <div class="row row-wrap small muted mt-1">
+          <a class="cat-chip" style="--c:<%= th.cat_color %>" href="/forum/c/<%= th.cat_slug %>"><%= th.cat_title %></a>
+          <span><%- v.icon('user', 14) %> <a href="/u/<%= th.author %>">@<%= th.author %></a></span>
+          <span><%- v.icon('clock', 14) %> <%= u.formatDate(th.created_at, true) %></span>
+          <span><%- v.icon('eye', 14) %> <%= th.views %></span>
+          <span><%- v.icon('reply', 14) %> <%= th.reply_count %></span>
+          <% th.tags && th.tags.split(',').forEach((tag) => { %><span class="tag">#<%= tag %></span><% }) %>
+          <% if (th.deleted) { %><span class="badge badge-danger">Удалена</span><% } %>
+        </div>
+      </div>
+      <div class="row">
+        <% if (user) { %>
+          <button class="btn btn-ghost btn-sm" data-bookmark="<%= th.id %>" aria-pressed="<%= bookmarked %>"><%- v.icon('bookmark', 16) %><span><%= bookmarked ? 'В закладках' : 'В закладки' %></span></button>
+        <% } %>
+        <% if (canReply) { %><a href="#reply" class="btn btn-primary btn-sm"><%- v.icon('reply', 16) %> Ответить</a><% } %>
+      </div>
+    </div>
+  </div>
+
+  <% if (isStaff) { %>
+    <form method="post" action="/forum/t/<%= th.id %>/mod" class="card card-pad mb-2 row row-wrap small" style="padding:.8rem 1rem">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <span class="badge badge-mod"><%- v.icon('shield', 12) %> Модерация</span>
+      <button class="btn btn-ghost btn-xs" name="action" value="pin"><%- v.icon('pin', 14) %> <%= th.pinned ? 'Открепить' : 'Закрепить' %></button>
+      <button class="btn btn-ghost btn-xs" name="action" value="lock"><%- v.icon(th.locked ? 'unlock' : 'lock', 14) %> <%= th.locked ? 'Открыть' : 'Закрыть' %></button>
+      <% if (th.deleted) { %><button class="btn btn-ghost btn-xs" name="action" value="restore">Восстановить</button><% } else { %><button class="btn btn-danger btn-xs" name="action" value="delete" data-confirm="Удалить тему целиком?"><%- v.icon('trash', 14) %> Удалить</button><% } %>
+      <span class="grow"></span>
+      <select class="input" name="category" style="width:auto;padding:.35rem .6rem;font-size:.82rem" aria-label="Перенести в раздел">
+        <% allCategories.forEach((c) => { %><option value="<%= c.id %>"<% if (c.id === th.category_id) { %> selected<% } %>><%= c.title %></option><% }) %>
+      </select>
+      <button class="btn btn-ghost btn-xs" name="action" value="move">Перенести</button>
+    </form>
+  <% } %>
+
+  <div class="layout-side">
+    <div>
+      <div class="card">
+        <% posts.forEach((p) => { %>
+          <article class="post" id="p<%= p.id %>">
+            <div class="post-author">
+              <a href="/u/<%= p.username %>"><%- v.presenceAvatar(p, 64, pres(p)) %></a>
+              <div>
+                <a class="name" href="/u/<%= p.username %>"><%= p.display_name || p.username %><%- v.verified(p) %></a>
+                <div class="xs dim">@<%= p.username %></div>
+                <div class="badges">
+                  <%- v.officialBadge(p) %><%- v.roleBadge(p.role, p.is_system, p.dev_rank) %>
+                  <% if (!p.is_system) { %><span class="badge badge-lvl<%= p.level.special ? " badge-pro" : "" %>" style="--lc:<%= p.level.color %>"><% if (p.level.special) { %>★ <% } %>Ур. <%= p.level.index %> · <%= p.level.title %></span><% } %>
+                  <% if (p.holder) { %><span class="badge badge-holder"><%- v.icon('coin', 11) %> Холдер</span><% } %>
+                  <% if (p.user_status === 'banned') { %><span class="badge badge-danger">Заблокирован</span><% } %>
+                </div>
+                <% if (!p.is_system) { %><div class="facts"><span><%= p.post_count %> сообщений · <%= p.reputation %> реп.</span><span>с <%= u.formatDate(p.user_created_at) %></span></div><% } %>
+              </div>
+            </div>
+            <div class="post-main">
+              <div class="post-top">
+                <a href="/forum/p/<%= p.id %>" title="Ссылка на сообщение"><%= u.formatDate(p.created_at, true) %><% if (p.edited_at) { %> · изменено<% } %></a>
+                <span>#<%= pg.offset + posts.indexOf(p) + 1 %></span>
+              </div>
+              <% if (p.deleted) { %>
+                <p class="dim small"><%- v.icon('trash', 14) %> Сообщение удалено.</p>
+              <% } else { %>
+                <div class="md"><%- p.body_html %></div>
+                <div class="post-actions">
+                  <% if (user && user.id !== p.user_id) { %>
+                    <button class="act<%= p.liked ? ' on' : '' %>" data-like="<%= p.id %>" aria-pressed="<%= !!p.liked %>" aria-label="Нравится"><%- v.icon('heart', 16) %><span><%= p.like_count %></span></button>
+                    <% if (settings.tips_enabled) { %><button class="act act-tip" data-tip="<%= p.id %>" data-to="<%= p.username %>"><%- v.icon('gift', 16) %> Чаевые</button><% } %>
+                  <% } else { %>
+                    <span class="act" title="Лайки"><%- v.icon('heart', 16) %> <%= p.like_count %></span>
+                  <% } %>
+                  <% if (p.tip_total > 0) { %><span class="tip-total"><span class="coin">A</span><%= u.formatAbm(p.tip_total) %> ABM чаевых</span><% } %>
+                  <span class="grow"></span>
+                  <% if (canReply) { %><button class="act" data-quote="<%= p.id %>" data-author="<%= p.username %>"><%- v.icon('reply', 16) %> Цитировать</button><% } %>
+                  <% if (user && (user.id === p.user_id || isStaff)) { %>
+                    <a class="act" href="/forum/p/<%= p.id %>/edit"><%- v.icon('edit', 16) %><span class="sr-only">Редактировать</span></a>
+                    <form method="post" action="/forum/p/<%= p.id %>/delete"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="act" data-confirm="<%= p.is_first ? 'Удалить тему целиком?' : 'Удалить сообщение?' %>" aria-label="Удалить"><%- v.icon('trash', 16) %></button></form>
+                  <% } %>
+                  <% if (user && user.id !== p.user_id) { %><button class="act" data-report="<%= p.id %>" aria-label="Пожаловаться"><%- v.icon('flag', 16) %></button><% } %>
+                </div>
+                <template id="src<%= p.id %>"><%= p.body_md %></template>
+              <% } %>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+      <%- include('../../partials/pager', { pg }) %>
+
+      <div id="reply" class="mt-3">
+        <% if (canReply) { %>
+          <form method="post" action="/forum/t/<%= th.id %>/reply" class="card card-pad">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="row mb-2"><%- v.avatar(user, 36) %><div><b>Ваш ответ</b></div></div>
+            <%- include('../../partials/editor', { value: form.body || '', placeholder: 'Напишите ответ…', id: 'reply-body' }) %>
+            <div class="row mt-2" style="justify-content:flex-end"><button class="btn btn-primary" type="submit"><%- v.icon('send', 16) %> Отправить</button></div>
+          </form>
+        <% } else if (!user) { %>
+          <div class="card card-pad row between row-wrap"><p class="muted">Войдите, чтобы ответить и участвовать в ABM Reward.</p><div class="row"><a class="btn btn-ghost btn-sm" href="/login?next=/forum/t/<%= th.id %>/<%= th.slug %>">Войти</a><a class="btn btn-primary btn-sm" href="/register">Регистрация</a></div></div>
+        <% } else if (needAbm) { %>
+          <div class="alert alert-warn"><%- v.icon('lock', 16) %> <span>Отвечать в «<%= cat.title %>» можно с балансом от <%= u.formatAbm(cat.min_abm) %> ABM. У вас — <%= u.formatAbm(user.balance + (user.onchain_balance || 0), { digits: 2 }) %> ABM. <a class="accent" href="/me/wallet">Кошелёк</a></span></div>
+        <% } else { %>
+          <div class="alert alert-info"><%- v.icon('lock', 16) %> Тема закрыта для новых ответов.</div>
+        <% } %>
+      </div>
+    </div>
+    <aside class="stack">
+      <div class="card card-pad">
+        <h3 style="font-size:1rem">О теме</h3>
+        <dl class="kv mt-2 small">
+          <dt>Автор</dt><dd><a href="/u/<%= th.author %>" class="accent">@<%= th.author %></a></dd>
+          <dt>Создана</dt><dd><%= u.formatDate(th.created_at) %></dd>
+          <dt>Последний ответ</dt><dd><%= u.timeAgo(th.last_post_at) %></dd>
+          <dt>Ответов</dt><dd><%= th.reply_count %></dd>
+          <dt>Просмотров</dt><dd><%= th.views %></dd>
+        </dl>
+      </div>
+      <% if (related.length) { %>
+        <div class="card">
+          <div class="card-head"><h3>Ещё в разделе</h3></div>
+          <% related.forEach((r) => { %><a class="list-item small" href="/forum/t/<%= r.id %>/<%= r.slug %>"><span class="dim"><%- v.icon('chat', 16) %></span><span class="grow"><%= r.title %></span><span class="dim xs"><%= r.reply_count %></span></a><% }) %>
+        </div>
+      <% } %>
+    </aside>
+  </div>
+</div>
+
+<dialog id="tip-dialog">
+  <form class="dlg-body" data-tip-form>
+    <h3>Чаевые для <span data-tip-to></span></h3>
+    <p class="small muted mt-1">ABM будут переведены автору с вашего баланса: <b class="abm" data-balance><%= user ? u.formatAbm(user.balance) : 0 %></b></p>
+    <div class="row mt-2 row-wrap"><% ['0,5', '1', '5', '10'].forEach((a) => { %><button type="button" class="btn btn-ghost btn-sm" data-amount="<%= a %>"><%= a %> ABM</button><% }) %></div>
+    <div class="field mt-2"><label for="tip-amount">Сумма</label><input class="input" id="tip-amount" name="amount" inputmode="decimal" required placeholder="1"></div>
+    <p class="err hidden" data-tip-err></p>
+    <div class="row mt-3" style="justify-content:flex-end"><button type="button" class="btn btn-ghost" data-close>Отмена</button><button class="btn btn-primary" type="submit"><%- v.icon('gift', 16) %> Отправить</button></div>
+  </form>
+</dialog>
+<dialog id="report-dialog">
+  <form class="dlg-body" data-report-form>
+    <h3>Жалоба модераторам</h3>
+    <div class="field mt-2"><label for="report-reason">Что не так?</label><textarea class="input" id="report-reason" name="reason" required minlength="3" maxlength="500" style="min-height:100px" placeholder="Спам, оскорбления, мошенничество…"></textarea></div>
+    <div class="row mt-3" style="justify-content:flex-end"><button type="button" class="btn btn-ghost" data-close>Отмена</button><button class="btn btn-danger" type="submit">Отправить</button></div>
+  </form>
+</dialog>

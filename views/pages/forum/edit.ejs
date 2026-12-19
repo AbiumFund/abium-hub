@@ -1,0 +1,16 @@
+<% const f = typeof fields !== 'undefined' ? fields : {}; const d = typeof form !== 'undefined' ? form : {}; %>
+<div class="container narrow">
+  <div class="page-head">
+    <nav class="crumbs"><a href="/forum">Форум</a><span>/</span><a href="/forum/p/<%= p.id %>"><%= p.thread_title %></a><span>/</span><span>Редактирование</span></nav>
+    <h1>Редактирование</h1>
+  </div>
+  <% if (typeof error !== 'undefined' && error) { %><div class="alert alert-error mb-2" role="alert"><%= error %></div><% } %>
+  <form method="post" action="/forum/p/<%= p.id %>/edit" class="card card-pad">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (p.is_first) { %>
+      <div class="field"><label for="title">Заголовок</label><input class="input" id="title" name="title" required minlength="6" maxlength="140" value="<%= d.title || '' %>"><% if (f.title) { %><p class="err"><%= f.title %></p><% } %></div>
+    <% } %>
+    <div class="field"><label for="body">Текст</label><%- include('../../partials/editor', { value: d.body || '', fields: f }) %></div>
+    <div class="row mt-3" style="justify-content:flex-end"><a href="/forum/p/<%= p.id %>" class="btn btn-ghost">Отмена</a><button class="btn btn-primary" type="submit">Сохранить</button></div>
+  </form>
+</div>
