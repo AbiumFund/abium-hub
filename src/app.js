@@ -71,7 +71,10 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
   const media = createMedia({ db, config, settings, audit });
   const chain = config.chain.mode === 'abium' ? createAbiumChain(config.chain, logger) : createChain(config.chain, logger);
   const native = createNativeNode(config.chain);
-  const telegram = createTelegram({ db, config, chain, audit, logger, api: telegramApi });
+  const telegram = createTelegram({ db, config, chain, audit, tickets, logger, api: telegramApi });
+  // Уведомления сайта и события (новые тикеты, заявки на вывод, итоги раздачи) — в Telegram
+  notifications.onPush((userId, n) => telegram.forwardNotification(userId, n));
+  audit.onLog((action, e) => telegram.onAudit(action, e));
   users.onSecurityNotice((u, text) => telegram.notifySecurity(u, text));
   const wallet = createWallet({ db, config, chain, ledger, settings, notifications, audit, users });
   seedCategories(db);

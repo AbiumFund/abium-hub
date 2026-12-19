@@ -553,3 +553,18 @@ CREATE TABLE IF NOT EXISTS tg_chats (
   chat_id TEXT PRIMARY KEY,
   lang TEXT NOT NULL DEFAULT 'ru'
 );
+
+-- Адреса сети Abium, за которыми следит чат: бот присылает новые транзакции (до 5 адресов на чат)
+CREATE TABLE IF NOT EXISTS tg_watch (
+  chat_id    TEXT NOT NULL,
+  address    TEXT NOT NULL,
+  last_block INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (chat_id, address)
+);
+
+-- Состояние бота между перезапусками (последняя разосланная новость, тревога по сети)
+CREATE TABLE IF NOT EXISTS tg_state (
+  k TEXT PRIMARY KEY,
+  v TEXT NOT NULL
+);

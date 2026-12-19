@@ -23,6 +23,9 @@ export function openDb(file) {
   addCol('telegram_username', 'TEXT');
   addCol('telegram_lang', "TEXT NOT NULL DEFAULT 'ru'");
   addCol('telegram_notify', 'INTEGER NOT NULL DEFAULT 1');
+  addCol('telegram_site', 'INTEGER NOT NULL DEFAULT 1');    // пересылать уведомления сайта
+  addCol('telegram_tickets', 'INTEGER NOT NULL DEFAULT 1'); // команде: новые тикеты, выводы, сбои сети
+  if (!db.prepare('PRAGMA table_info(tg_chats)').all().some((c) => c.name === 'news')) db.exec('ALTER TABLE tg_chats ADD COLUMN news INTEGER NOT NULL DEFAULT 1');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_telegram_id ON users(telegram_id) WHERE telegram_id IS NOT NULL');
   addCol('hide_balance', 'INTEGER NOT NULL DEFAULT 0');
   addCol('hide_online', 'INTEGER NOT NULL DEFAULT 0');
