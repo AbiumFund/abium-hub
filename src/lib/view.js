@@ -96,18 +96,50 @@ export function verified(u) {
 /** Совместимость: раньше была плашка «Официальный» — теперь галочка выводится рядом с именем. */
 export function officialBadge() { return ''; }
 
+/** Анимированные рамки вокруг аватара (выбираются в профиле). Ключ хранится в users.avatar_frame. */
+export const AVATAR_FRAMES = [
+  ['', 'Без рамки'],
+  ['glow', 'Сияние'],
+  ['spin', 'Вихрь'],
+  ['rainbow', 'Радуга'],
+  ['neon', 'Неон'],
+  ['fire', 'Огонь'],
+  ['gold', 'Золото'],
+  ['orbit', 'Орбита'],
+  ['sparkle', 'Звёзды'],
+];
+const FRAME_KEYS = new Set(AVATAR_FRAMES.map(([k]) => k).filter(Boolean));
+// Рамки участников по логину: аватар рисуется из строк самых разных запросов (автор темы, отправитель,
+// участник беседы…), и не во всех есть колонка avatar_frame. Поэтому выбранные рамки держим в памяти.
+const frameByName = new Map();
+export function setAvatarFrames(rows) {
+  frameByName.clear();
+  for (const r of rows) if (FRAME_KEYS.has(r.avatar_frame)) frameByName.set(String(r.username).toLowerCase(), r.avatar_frame);
+}
+export function setAvatarFrame(username, frame) {
+  const key = String(username).toLowerCase();
+  if (FRAME_KEYS.has(frame)) frameByName.set(key, frame); else frameByName.delete(key);
+}
+const frameOf = (user, name) => {
+  const own = user?.avatar_frame;
+  const f = typeof own === 'string' ? own : frameByName.get(String(name).toLowerCase());
+  return FRAME_KEYS.has(f) ? f : '';
+};
+
 export function avatar(user, size = 40) {
   if (user?.is_official || user?.author_official || user?.actor_official) {
     const file = user?.avatar_file ?? user?.author_avatar ?? user?.actor_avatar;
     const inner = file && /^[\w.-]+\.webp$/.test(file) ? `<img src="/media/${file}" alt="" loading="lazy" decoding="async">` : officialLogo();
     return `<span class="avatar-official" style="--s:${size}px" aria-hidden="true"><span class="ao-ring"></span><span class="ao-in">${inner}</span></span>`;
   }
-  const name = user?.username ?? user?.author ?? '?';
+  const name = user?.username ?? user?.author ?? user?.actor ?? '?';
   const hue = Number(user?.avatar_hue ?? user?.author_hue ?? 220) % 360;
   const file = user?.avatar_file ?? user?.author_avatar ?? user?.actor_avatar;
-  if (file && /^[\w.-]+\.webp$/.test(file)) return `<img class="avatar avatar-img" src="/media/${file}" alt="" width="${size}" height="${size}" style="--s:${size}px" loading="lazy" decoding="async">`;
-  const letters = esc(String(name).slice(0, 2).toUpperCase());
-  return `<span class="avatar" style="--h:${hue};--s:${size}px" aria-hidden="true">${letters}</span>`;
+  const inner = file && /^[\w.-]+\.webp$/.test(file)
+    ? `<img class="avatar avatar-img" src="/media/${file}" alt="" width="${size}" height="${size}" style="--s:${size}px" loading="lazy" decoding="async">`
+    : `<span class="avatar" style="--h:${hue};--s:${size}px" aria-hidden="true">${esc(String(name).slice(0, 2).toUpperCase())}</span>`;
+  const frame = size >= 24 ? frameOf(user, name) : '';
+  return frame ? `<span class="av-fx fx-${frame}" style="--s:${size}px">${inner}</span>` : inner;
 }
 
 /** Аватар с точкой присутствия: зелёная — в сети, серая — не в сети. p — результат presenceOf. */

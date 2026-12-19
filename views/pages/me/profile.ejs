@@ -11,10 +11,10 @@
           <label class="media-btn" title="Загрузить шапку"><%- v.icon('image', 16) %> Шапка<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" data-upload="banner" hidden></label>
         </div>
         <div class="media-row">
-          <label class="media-avatar" title="Загрузить аватар"><span data-avatar-preview><%- v.avatar({ username: user.username, avatar_hue: d.avatar_hue ?? user.avatar_hue, avatar_file: user.avatar_file }, 96) %></span><span class="media-avatar-edit"><%- v.icon('camera', 18) %></span><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" data-upload="avatar" hidden></label>
+          <label class="media-avatar" title="Загрузить аватар"><span data-avatar-preview><%- v.avatar({ username: user.username, avatar_hue: d.avatar_hue ?? user.avatar_hue, avatar_file: user.avatar_file, avatar_frame: d.avatar_frame ?? user.avatar_frame ?? '' }, 96) %></span><span class="media-avatar-edit"><%- v.icon('camera', 18) %></span><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" data-upload="avatar" hidden></label>
           <div class="grow">
             <p class="small"><b>Аватар и шапка профиля</b></p>
-            <p class="xs dim">JPG, PNG, WebP, GIF или AVIF до 8 МБ. Каждое фото автоматически проверяется на непристойный контент. Метаданные (геометка и т. п.) удаляются.</p>
+            <p class="xs dim">JPG, PNG, WebP, GIF или AVIF до 8 МБ. Анимированные GIF и WebP остаются живыми. Каждое фото автоматически проверяется на непристойный контент. Метаданные (геометка и т. п.) удаляются.</p>
             <p class="xs mt-1" data-upload-status role="status" aria-live="polite"></p>
             <div class="row row-wrap mt-1">
               <% if (user.avatar_file) { %><button class="btn btn-ghost btn-xs" formaction="/me/profile/avatar/remove" formnovalidate data-confirm="Удалить аватар?">Удалить аватар</button><% } %>
@@ -23,6 +23,14 @@
           </div>
         </div>
         <div class="field"><label for="avatar_hue">Цвет аватара и шапки по умолчанию</label><input type="range" id="avatar_hue" name="avatar_hue" min="0" max="359" value="<%= d.avatar_hue ?? user.avatar_hue %>" data-hue style="accent-color:var(--accent)"></div>
+        <div class="field"><label>Анимация вокруг аватара</label>
+          <div class="frame-pick" data-frame-pick>
+            <% const curFrame = d.avatar_frame ?? user.avatar_frame ?? ''; for (const [key, label] of v.AVATAR_FRAMES) { %>
+            <label><input type="radio" name="avatar_frame" value="<%= key %>"<% if (key === curFrame) { %> checked<% } %>><%- v.avatar({ username: user.username, avatar_hue: d.avatar_hue ?? user.avatar_hue, avatar_file: user.avatar_file, avatar_frame: key }, 44) %><span><%= label %></span></label>
+            <% } %>
+          </div>
+          <p class="xs dim mt-1">Рамку видят все: на форуме, в мессенджере и в профиле. Сохраняется кнопкой «Сохранить» внизу.</p>
+        </div>
       </div>
       <div class="grid g-2">
         <div class="field"><label for="display_name">Отображаемое имя</label><input class="input" id="display_name" name="display_name" maxlength="40" value="<%= d.display_name || '' %>" placeholder="<%= user.username %>"></div>

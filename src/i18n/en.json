@@ -2263,5 +2263,18 @@
 "{} — выберите чат": "{} — choose a chat",
 "Переслано: {}": "Forwarded: {}",
 "Язык": "Language",
-"MetaMask не дал сайту доступ к аккаунту. В MetaMask нажмите значок сайта вверху → «Подключить» (Connect), отметьте нужный аккаунт и сеть Abium, затем нажмите кнопку ещё раз.": "MetaMask did not give the site access to your account. In MetaMask tap the site icon at the top → Connect, select the account and the Abium network, then press the button again."
+"MetaMask не дал сайту доступ к аккаунту. В MetaMask нажмите значок сайта вверху → «Подключить» (Connect), отметьте нужный аккаунт и сеть Abium, затем нажмите кнопку ещё раз.": "MetaMask did not give the site access to your account. In MetaMask tap the site icon at the top → Connect, select the account and the Abium network, then press the button again.",
+"Без рамки": "No frame",
+"Сияние": "Glow",
+"Вихрь": "Swirl",
+"Радуга": "Rainbow",
+"Неон": "Neon",
+"Золото": "Gold",
+"Орбита": "Orbit",
+"Звёзды": "Stars",
+"Анимация вокруг аватара": "Avatar animation",
+"Рамку видят все: на форуме, в мессенджере и в профиле. Сохраняется кнопкой «Сохранить» внизу.": "Everyone sees the frame: on the forum, in the messenger and on your profile. Saved with the “Save” button below.",
+"JPG, PNG, WebP, GIF или AVIF до 8 МБ. Анимированные GIF и WebP остаются живыми. Каждое фото автоматически проверяется на непристойный контент. Метаданные (геометка и т. п.) удаляются.": "JPG, PNG, WebP, GIF or AVIF up to 8 MB. Animated GIF and WebP stay animated. Every photo is automatically checked for explicit content. Metadata (geotags etc.) is removed.",
+"В анимации слишком много кадров ({}). Можно до {}.": "The animation has too many frames ({}). The limit is {}.",
+"Анимация слишком тяжёлая даже после сжатия. Возьмите GIF покороче или поменьше.": "The animation is too heavy even after compression. Use a shorter or smaller GIF."
 }

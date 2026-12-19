@@ -17,6 +17,7 @@ export function openDb(file) {
   if (cols.has('is_owner')) db.exec('ALTER TABLE users DROP COLUMN is_owner');
   addCol('avatar_file', 'TEXT');
   addCol('banner_file', 'TEXT');
+  addCol('avatar_frame', "TEXT NOT NULL DEFAULT ''");
   addCol('hide_balance', 'INTEGER NOT NULL DEFAULT 0');
   addCol('hide_online', 'INTEGER NOT NULL DEFAULT 0');
   addCol('level_override', 'INTEGER');

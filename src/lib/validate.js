@@ -46,6 +46,7 @@ export const profileSchema = z.object({
   location: z.string().trim().max(60).optional().default(''),
   website: z.union([z.literal(''), z.string().trim().max(200).url('Неверная ссылка').refine((v) => /^https?:\/\//.test(v), 'Только http(s)')]).optional().default(''),
   avatar_hue: z.coerce.number().int().min(0).max(359).optional().default(220),
+  avatar_frame: z.enum(['', 'glow', 'spin', 'rainbow', 'neon', 'fire', 'gold', 'orbit', 'sparkle']).optional().default(''),
   hide_online: z.preprocess((v) => v === '1' || v === 'on' || v === true, z.boolean()).optional().default(false),
   hide_balance: z.preprocess((v) => v === '1' || v === 'on' || v === true, z.boolean()).optional().default(false),
 });

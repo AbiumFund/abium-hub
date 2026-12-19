@@ -104,3 +104,34 @@ test('особый уровень: 100 · Профессионал в профи
   const page = await a.get('/u/pro_user');
   assert.match(page.text, /badge-pro[^>]*>★ Ур\. 100 · Профессионал/);
 });
+
+test('анимированный аватар остаётся анимацией, рамка вокруг аватара видна другим', async () => {
+  const a = t.agent();
+  const v = t.agent();
+  await registerUser(a, 'anim_owner');
+  await registerUser(v, 'anim_viewer');
+  await a.get('/me/profile');
+  const frames = await Promise.all(['#ff4d4d', '#4dff88', '#5b8cff', '#ffd34d'].map((c) =>
+    sharp({ create: { width: 120, height: 120, channels: 3, background: c } }).png().toBuffer()));
+  const gif = await sharp(frames, { join: { animated: true } }).gif({ delay: 120, loop: 0 }).toBuffer();
+  const res = await fetch(`${t.base}/me/profile/avatar`, {
+    method: 'POST', body: gif, headers: { 'content-type': 'image/gif', accept: 'application/json', 'x-csrf-token': a.csrf, cookie: [...a.jar].map(([k, val]) => `${k}=${val}`).join('; ') },
+  });
+  assert.equal(res.status, 200, await res.clone().text());
+  const { url } = await res.json();
+  const meta = await sharp(fs.readFileSync(path.join(t.ctx.media.dir, url.split('/').pop())), { animated: true }).metadata();
+  assert.equal(meta.format, 'webp');
+  assert.equal(meta.pages, 4, 'все кадры сохранены');
+
+  // неизвестная рамка не принимается, известная — сохраняется и рисуется у других
+  const bad = await a.post('/me/profile', { display_name: '', bio: '', location: '', website: '', avatar_hue: '200', avatar_frame: '<script>' });
+  assert.notEqual(t.ctx.users.byName('anim_owner').avatar_frame, '<script>');
+  assert.ok(bad.status === 400 || bad.status === 200 || bad.status === 302);
+  await a.post('/me/profile', { display_name: '', bio: '', location: '', website: '', avatar_hue: '200', avatar_frame: 'fire' });
+  assert.equal(t.ctx.users.byName('anim_owner').avatar_frame, 'fire');
+  const seen = await v.get('/u/anim_owner');
+  assert.match(seen.text, /class="av-fx fx-fire"/);
+  // снятие рамки
+  await a.post('/me/profile', { display_name: '', bio: '', location: '', website: '', avatar_hue: '200', avatar_frame: '' });
+  assert.doesNotMatch((await v.get('/u/anim_owner')).text, /av-fx fx-fire/);
+});

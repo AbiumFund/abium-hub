@@ -12,6 +12,9 @@ const KINDS = {
   banner: { w: 1600, h: 480, column: 'banner_file', label: 'Шапка профиля' },
 };
 const MAX_BYTES = 8 * 1024 * 1024;
+// Анимированный аватар (GIF или анимированный WebP): до 200 кадров, итоговый файл до 1,5 МБ
+const ANIM_MAX_FRAMES = 200;
+const ANIM_MAX_OUT = 1.5 * 1024 * 1024;
 const FORMATS = new Set(['jpeg', 'png', 'webp', 'gif', 'avif', 'heif']);
 
 // Пороги: «порно»/«хентай» — явный контент, «sexy» — откровенные фото без явного контента.
@@ -77,20 +80,42 @@ export function createMedia({ db, config, settings, audit }) {
     if (!FORMATS.has(meta.format)) throw new HttpError(400, 'Поддерживаются JPG, PNG, WebP, GIF, AVIF');
     if ((meta.width ?? 0) < 64 || (meta.height ?? 0) < 64) throw new HttpError(400, 'Изображение слишком маленькое (минимум 64×64)');
 
-    // первый кадр, с учётом поворота из EXIF
-    const base = await sharp(buf, { limitInputPixels: 50e6, animated: false }).rotate().toBuffer();
-    const verdict = await moderate(base);
-    if (verdict.checked && !verdict.ok) {
+    const reject = (verdict) => {
       audit.log('automod.image_rejected', { actorId: user.id, targetType: 'user', targetId: user.id, ip, meta: { kind, unsafe: +verdict.unsafe.toFixed(3), sexy: +verdict.sexy.toFixed(3) } });
       throw new HttpError(422, 'Изображение не прошло автомодерацию: обнаружен непристойный контент. Выберите другое фото.');
+    };
+    const pages = meta.pages ?? 1;
+    const animated = kind === 'avatar' && pages > 1 && (meta.format === 'gif' || meta.format === 'webp');
+    let out;
+    if (animated) {
+      if (pages > ANIM_MAX_FRAMES) throw new HttpError(400, `В анимации слишком много кадров (${pages}). Можно до ${ANIM_MAX_FRAMES}.`);
+      // проверяем несколько кадров по всей длине анимации, а не только первый
+      const sample = [...new Set([0, Math.floor(pages / 3), Math.floor((2 * pages) / 3), pages - 1])];
+      for (const page of sample) {
+        const frame = await sharp(buf, { limitInputPixels: 50e6, page, pages: 1 }).png().toBuffer();
+        const verdict = await moderate(frame);
+        if (verdict.checked && !verdict.ok) reject(verdict);
+      }
+      // ужимаем, пока файл не станет лёгким: аватар показывается во многих местах сразу
+      for (const [size, quality] of [[256, 72], [200, 62], [160, 50]]) {
+        out = await sharp(buf, { limitInputPixels: 200e6, animated: true }).resize(size, size, { fit: 'cover' })
+          .webp({ quality, effort: 4, loop: 0 }).toBuffer();
+        if (out.length <= ANIM_MAX_OUT) break;
+      }
+      if (out.length > ANIM_MAX_OUT) throw new HttpError(413, 'Анимация слишком тяжёлая даже после сжатия. Возьмите GIF покороче или поменьше.');
+    } else {
+      // первый кадр, с учётом поворота из EXIF
+      const base = await sharp(buf, { limitInputPixels: 50e6, animated: false }).rotate().toBuffer();
+      const verdict = await moderate(base);
+      if (verdict.checked && !verdict.ok) reject(verdict);
+      out = await sharp(base).resize(k.w, k.h, { fit: 'cover', position: sharp.strategy.attention }).webp({ quality: 82 }).toBuffer();
     }
-    const out = await sharp(base).resize(k.w, k.h, { fit: 'cover', position: sharp.strategy.attention }).webp({ quality: 82 }).toBuffer();
     const name = `${kind}-${user.id}-${randomToken(9).replace(/[^\w-]/g, '')}.webp`;
     fs.writeFileSync(path.join(dir, name), out, { mode: 0o644 });
     const prev = db.get(`SELECT ${k.column} f FROM users WHERE id = ?`, user.id)?.f;
     db.run(`UPDATE users SET ${k.column} = ? WHERE id = ?`, name, user.id);
     if (prev) removeFile(prev);
-    audit.log('media.updated', { actorId: user.id, targetType: 'user', targetId: user.id, ip, meta: { kind } });
+    audit.log('media.updated', { actorId: user.id, targetType: 'user', targetId: user.id, ip, meta: { kind, animated } });
     return name;
   }
 

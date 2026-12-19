@@ -47,6 +47,8 @@ import { createStaffBadges } from './services/staffBadges.js';
 export function createApp(overrides = {}, { logger = console, exchangeAdapters = null, rateSource = null } = {}) {
   const config = loadConfig(overrides);
   const db = openDb(config.dbPath);
+  // выбранные анимированные рамки аватаров — в память, их рисует view.avatar()
+  view.setAvatarFrames(db.all("SELECT username, avatar_frame FROM users WHERE avatar_frame <> ''"));
   const settings = createSettings(db);
   const audit = createAudit(db);
   // Правовые документы, уровни и справочники — из базы (до всего, что считает уровни)

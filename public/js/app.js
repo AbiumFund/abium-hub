@@ -244,6 +244,24 @@
     $('[data-banner-preview]')?.style.setProperty('--h', hue.value);
   });
 
+  // Профиль: анимированная рамка вокруг аватара — сразу показываем на большом превью
+  const framePick = $('[data-frame-pick]');
+  const applyFrame = () => {
+    const box = $('[data-avatar-preview]');
+    const key = framePick?.querySelector('input:checked')?.value ?? '';
+    if (!box) return;
+    const inner = box.querySelector('.avatar, .avatar-official');
+    if (!inner) return;
+    box.replaceChildren(inner);
+    if (!key) return;
+    const wrap = document.createElement('span');
+    wrap.className = `av-fx fx-${key}`;
+    wrap.style.setProperty('--s', '96px');
+    wrap.append(inner);
+    box.append(wrap);
+  };
+  framePick?.addEventListener('change', applyFrame);
+
   // ---------- Загрузка аватарки и шапки (файл уходит как есть, проверка и обработка — на сервере) ----------
   document.querySelectorAll('[data-upload]').forEach((input) => input.addEventListener('change', async () => {
     const file = input.files?.[0];
@@ -261,7 +279,14 @@
       const res = await fetch(`/me/profile/${kind}`, { method: 'POST', body: file, headers: { 'Content-Type': file.type, Accept: 'application/json', 'X-CSRF-Token': csrf() } });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Не удалось загрузить изображение');
-      if (kind === 'avatar') preview.innerHTML = `<img class="avatar avatar-img" src="${data.url}" alt="" width="96" height="96" style="--s:96px">`;
+      if (kind === 'avatar') {
+        preview.innerHTML = `<img class="avatar avatar-img" src="${data.url}" alt="" width="96" height="96" style="--s:96px">`;
+        applyFrame();
+        framePick?.querySelectorAll('label').forEach((l) => {
+          const old = l.querySelector('.avatar');
+          if (old) old.outerHTML = `<img class="avatar avatar-img" src="${data.url}" alt="" width="44" height="44" style="--s:44px">`;
+        });
+      }
       else { preview.style.backgroundImage = `url('${data.url}')`; preview.classList.add('has-img'); }
       say('Готово! Изображение прошло проверку и сохранено.', 'ok-text');
       toast(kind === 'avatar' ? 'Аватар обновлён' : 'Шапка обновлена');

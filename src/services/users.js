@@ -4,6 +4,7 @@ import {
   newTotpSecret, verifyTotp, newBackupCodes,
 } from '../lib/crypto.js';
 import { HttpError } from '../lib/util.js';
+import { setAvatarFrame } from '../lib/view.js';
 
 const LOCK_AFTER = 8;              // неудачных попыток подряд
 const LOCK_MS = 15 * 60 * 1000;    // на 15 минут
@@ -254,8 +255,10 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
 
   function updateProfile(userId, data) {
     automod.assertClean({ display_name: ['Отображаемое имя', data.display_name], location: ['Город', data.location], website: ['Сайт', data.website], bio: ['О себе', data.bio] }, { actorId: userId, where: 'profile' });
-    db.run('UPDATE users SET display_name = ?, bio = ?, location = ?, website = ?, avatar_hue = ?, hide_balance = ?, hide_online = ?, updated_at = ? WHERE id = ?',
-      data.display_name || null, data.bio, data.location, data.website, data.avatar_hue, data.hide_balance ? 1 : 0, data.hide_online ? 1 : 0, now(), userId);
+    db.run('UPDATE users SET display_name = ?, bio = ?, location = ?, website = ?, avatar_hue = ?, avatar_frame = ?, hide_balance = ?, hide_online = ?, updated_at = ? WHERE id = ?',
+      data.display_name || null, data.bio, data.location, data.website, data.avatar_hue, data.avatar_frame ?? '', data.hide_balance ? 1 : 0, data.hide_online ? 1 : 0, now(), userId);
+    const u = db.get('SELECT username FROM users WHERE id = ?', userId);
+    if (u) setAvatarFrame(u.username, data.avatar_frame ?? '');
   }
 
   function verifyEmail(token) {

@@ -1650,3 +1650,53 @@ body.page-messenger > main { flex: 1; min-height: 0; display: flex; }
 .pd-grid.single .pd-cell img { object-fit: contain; max-height: 46vh; width: auto; max-width: 100%; }
 .pd-rm { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgb(0 0 0 / .6); color: #fff; font: 700 1rem/24px var(--font-sans); cursor: pointer; }
 .pd-rm:hover { background: var(--danger); }
+
+/* ---------- Анимированные рамки вокруг аватара (выбор в профиле) ---------- */
+.av-fx { --t: max(2px, calc(var(--s) * .055)); position: relative; display: inline-grid; place-items: center; width: var(--s); height: var(--s); flex: none; border-radius: 50%; isolation: isolate; vertical-align: middle; }
+.av-fx > .avatar { border-radius: 50%; }
+.av-fx::before, .av-fx::after { content: ''; position: absolute; pointer-events: none; border-radius: 50%; }
+.av-fx::before { inset: calc(var(--t) * -1.6); padding: var(--t); z-index: -1;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+@keyframes fx-spin { to { transform: rotate(360deg); } }
+@keyframes fx-pulse { 0%, 100% { opacity: .55; transform: scale(.97); } 50% { opacity: 1; transform: scale(1.04); } }
+
+.fx-glow::before { background: hsl(215 100% 70%); animation: fx-pulse 2.4s ease-in-out infinite; }
+.fx-glow::after { inset: calc(var(--t) * -1.6); z-index: -2; box-shadow: 0 0 calc(var(--s) * .22) hsl(215 100% 62% / .75); animation: fx-pulse 2.4s ease-in-out infinite; }
+
+.fx-spin::before { background: conic-gradient(#5b8cff, #b18cff 30%, transparent 55%, #4dd7ff 80%, #5b8cff); animation: fx-spin 2.2s linear infinite; }
+
+.fx-rainbow::before { background: conic-gradient(#ff4d4d, #ffb84d, #f4ff4d, #4dff88, #4dd7ff, #6b5bff, #ff4dd8, #ff4d4d); animation: fx-spin 3s linear infinite; }
+.fx-rainbow::after { inset: calc(var(--t) * -1.6); z-index: -2; background: conic-gradient(#ff4d4d, #ffb84d, #f4ff4d, #4dff88, #4dd7ff, #6b5bff, #ff4dd8, #ff4d4d); filter: blur(calc(var(--s) * .1)); opacity: .55; animation: fx-spin 3s linear infinite; }
+
+@keyframes fx-flicker { 0%, 18%, 22%, 62%, 64%, 100% { opacity: 1; } 20%, 63% { opacity: .35; } }
+.fx-neon::before { background: #29f0ff; box-shadow: 0 0 6px #29f0ff; animation: fx-flicker 3.2s linear infinite; }
+.fx-neon::after { inset: calc(var(--t) * -3.4); border: var(--t) solid #ff3df2; filter: drop-shadow(0 0 4px #ff3df2); animation: fx-flicker 3.2s linear infinite reverse; z-index: -1; }
+
+@keyframes fx-burn { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.08, 1.12) rotate(8deg); } }
+.fx-fire::before { background: conic-gradient(#ff3b1f, #ff9a1f, #ffd34d, #ff6a1f, #ff3b1f, #ffb21f, #ff3b1f); animation: fx-spin 1.4s linear infinite; }
+.fx-fire::after { inset: calc(var(--t) * -2.4); z-index: -2; background: radial-gradient(circle, transparent 52%, #ff7a1f 62%, #ff3b1f 70%, transparent 76%); filter: blur(calc(var(--s) * .06)); animation: fx-burn .9s ease-in-out infinite; }
+
+.fx-gold::before { background: conic-gradient(#b8862b, #f7d77a, #fff6d0 8%, #f7d77a 14%, #a9761f 40%, #e9c15c 60%, #b8862b); animation: fx-spin 4s linear infinite; }
+.fx-gold::after { inset: calc(var(--t) * -1.6); z-index: -2; box-shadow: 0 0 calc(var(--s) * .14) rgb(247 200 90 / .55); }
+
+.fx-orbit::before { background: rgb(140 170 255 / .35); }
+.fx-orbit::after { width: calc(var(--t) * 2.4); height: calc(var(--t) * 2.4); left: 50%; top: calc(var(--t) * -1.6 - var(--t) * .7); margin-left: calc(var(--t) * -1.2);
+  background: #fff; box-shadow: 0 0 6px 2px #7fb0ff; transform-origin: 50% calc(var(--s) / 2 + var(--t) * 2.3); animation: fx-spin 2.6s linear infinite; }
+
+@keyframes fx-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.fx-sparkle::before { background: linear-gradient(135deg, #b18cff, #5b8cff); opacity: .8; }
+.fx-sparkle::after { inset: calc(var(--t) * -3.6); z-index: 1;
+  background: radial-gradient(circle at 15% 20%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 85% 18%, #ffe98a 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 92% 70%, #fff 0 1px, transparent 2px), radial-gradient(circle at 12% 78%, #c9b5ff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 50% 3%, #fff 0 1px, transparent 2px), radial-gradient(circle at 55% 97%, #ffe98a 0 1px, transparent 2px);
+  animation: fx-twinkle 1.6s ease-in-out infinite, fx-spin 14s linear infinite; }
+
+/* выбор рамки в профиле */
+.frame-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: .5rem; }
+.frame-pick label { display: grid; justify-items: center; gap: .45rem; padding: .8rem .3rem .55rem; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; font-size: .78rem; color: var(--dim); transition: border-color .15s, background .15s; }
+.frame-pick label:hover { border-color: var(--line-2, var(--line)); background: rgb(255 255 255 / .03); }
+.frame-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.frame-pick label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
+.frame-pick label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .av-fx::before, .av-fx::after { animation: none !important; } }
