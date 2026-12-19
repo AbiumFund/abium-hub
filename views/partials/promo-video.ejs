@@ -4,7 +4,7 @@
   const pv = locals.promo || {};
   const SCENES = [['intro', 0, 'Abium Hub'], ['forum', 2, 'Форум'], ['network', 4, 'Сеть'], ['reward', 6, 'ABM Reward'], ['cta', 8, 'Старт']];
   const scene = SCENES.find((s) => s[0] === pv.scene) || SCENES[0];
-  const V = '/static/video/promo-v1';
+  const V = '/static/video/promo-v2';
 %>
 <section class="promo-v<%= pv.compact ? ' promo-compact' : '' %>" aria-label="Промо-ролик Abium Hub">
   <div class="promo-media">
