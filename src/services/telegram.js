@@ -6,6 +6,7 @@
 // Токен берётся из TELEGRAM_BOT_TOKEN; без токена бот выключен, сайт работает как раньше.
 // Одноразовые ссылки привязки и входа хранятся только в виде SHA-256 и живут 10 и 5 минут.
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import { now } from '../db/index.js';
 import { formatAbm } from '../lib/util.js';
 import { translate } from '../lib/i18n.js';
@@ -20,70 +21,83 @@ const stripTags = (s) => String(s).replace(/<[^>]+>/g, '');
 
 const T = {
   ru: {
-    welcome: (site) => `👋 Это бот <b>Abium Hub</b>.\n\nЧтобы видеть баланс ABM и получать уведомления о входах, привяжите аккаунт: на сайте откройте <b>Кабинет → Безопасность → Telegram</b> и нажмите «Привязать».\n\n${site}`,
-    help: '<b>Что умеет бот</b>\n💰 Баланс — ABM на форуме и привязанный кошелёк\n🌐 Сеть — статус сети Abium\n🔔 Уведомления — входы в аккаунт и события безопасности\n🌍 Язык — русский или English\n\nВход на сайт: на странице входа нажмите «Войти через Telegram» и подтвердите здесь.\n/unlink — отвязать аккаунт',
-    linked: (u) => `✅ Аккаунт <b>@${escHtml(u)}</b> привязан.\nТеперь здесь будут уведомления о входах, и можно входить на сайт через Telegram.`,
-    linkBad: '⚠️ Ссылка для привязки устарела или уже использована. Получите новую на сайте: Кабинет → Безопасность → Telegram.',
-    linkBusy: '⚠️ Этот Telegram уже привязан к другому аккаунту Abium Hub. Сначала отвяжите его там (/unlink).',
-    notLinked: '🔗 Аккаунт не привязан. На сайте откройте Кабинет → Безопасность → Telegram и нажмите «Привязать».',
-    balance: (u, bal, wallet) => `💰 <b>Баланс @${escHtml(u)}</b>\n\nНа форуме: <b>${bal} ABM</b>${wallet ? `\nКошелёк: <code>${wallet}</code>` : '\nКошелёк не привязан'}`,
-    netOff: '🌐 Сеть Abium сейчас не подключена к сайту.',
-    netErr: '🌐 Не удалось получить статус сети. Попробуйте позже.',
-    net: (s) => `🌐 <b>Сеть Abium</b> — работает ✅\n\nБлок: <b>${s.height.toLocaleString('ru-RU')}</b>\nВремя блока: ${s.avgBlockTime ? `${s.avgBlockTime.toFixed(1)} с` : '—'}\nТранзакций за сутки: ${s.txs24h}\nВ очереди: ${s.pending}\nКонсенсус: ${s.consensus}, chain id ${s.chainId}`,
-    netStale: (s, ago) => `🌐 <b>Сеть Abium</b> — ⚠️ новых блоков нет ${ago} с\n\nПоследний блок: ${s.height.toLocaleString('ru-RU')}`,
+    welcome: (site) => `Это бот <b>Abium Hub</b>.\n\nЧтобы видеть баланс ABM и получать уведомления о входах, привяжите аккаунт: на сайте откройте <b>Кабинет → Безопасность → Telegram</b> и нажмите «Привязать».\n\n${site}`,
+    help: '<b>Что умеет бот</b>\n\n<b>Баланс</b> — ABM на форуме и привязанный кошелёк\n<b>Сеть</b> — статус сети Abium\n<b>Уведомления</b> — входы в аккаунт и события безопасности\n<b>Язык</b> — русский или English\n\nВход на сайт: на странице входа нажмите «Войти через Telegram» и подтвердите здесь.\n/unlink — отвязать аккаунт',
+    linked: (u) => `Аккаунт <b>@${escHtml(u)}</b> привязан.\n\nТеперь здесь будут уведомления о входах, и можно входить на сайт через Telegram.`,
+    linkBad: 'Ссылка для привязки устарела или уже использована. Получите новую на сайте: Кабинет → Безопасность → Telegram.',
+    linkBusy: 'Этот Telegram уже привязан к другому аккаунту Abium Hub. Сначала отвяжите его там (/unlink).',
+    notLinked: 'Аккаунт не привязан. На сайте откройте Кабинет → Безопасность → Telegram и нажмите «Привязать».',
+    balance: (u, bal, wallet) => `<b>Баланс @${escHtml(u)}</b>\n\nНа форуме: <b>${bal} ABM</b>${wallet ? `\nКошелёк: <code>${wallet}</code>` : '\nКошелёк не привязан'}`,
+    netOff: 'Сеть Abium сейчас не подключена к сайту.',
+    netErr: 'Не удалось получить статус сети. Попробуйте позже.',
+    net: (s) => `<b>Сеть Abium</b> — работает\n\nБлок: <b>${s.height.toLocaleString('ru-RU')}</b>\nВремя блока: ${s.avgBlockTime ? `${s.avgBlockTime.toFixed(1)} с` : '—'}\nТранзакций за сутки: ${s.txs24h}\nВ очереди: ${s.pending}\nКонсенсус: ${s.consensus}, chain id ${s.chainId}`,
+    netStale: (s, ago) => `<b>Сеть Abium</b> — новых блоков нет ${ago} с\n\nПоследний блок: ${s.height.toLocaleString('ru-RU')}`,
     lang: 'Выберите язык / Choose language:',
-    langSet: '✅ Язык: русский',
-    notifyOn: '🔔 Уведомления включены: о каждом входе в аккаунт и важных изменениях безопасности.',
-    notifyOff: '🔕 Уведомления выключены. Включить снова — кнопкой «🔔 Уведомления».',
+    langSet: 'Язык: русский',
+    notifyOn: 'Уведомления включены: о каждом входе в аккаунт и важных изменениях безопасности.',
+    notifyOff: 'Уведомления выключены. Включить снова — кнопкой «Уведомления».',
     unlinkAsk: 'Отвязать Telegram от аккаунта? Уведомления и вход через Telegram перестанут работать.',
     unlinkYes: 'Да, отвязать', unlinkNo: 'Отмена',
     unlinked: 'Telegram отвязан от аккаунта.',
     cancelled: 'Отменено.',
-    loginAsk: (u, ip, ua) => `🔐 <b>Вход на сайт Abium Hub</b>\n\nАккаунт: <b>@${escHtml(u)}</b>\nIP: ${ip}\nБраузер: ${escHtml(ua)}\n\nЭто вы входите?`,
-    loginYes: '✅ Да, это я', loginNo: '❌ Нет',
-    loginOk: '✅ Вход подтверждён. Вернитесь на сайт.',
-    loginDenied: '❌ Вход отклонён. Если это были не вы — смените пароль на сайте.',
-    loginBad: '⚠️ Запрос на вход устарел или уже обработан. Начните вход на сайте заново.',
-    loginNoAcc: '🔗 Этот Telegram не привязан к аккаунту, поэтому войти через него нельзя. Войдите на сайте по паролю и привяжите Telegram в разделе «Безопасность».',
-    loginNotice: (u, ip, ua) => `🔐 <b>Вход в аккаунт @${escHtml(u)}</b>\nIP: ${ip}\nБраузер: ${escHtml(ua)}\n\nЕсли это были не вы — сразу смените пароль и завершите чужие сеансы в разделе «Безопасность».`,
-    security: (text) => `🛡 <b>Безопасность аккаунта</b>\n\n${escHtml(text)}`,
+    loginAsk: (u, ip, ua) => `<b>Вход на сайт Abium Hub</b>\n\nАккаунт: <b>@${escHtml(u)}</b>\nIP: ${ip}\nБраузер: ${escHtml(ua)}\n\nЭто вы входите?`,
+    loginYes: 'Да, это я', loginNo: 'Нет',
+    loginOk: 'Вход подтверждён. Вернитесь на сайт.',
+    loginDenied: 'Вход отклонён. Если это были не вы — смените пароль на сайте.',
+    loginBad: 'Запрос на вход устарел или уже обработан. Начните вход на сайте заново.',
+    loginNoAcc: 'Этот Telegram не привязан к аккаунту, поэтому войти через него нельзя. Войдите на сайте по паролю и привяжите Telegram в разделе «Безопасность».',
+    loginNotice: (u, ip, ua) => `<b>Вход в аккаунт @${escHtml(u)}</b>\n\nIP: ${ip}\nБраузер: ${escHtml(ua)}\n\nЕсли это были не вы — сразу смените пароль и завершите чужие сеансы в разделе «Безопасность».`,
+    security: (text) => `<b>Безопасность аккаунта</b>\n\n${escHtml(text)}`,
     unknown: 'Не понял команду. Выберите действие на клавиатуре ниже или отправьте /help.',
-    kb: { balance: '💰 Баланс', net: '🌐 Сеть', notify: '🔔 Уведомления', lang: '🌍 Язык', help: '❓ Помощь' },
+    kb: { balance: 'Баланс', net: 'Сеть', notify: 'Уведомления', lang: 'Язык', help: 'Помощь' },
   },
   en: {
-    welcome: (site) => `👋 This is the <b>Abium Hub</b> bot.\n\nTo see your ABM balance and get login alerts, link your account: on the site open <b>Account → Security → Telegram</b> and press “Link”.\n\n${site}`,
-    help: '<b>What the bot can do</b>\n💰 Balance — ABM on the forum and your linked wallet\n🌐 Network — Abium network status\n🔔 Notifications — logins and security events\n🌍 Language — English or русский\n\nSign in to the site: press “Sign in with Telegram” on the login page and confirm here.\n/unlink — unlink the account',
-    linked: (u) => `✅ Account <b>@${escHtml(u)}</b> linked.\nYou will get login alerts here, and you can sign in to the site with Telegram.`,
-    linkBad: '⚠️ The link has expired or was already used. Get a new one on the site: Account → Security → Telegram.',
-    linkBusy: '⚠️ This Telegram is already linked to another Abium Hub account. Unlink it there first (/unlink).',
-    notLinked: '🔗 No account linked. On the site open Account → Security → Telegram and press “Link”.',
-    balance: (u, bal, wallet) => `💰 <b>@${escHtml(u)} balance</b>\n\nOn the forum: <b>${bal} ABM</b>${wallet ? `\nWallet: <code>${wallet}</code>` : '\nNo wallet linked'}`,
-    netOff: '🌐 The Abium network is not connected to the site right now.',
-    netErr: '🌐 Could not get the network status. Try again later.',
-    net: (s) => `🌐 <b>Abium network</b> — online ✅\n\nBlock: <b>${s.height.toLocaleString('en-US')}</b>\nBlock time: ${s.avgBlockTime ? `${s.avgBlockTime.toFixed(1)} s` : '—'}\nTransactions (24h): ${s.txs24h}\nPending: ${s.pending}\nConsensus: ${s.consensus}, chain id ${s.chainId}`,
-    netStale: (s, ago) => `🌐 <b>Abium network</b> — ⚠️ no new blocks for ${ago} s\n\nLast block: ${s.height.toLocaleString('en-US')}`,
+    welcome: (site) => `This is the <b>Abium Hub</b> bot.\n\nTo see your ABM balance and get login alerts, link your account: on the site open <b>Account → Security → Telegram</b> and press “Link”.\n\n${site}`,
+    help: '<b>What the bot can do</b>\n\n<b>Balance</b> — ABM on the forum and your linked wallet\n<b>Network</b> — Abium network status\n<b>Notifications</b> — logins and security events\n<b>Language</b> — English or русский\n\nSign in to the site: press “Sign in with Telegram” on the login page and confirm here.\n/unlink — unlink the account',
+    linked: (u) => `Account <b>@${escHtml(u)}</b> linked.\n\nYou will get login alerts here, and you can sign in to the site with Telegram.`,
+    linkBad: 'The link has expired or was already used. Get a new one on the site: Account → Security → Telegram.',
+    linkBusy: 'This Telegram is already linked to another Abium Hub account. Unlink it there first (/unlink).',
+    notLinked: 'No account linked. On the site open Account → Security → Telegram and press “Link”.',
+    balance: (u, bal, wallet) => `<b>@${escHtml(u)} balance</b>\n\nOn the forum: <b>${bal} ABM</b>${wallet ? `\nWallet: <code>${wallet}</code>` : '\nNo wallet linked'}`,
+    netOff: 'The Abium network is not connected to the site right now.',
+    netErr: 'Could not get the network status. Try again later.',
+    net: (s) => `<b>Abium network</b> — online\n\nBlock: <b>${s.height.toLocaleString('en-US')}</b>\nBlock time: ${s.avgBlockTime ? `${s.avgBlockTime.toFixed(1)} s` : '—'}\nTransactions (24h): ${s.txs24h}\nPending: ${s.pending}\nConsensus: ${s.consensus}, chain id ${s.chainId}`,
+    netStale: (s, ago) => `<b>Abium network</b> — no new blocks for ${ago} s\n\nLast block: ${s.height.toLocaleString('en-US')}`,
     lang: 'Выберите язык / Choose language:',
-    langSet: '✅ Language: English',
-    notifyOn: '🔔 Notifications on: every login to your account and important security changes.',
-    notifyOff: '🔕 Notifications off. Turn them back on with “🔔 Notifications”.',
+    langSet: 'Language: English',
+    notifyOn: 'Notifications on: every login to your account and important security changes.',
+    notifyOff: 'Notifications off. Turn them back on with “Notifications”.',
     unlinkAsk: 'Unlink Telegram from your account? Notifications and Telegram sign-in will stop working.',
     unlinkYes: 'Yes, unlink', unlinkNo: 'Cancel',
     unlinked: 'Telegram unlinked from your account.',
     cancelled: 'Cancelled.',
-    loginAsk: (u, ip, ua) => `🔐 <b>Sign in to Abium Hub</b>\n\nAccount: <b>@${escHtml(u)}</b>\nIP: ${ip}\nBrowser: ${escHtml(ua)}\n\nIs this you?`,
-    loginYes: '✅ Yes, it’s me', loginNo: '❌ No',
-    loginOk: '✅ Sign-in confirmed. Go back to the site.',
-    loginDenied: '❌ Sign-in denied. If it wasn’t you, change your password on the site.',
-    loginBad: '⚠️ This sign-in request has expired or was already handled. Start again on the site.',
-    loginNoAcc: '🔗 This Telegram is not linked to an account, so you can’t sign in with it. Sign in with your password and link Telegram under “Security”.',
-    loginNotice: (u, ip, ua) => `🔐 <b>Login to @${escHtml(u)}</b>\nIP: ${ip}\nBrowser: ${escHtml(ua)}\n\nIf it wasn’t you, change your password right away and end other sessions under “Security”.`,
-    security: (text) => `🛡 <b>Account security</b>\n\n${escHtml(text)}`,
+    loginAsk: (u, ip, ua) => `<b>Sign in to Abium Hub</b>\n\nAccount: <b>@${escHtml(u)}</b>\nIP: ${ip}\nBrowser: ${escHtml(ua)}\n\nIs this you?`,
+    loginYes: 'Yes, it’s me', loginNo: 'No',
+    loginOk: 'Sign-in confirmed. Go back to the site.',
+    loginDenied: 'Sign-in denied. If it wasn’t you, change your password on the site.',
+    loginBad: 'This sign-in request has expired or was already handled. Start again on the site.',
+    loginNoAcc: 'This Telegram is not linked to an account, so you can’t sign in with it. Sign in with your password and link Telegram under “Security”.',
+    loginNotice: (u, ip, ua) => `<b>Login to @${escHtml(u)}</b>\n\nIP: ${ip}\nBrowser: ${escHtml(ua)}\n\nIf it wasn’t you, change your password right away and end other sessions under “Security”.`,
+    security: (text) => `<b>Account security</b>\n\n${escHtml(text)}`,
     unknown: 'I didn’t get that. Pick an action on the keyboard below or send /help.',
-    kb: { balance: '💰 Balance', net: '🌐 Network', notify: '🔔 Notifications', lang: '🌍 Language', help: '❓ Help' },
+    kb: { balance: 'Balance', net: 'Network', notify: 'Notifications', lang: 'Language', help: 'Help' },
   },
 };
-const ACTIONS = {};
-for (const l of Object.values(T)) for (const [k, v] of Object.entries(l.kb)) ACTIONS[v] = k;
+// Картинка к каждому сообщению. Баннеры с русским текстом — только для русского языка.
+const IMG_DIR = new URL('../../assets/telegram/', import.meta.url);
+const IMG = {
+  welcome: { ru: 'welcome', en: 'hippo' }, help: 'chat', unknown: 'chat', lang: 'chat',
+  linked: 'linked', balance: 'coin', net: { ru: 'network', en: 'sphere' }, netBad: 'sphere',
+  notify: 'face', notLinked: 'mark', error: 'mark', unlink: 'mark',
+  login: 'markAccent', loginNotice: 'markAccent', security: 'mark',
+};
+const imgFor = (key, l) => { const v = IMG[key] ?? 'chat'; return typeof v === 'string' ? v : v[l] ?? v.ru; };
+// Старые подписи кнопок (с эмодзи) остаются рабочими у тех, у кого клавиатура ещё старая.
+const LEGACY = { '💰 Баланс': 'balance', '🌐 Сеть': 'net', '🔔 Уведомления': 'notify', '🌍 Язык': 'lang', '❓ Помощь': 'help',
+  '💰 Balance': 'balance', '🌐 Network': 'net', '🔔 Notifications': 'notify', '🌍 Language': 'lang', '❓ Help': 'help' };
+const ACTIONS = {}; // подпись кнопки → { действие, язык кнопки }
+for (const [lang, t] of Object.entries(T)) for (const [k, v] of Object.entries(t.kb)) ACTIONS[v] = { cmd: k, lang };
+for (const [v, k] of Object.entries(LEGACY)) ACTIONS[v] = { cmd: k, lang: /[а-я]/i.test(v) ? 'ru' : 'en' };
 
 /** Короткое описание браузера из User-Agent: «Chrome, Windows». */
 export function shortUa(ua = '', lang = 'ru') {
@@ -102,9 +116,19 @@ export function createTelegram({ db, config, chain, audit, logger = console, api
 
   async function api(method, params = {}) {
     if (injectedApi) return injectedApi(method, params);
+    // Картинка, которой ещё нет на серверах Telegram, отправляется файлом (multipart), дальше — по file_id.
+    let body; let headers = { 'Content-Type': 'application/json' };
+    if (params.photo instanceof URL) {
+      body = new FormData();
+      for (const [k, v] of Object.entries(params)) {
+        if (k === 'photo') body.append('photo', new Blob([fs.readFileSync(v)], { type: 'image/jpeg' }), 'image.jpg');
+        else body.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+      }
+      headers = {};
+    } else body = JSON.stringify(params);
     const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params),
-      signal: AbortSignal.timeout(method === 'getUpdates' ? 40_000 : 15_000),
+      method: 'POST', headers, body,
+      signal: AbortSignal.timeout(method === 'getUpdates' ? 40_000 : 30_000),
     });
     const data = await r.json().catch(() => ({}));
     if (!data.ok) throw new Error(`Telegram ${method}: ${data.description || r.status}`);
@@ -112,10 +136,39 @@ export function createTelegram({ db, config, chain, audit, logger = console, api
   }
 
   const userByChat = (chatId) => db.get('SELECT * FROM users WHERE telegram_id = ?', String(chatId));
-  const langOf = (u, from) => (u?.telegram_lang === 'en' || u?.telegram_lang === 'ru' ? u.telegram_lang
-    : (from?.language_code && !/^(ru|uk|be|kk)/.test(from.language_code) ? 'en' : 'ru'));
+  // Язык: у привязанного аккаунта — users.telegram_lang, иначе выбранный в этом чате, иначе язык Telegram.
+  const chatLang = (chatId) => db.get('SELECT lang FROM tg_chats WHERE chat_id = ?', String(chatId))?.lang;
+  const saveChatLang = (chatId, l) => db.run('INSERT INTO tg_chats(chat_id, lang) VALUES (?, ?) ON CONFLICT(chat_id) DO UPDATE SET lang = excluded.lang', String(chatId), l);
+  const langOf = (u, from, chatId) => {
+    if (u?.telegram_lang === 'en' || u?.telegram_lang === 'ru') return u.telegram_lang;
+    const c = chatId != null ? chatLang(chatId) : null;
+    if (c === 'en' || c === 'ru') return c;
+    return from?.language_code && !/^(ru|uk|be|kk)/.test(from.language_code) ? 'en' : 'ru';
+  };
+  const setLang = (chatId, u, l) => {
+    saveChatLang(chatId, l);
+    if (u) db.run('UPDATE users SET telegram_lang = ? WHERE id = ?', l, u.id);
+  };
   const keyboard = (l) => ({ keyboard: [[{ text: T[l].kb.balance }, { text: T[l].kb.net }], [{ text: T[l].kb.notify }, { text: T[l].kb.lang }, { text: T[l].kb.help }]], resize_keyboard: true, is_persistent: true });
-  const send = (chatId, text, extra = {}) => api('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
+  // Каждое сообщение — картинка с подписью. file_id запоминаем, чтобы не загружать файл повторно.
+  const fileIds = new Map();
+  async function send(chatId, text, extra = {}, img = 'chat') {
+    const name = img;
+    const cached = fileIds.get(name);
+    const params = { chat_id: chatId, photo: cached || new URL(`${name}.jpg`, IMG_DIR), caption: text, parse_mode: 'HTML', ...extra };
+    try {
+      const res = await api('sendPhoto', params);
+      const id = res?.photo?.at?.(-1)?.file_id;
+      if (id && !cached) fileIds.set(name, id);
+      return res;
+    } catch (e) {
+      if (cached) fileIds.delete(name);
+      // запасной вариант: если картинка не ушла, сообщение всё равно доставляется текстом
+      logger.warn?.(`[telegram] фото ${name}: ${e.message}`);
+      return api('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
+    }
+  }
+  const sendK = (chatId, l, key, text, extra = {}) => send(chatId, text, { reply_markup: keyboard(l), ...extra }, imgFor(key, l));
   const ipLine = (ip, l) => (ip ? stripTags(ipGeo(ip, l)).replace(/\s+/g, ' ').trim() : '—');
 
   // ---------- Привязка и вход: со стороны сайта ----------
@@ -154,63 +207,64 @@ export function createTelegram({ db, config, chain, audit, logger = console, api
   }
 
   // ---------- Уведомления ----------
-  function notify(userId, text) {
+  function notify(userId, text, img = 'chat') {
     if (!enabled) return;
     const u = db.get('SELECT telegram_id, telegram_notify FROM users WHERE id = ?', userId);
     if (!u?.telegram_id || !u.telegram_notify) return;
-    send(u.telegram_id, text).catch((e) => logger.warn?.(`[telegram] уведомление: ${e.message}`));
+    send(u.telegram_id, text, {}, img).catch((e) => logger.warn?.(`[telegram] уведомление: ${e.message}`));
   }
   function notifyLogin(user, { ip, ua }) {
     const u = db.get('SELECT username, telegram_lang FROM users WHERE id = ?', user.id);
     if (!u) return;
     const l = u.telegram_lang === 'en' ? 'en' : 'ru';
-    notify(user.id, T[l].loginNotice(u.username, ipLine(ip, l), shortUa(ua, l)));
+    notify(user.id, T[l].loginNotice(u.username, ipLine(ip, l), shortUa(ua, l)), imgFor('loginNotice', l));
   }
   function notifySecurity(user, text) {
     const u = db.get('SELECT telegram_lang FROM users WHERE id = ?', user.id);
     const l = u?.telegram_lang === 'en' ? 'en' : 'ru';
-    notify(user.id, T[l].security(l === 'en' ? translate(text) : text));
+    notify(user.id, T[l].security(l === 'en' ? translate(text) : text), imgFor('security', l));
   }
 
   // ---------- Ответы бота ----------
   async function netStatus(l) {
-    if (!chain?.native) return T[l].netOff;
+    if (!chain?.native) return { text: T[l].netOff, img: 'netBad' };
     try {
       const s = await chain.rpc('abium_status');
       const ago = Math.round(Date.now() / 1000 - s.headTimestamp);
-      return ago > 60 ? T[l].netStale(s, ago) : T[l].net(s);
-    } catch { return T[l].netErr; }
+      return ago > 60 ? { text: T[l].netStale(s, ago), img: 'netBad' } : { text: T[l].net(s), img: 'net' };
+    } catch { return { text: T[l].netErr, img: 'netBad' }; }
   }
   function balanceText(u, l) {
     return T[l].balance(u.username, formatAbm(u.balance, { digits: 4 }), u.wallet_address || '');
   }
+  const langButtons = { inline_keyboard: [[{ text: 'Русский', callback_data: 'lang:ru' }, { text: 'English', callback_data: 'lang:en' }]] };
 
   async function onStart(msg, payload) {
     const chatId = msg.chat.id;
     const from = msg.from || {};
     let u = userByChat(chatId);
-    const l = langOf(u, from);
+    const l = langOf(u, from, chatId);
     if (payload.startsWith('link_')) {
       const row = db.get('SELECT * FROM tg_link_tokens WHERE token_hash = ? AND expires_at > ?', sha(payload.slice(5)), now());
-      if (!row) return send(chatId, T[l].linkBad, { reply_markup: keyboard(l) });
-      if (u && u.id !== row.user_id) return send(chatId, T[l].linkBusy, { reply_markup: keyboard(l) });
+      if (!row) return sendK(chatId, l, 'error', T[l].linkBad);
+      if (u && u.id !== row.user_id) return sendK(chatId, l, 'error', T[l].linkBusy);
       db.run('DELETE FROM tg_link_tokens WHERE token_hash = ?', row.token_hash);
       // один аккаунт — один Telegram: старый чат этого аккаунта отвязывается
       db.run('UPDATE users SET telegram_id = ?, telegram_username = ?, telegram_lang = ?, telegram_notify = 1 WHERE id = ?',
         String(chatId), from.username ? String(from.username).slice(0, 64) : null, l, row.user_id);
       audit.log('telegram.linked', { actorId: row.user_id, targetType: 'user', targetId: row.user_id, meta: { tg: from.username || null } });
       u = userByChat(chatId);
-      return send(chatId, T[l].linked(u.username), { reply_markup: keyboard(l) });
+      return sendK(chatId, l, 'linked', T[l].linked(u.username));
     }
     if (payload.startsWith('login_')) {
       const r = db.get("SELECT * FROM tg_logins WHERE token_hash = ? AND status = 'pending' AND expires_at > ?", sha(payload.slice(6)), now());
-      if (!r) return send(chatId, T[l].loginBad, { reply_markup: keyboard(l) });
-      if (!u) return send(chatId, T[l].loginNoAcc, { reply_markup: keyboard(l) });
+      if (!r) return sendK(chatId, l, 'error', T[l].loginBad);
+      if (!u) return sendK(chatId, l, 'notLinked', T[l].loginNoAcc);
       return send(chatId, T[l].loginAsk(u.username, ipLine(r.ip, l), shortUa(r.ua, l)), {
         reply_markup: { inline_keyboard: [[{ text: T[l].loginYes, callback_data: `login:ok:${r.id}` }, { text: T[l].loginNo, callback_data: `login:no:${r.id}` }]] },
-      });
+      }, imgFor('login', l));
     }
-    return send(chatId, u ? T[l].help : T[l].welcome(config.siteUrl), { reply_markup: keyboard(l) });
+    return u ? sendK(chatId, l, 'help', T[l].help) : sendK(chatId, l, 'welcome', T[l].welcome(config.siteUrl));
   }
 
   async function onMessage(msg) {
@@ -220,39 +274,45 @@ export function createTelegram({ db, config, chain, audit, logger = console, api
     const m = text.match(/^\/start(?:@\w+)?(?:\s+(\S+))?$/);
     if (m) return onStart(msg, m[1] || '');
     const u = userByChat(chatId);
-    const l = langOf(u, msg.from);
-    const cmd = ACTIONS[text] || (text.match(/^\/(\w+)/)?.[1] ?? '').toLowerCase();
-    if (cmd === 'help') return send(chatId, T[l].help, { reply_markup: keyboard(l) });
-    if (cmd === 'lang' || cmd === 'language') {
-      return send(chatId, T[l].lang, { reply_markup: { inline_keyboard: [[{ text: '🇷🇺 Русский', callback_data: 'lang:ru' }, { text: '🇬🇧 English', callback_data: 'lang:en' }]] } });
-    }
-    if (cmd === 'net' || cmd === 'status' || cmd === 'network') return send(chatId, await netStatus(l), { reply_markup: keyboard(l) });
-    if (!u) return send(chatId, T[l].notLinked, { reply_markup: keyboard(l) });
-    if (cmd === 'balance') return send(chatId, balanceText(u, l), { reply_markup: keyboard(l) });
+    const button = ACTIONS[text];
+    // Нажатая кнопка сама говорит, на каком языке клавиатура: отвечаем на нём же и запоминаем.
+    let l = langOf(u, msg.from, chatId);
+    if (button && button.lang !== l) { l = button.lang; setLang(chatId, u, l); }
+    const cmd = button?.cmd || (text.match(/^\/(\w+)/)?.[1] ?? '').toLowerCase();
+    if (cmd === 'help') return sendK(chatId, l, 'help', T[l].help);
+    if (cmd === 'lang' || cmd === 'language') return send(chatId, T[l].lang, { reply_markup: langButtons }, imgFor('lang', l));
+    if (cmd === 'net' || cmd === 'status' || cmd === 'network') { const r = await netStatus(l); return sendK(chatId, l, r.img, r.text); }
+    if (!u) return sendK(chatId, l, 'notLinked', T[l].notLinked);
+    if (cmd === 'balance') return sendK(chatId, l, 'balance', balanceText(u, l));
     if (cmd === 'notify' || cmd === 'notifications') {
       setNotify(u.id, !u.telegram_notify);
-      return send(chatId, u.telegram_notify ? T[l].notifyOff : T[l].notifyOn, { reply_markup: keyboard(l) });
+      return sendK(chatId, l, 'notify', u.telegram_notify ? T[l].notifyOff : T[l].notifyOn);
     }
     if (cmd === 'unlink') {
-      return send(chatId, T[l].unlinkAsk, { reply_markup: { inline_keyboard: [[{ text: T[l].unlinkYes, callback_data: 'unlink:yes' }, { text: T[l].unlinkNo, callback_data: 'unlink:no' }]] } });
+      return send(chatId, T[l].unlinkAsk, { reply_markup: { inline_keyboard: [[{ text: T[l].unlinkYes, callback_data: 'unlink:yes' }, { text: T[l].unlinkNo, callback_data: 'unlink:no' }]] } }, imgFor('unlink', l));
     }
-    return send(chatId, T[l].unknown, { reply_markup: keyboard(l) });
+    return sendK(chatId, l, 'unknown', T[l].unknown);
   }
 
   async function onCallback(q) {
     const chatId = q.message?.chat?.id;
     const data = String(q.data || '');
     const answer = (text) => api('answerCallbackQuery', { callback_query_id: q.id, ...(text ? { text } : {}) }).catch(() => {});
-    const edit = (text) => api('editMessageText', { chat_id: chatId, message_id: q.message.message_id, text, parse_mode: 'HTML' }).catch(() => {});
+    // сообщения бота — картинки, поэтому меняем подпись; у старых текстовых сообщений — текст
+    const edit = (text) => api(q.message?.photo ? 'editMessageCaption' : 'editMessageText', {
+      chat_id: chatId, message_id: q.message.message_id, ...(q.message?.photo ? { caption: text } : { text }), parse_mode: 'HTML',
+    }).catch(() => {});
     if (!chatId || q.from?.id !== chatId) return answer();
     let u = userByChat(chatId);
-    let l = langOf(u, q.from);
+    let l = langOf(u, q.from, chatId);
     if (data.startsWith('lang:')) {
       l = data === 'lang:en' ? 'en' : 'ru';
-      if (u) db.run('UPDATE users SET telegram_lang = ? WHERE id = ?', l, u.id);
+      setLang(chatId, u, l);
+      u = userByChat(chatId);
       await answer();
       await edit(T[l].langSet);
-      return send(chatId, u ? T[l].help : T[l].welcome(config.siteUrl), { reply_markup: keyboard(l) });
+      // новая клавиатура приходит вместе со справкой на выбранном языке
+      return u ? sendK(chatId, l, 'help', T[l].help) : sendK(chatId, l, 'welcome', T[l].welcome(config.siteUrl));
     }
     if (data === 'unlink:yes' && u) { unlink(u.id); await answer(); return edit(T[l].unlinked); }
     if (data === 'unlink:no') { await answer(); return edit(T[l].cancelled); }

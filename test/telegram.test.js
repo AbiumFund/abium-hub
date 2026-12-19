@@ -7,9 +7,13 @@ const sent = [];
 const api = async (method, params) => {
   if (method === 'getMe') return { id: 1, username: 'abium_test_bot' };
   sent.push({ method, params });
-  return { message_id: sent.length };
+  return { message_id: sent.length, ...(method === 'sendPhoto' ? { photo: [{ file_id: `f${sent.length}` }] } : {}) };
 };
-const lastText = (chat) => [...sent].reverse().find((m) => m.method === 'sendMessage' && String(m.params.chat_id) === String(chat))?.params;
+// бот отвечает картинкой с подписью: подпись читаем как текст ответа
+const lastText = (chat) => {
+  const m = [...sent].reverse().find((x) => (x.method === 'sendPhoto' || x.method === 'sendMessage') && String(x.params.chat_id) === String(chat));
+  return m && { ...m.params, text: m.params.caption ?? m.params.text };
+};
 const msg = (chat, text, from = {}) => ({ update_id: 1, message: { chat: { id: chat, type: 'private' }, from: { id: chat, language_code: 'ru', username: 'tg_user', ...from }, text } });
 const cb = (chat, data) => ({ update_id: 2, callback_query: { id: 'q1', data, from: { id: chat }, message: { message_id: 5, chat: { id: chat } } } });
 
@@ -51,6 +55,11 @@ test('Telegram-бот: привязка, баланс, язык, вход на �
   assert.equal(t.ctx.users.byName('tg_owner').telegram_lang, 'en');
   await tg.handleUpdate(msg(777, '💰 Balance'));
   assert.match(lastText(777).text, /balance/);
+
+  // все ответы — картинки без эмодзи в подписи
+  assert.ok(sent.filter((x) => x.method === 'sendPhoto').length > 0);
+  assert.equal(sent.filter((x) => x.method === 'sendMessage').length, 0);
+  assert.doesNotMatch(lastText(777).text, /\p{Extended_Pictographic}/u);
 
   // вход через Telegram: браузер без сессии
   const b = createAgent(t.base);
@@ -95,6 +104,25 @@ test('Telegram-бот: привязка, баланс, язык, вход на �
   await a.get('/me/security');
   await a.post('/me/telegram/unlink', {});
   assert.equal(t.ctx.users.byName('tg_owner').telegram_id, null);
+});
+
+test('Telegram-бот: язык не привязанного чата сохраняется, кнопка переключает язык ответа', async () => {
+  const tg = t.ctx.telegram;
+  // Telegram на английском, но пользователь выбрал русский — дальше бот отвечает по-русски
+  await tg.handleUpdate(msg(555, '/start', { language_code: 'en' }));
+  assert.match(lastText(555).text, /This is the/);
+  await tg.handleUpdate(cb(555, 'lang:ru'));
+  assert.match(lastText(555).text, /Это бот/);
+  assert.equal(lastText(555).reply_markup.keyboard[0][0].text, 'Баланс');
+  await tg.handleUpdate(msg(555, 'Сеть', { language_code: 'en' }));
+  assert.match(lastText(555).text, /Сеть Abium/);
+  await tg.handleUpdate(msg(555, '/help', { language_code: 'en' }));
+  assert.match(lastText(555).text, /Что умеет бот/);
+  // кнопка со старой английской клавиатуры отвечает по-английски и переключает язык чата
+  await tg.handleUpdate(msg(555, 'Network', { language_code: 'ru' }));
+  assert.match(lastText(555).text, /Abium network/);
+  await tg.handleUpdate(msg(555, '/help', { language_code: 'ru' }));
+  assert.match(lastText(555).text, /What the bot can do/);
 });
 
 test('Telegram-бот выключен без токена: кнопок нет, маршруты отвечают 503', async () => {

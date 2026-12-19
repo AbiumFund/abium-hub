@@ -547,3 +547,9 @@ CREATE TABLE IF NOT EXISTS tg_logins (
   created_at  INTEGER NOT NULL,
   expires_at  INTEGER NOT NULL
 );
+
+-- Язык чата с ботом, пока Telegram не привязан к аккаунту (после привязки — users.telegram_lang)
+CREATE TABLE IF NOT EXISTS tg_chats (
+  chat_id TEXT PRIMARY KEY,
+  lang TEXT NOT NULL DEFAULT 'ru'
+);
