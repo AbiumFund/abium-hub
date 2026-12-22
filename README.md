@@ -1,24 +1,35 @@
-# Abium Hub
+<p align="center">
+  <a href="https://abiumhub.ru"><img src="https://raw.githubusercontent.com/AbiumFund/AbiumFund/main/assets/chain.gif" width="100%" alt="Abium"></a>
+</p>
 
-Community site for the Abium network: forum, messenger, leaderboard, ABM wallet and developer tickets.
-Live version: [abiumhub.ru](https://abiumhub.ru).
+<h1 align="center">Abium Hub, first version</h1>
 
-This repository is the open copy of the code for developers: fork it, build a feature or a fix, and send a pull request.
-It contains no secrets: keys, passwords, the database and server settings live only on the server.
+<p align="center">The code of the original community site, kept for reference.</p>
+
+<p align="center">
+  <a href="https://abiumhub.ru">Website</a> ·
+  <a href="https://abiumhub.ru/developers">Developers</a> ·
+  <a href="https://github.com/AbiumFund">Abium on GitHub</a> ·
+  <a href="https://t.me/abiumhub">Telegram</a>
+</p>
+
+> [!NOTE]
+> This code is from December 2026, when Abium was an EVM network. Since then the network has moved to its own Rust node, and the site has become an explorer and a wallet.
+> To build for the current network, start with the [developer page](https://abiumhub.ru/developers). Nothing in `abium-node/` or `contracts/` works with it.
 
 ## What's inside
 
 | Folder | Contents |
 | --- | --- |
-| `src/` | server: Express 5, routes (`routes/`), business logic (`services/`), DB schema (`db/schema.sql`), translations (`i18n/`) |
-| `views/` | EJS templates: pages and shared partials |
-| `public/` | styles, client scripts, images, emoji |
-| `test/` | tests (`node --test`) |
-| `scripts/` | asset build, admin creation, starter topics |
-| `abium-node/` | Abium network node (PoA EVM, chain id 7177) |
-| `contracts/` | ABM, WABM, AbiumVault and other smart contracts (Hardhat) |
+| `src/` | Express 5 server: routes, services, database schema, translations |
+| `views/` | EJS pages and shared partials |
+| `public/` | Styles, client scripts and images |
+| `test/` | Tests for `node --test` |
+| `scripts/` | Asset build, first administrator, starter topics |
+| `abium-node/` | Node of the former EVM network |
+| `contracts/` | Smart contracts of the former EVM network |
 
-The database is SQLite via the built-in `node:sqlite`, no external services required.
+The database is SQLite through the built-in `node:sqlite`, with no external services. The repository holds no keys, passwords or user data.
 
 ## Running locally
 
@@ -52,17 +63,7 @@ npm test
 ```
 
 Tests start the app with an in-memory database, no setup needed.
-Four old tests currently fail ("registration", "forum", "wallet", "roles"): fixing them is a good first task.
-
-## Proposing a change
-
-Details are in [CONTRIBUTING.md](CONTRIBUTING.md). In short:
-
-1. Fork → branch `fix/…` or `feat/…`.
-2. Changes + a test; `npm test` and `npm run build` with no new failures.
-3. A pull request describing what was done and how to check it.
-
-Found a bug or have an idea? Open an issue using a template. Site tickets (DEV-N) are tracked on the site itself; you can reference the number in an issue.
+Four tests are known to fail: "registration", "forum", "wallet" and "roles".
 
 ## Security
 
