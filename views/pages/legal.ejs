@@ -4,11 +4,10 @@
 %>
 <div class="container legal">
   <div class="legal-hero">
-    <div class="legal-kicker"><%- v.icon(doc.icon || 'file', 14) %> Правовой центр Abium</div>
+    <div class="legal-kicker"><%- v.icon(doc.icon || 'file', 14) %> Правила Abium</div>
     <h1><%= doc.title %></h1>
     <% if (doc.lead) { %><p class="legal-lead"><%- doc.lead %></p><% } %>
     <div class="legal-meta">
-      <span class="badge badge-ru">Законодательство РФ</span>
       <span>Редакция от <b><%= legal.edition %></b></span>
       <span><%= doc.sections.length %> разделов · <%= count %> пунктов</span>
     </div>
@@ -16,7 +15,7 @@
 
   <div class="legal-grid">
     <aside class="legal-side">
-      <nav class="card legal-docs" aria-label="Правовые документы">
+      <nav class="card legal-docs" aria-label="Документы">
         <p class="xs dim legal-side-h">Документы</p>
         <% legal.list.forEach((d) => { %>
           <a href="<%= d.path %>" aria-current="<%= d.slug === doc.slug ? 'page' : 'false' %>"><%- v.icon(d.icon || 'file', 15) %><span><%= d.short || d.title %></span></a>

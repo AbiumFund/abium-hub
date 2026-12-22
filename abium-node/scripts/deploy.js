@@ -7,7 +7,7 @@ import { loadConfig } from '../src/config.js';
 import { loadKeys } from '../src/keys.js';
 
 const cfg = loadConfig();
-const ART = path.resolve(cfg.root, '../contracts/artifacts/contracts');
+const ART = path.resolve(cfg.root, '../archive/contracts/artifacts/contracts');
 const OUT = path.join(cfg.dataDir, 'deployments.json');
 const keys = loadKeys(cfg.dataDir);
 const hex = (k) => `0x${Buffer.from(k).toString('hex')}`;

@@ -45,7 +45,7 @@ test('перевод ABM, квитанция, nonce, сжигание базов
 test('деплой контракта, eth_call, события и eth_getLogs, revert с причиной', async () => {
   // Минимальный контракт: emit Ping(uint256) и хранение значения; get() возвращает значение; fail() — revert("nope").
   const abi = ['function set(uint256 v)', 'function get() view returns (uint256)', 'function fail() pure', 'event Ping(uint256 v)'];
-  // Скомпилировано solc 0.8 (см. contracts/): простейший storage с событием
+  // Скомпилировано solc 0.8 (см. archive/contracts/): простейший storage с событием
   const bytecode = node.__testBytecode ?? null;
   if (!bytecode) {
     // Без компилятора: проверяем деплой «сырого» кода, возвращающего 42 на любой вызов.

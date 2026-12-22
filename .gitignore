@@ -2,8 +2,8 @@ node_modules/
 data/
 .env
 ADMIN_ACCESS.local.txt
-contracts/artifacts/
-contracts/cache/
+archive/contracts/artifacts/
+archive/contracts/cache/
 TUNNEL_URL.local.txt
 .env.*
 !.env.example

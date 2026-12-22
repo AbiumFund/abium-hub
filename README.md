@@ -15,7 +15,7 @@
 
 > [!NOTE]
 > This code is from December 2026, when Abium was an EVM network. Since then the network has moved to its own Rust node, and the site has become an explorer and a wallet.
-> To build for the current network, start with the [developer page](https://abiumhub.ru/developers). Nothing in `abium-node/` or `contracts/` works with it.
+> To build for the current network, start with the [developer page](https://abiumhub.ru/developers). Nothing in `abium-node/` or `archive/` works with it.
 
 ## What's inside
 
@@ -27,7 +27,7 @@
 | `test/` | Tests for `node --test` |
 | `scripts/` | Asset build, first administrator, starter topics |
 | `abium-node/` | Node of the former EVM network |
-| `contracts/` | Smart contracts of the former EVM network |
+| `archive/contracts/` | **Do not use.** Smart contracts of the former EVM network: never audited, with [known problems](archive/contracts/README.md) |
 
 The database is SQLite through the built-in `node:sqlite`, with no external services. The repository holds no keys, passwords or user data.
 

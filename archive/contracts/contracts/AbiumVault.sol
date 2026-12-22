@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+// ARCHIVED. DO NOT DEPLOY. Not audited, has known problems, does not belong to the current Abium network.
+// В АРХИВЕ. НЕ ИСПОЛЬЗОВАТЬ. Аудита не было, есть известные проблемы, к текущей сети Abium отношения не имеет.
+// See archive/contracts/README.md
 pragma solidity ^0.8.24;
 
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
@@ -10,6 +13,7 @@ import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 /// @notice Пул наград сообщества (40% эмиссии). Выводы с сайта: оператор (сервер Abium Hub) после одобрения
 ///         заявки администратором вызывает payout — ABM приходят на кошелёк участника, газ платит оператор.
 ///         Пополнения: участник вызывает deposit(accountId) с ABM — сайт зачисляет их на внутренний баланс.
+///         ВНИМАНИЕ: хранит родную монету той сети, где развёрнут. Вне прежней сети Abium это не ABM.
 /// @dev Защита на случай утечки ключа оператора: лимит на одну выплату и суточный лимит, пауза ролью PAUSER_ROLE,
 ///      отзыв роли OPERATOR_ROLE администратором. Каждая заявка (withdrawalId) оплачивается ровно один раз.
 contract AbiumVault is AccessControl, Pausable, ReentrancyGuard {

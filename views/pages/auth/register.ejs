@@ -34,7 +34,7 @@
         <% if (f.password2) { %><p class="err"><%= f.password2 %></p><% } %>
       </div>
       <div class="field">
-        <label class="check"><input type="checkbox" name="agree" required<% if (d.agree) { %> checked<% } %>><span>Я принимаю <a href="/terms" class="accent" target="_blank">Пользовательское соглашение</a> и <a href="/rules" class="accent" target="_blank">Правила</a>, даю согласие на обработку персональных данных по <a href="/privacy" class="accent" target="_blank">Политике</a> и понимаю, что ABM — не платёжное средство и не инвестиция.</span></label>
+        <label class="check"><input type="checkbox" name="agree" required<% if (d.agree) { %> checked<% } %>><span>Я принимаю <a href="/rules" class="accent" target="_blank">Правила сообщества</a></span></label>
         <% if (f.agree) { %><p class="err"><%= f.agree %></p><% } %>
       </div>
       <button class="btn btn-primary btn-block mt-3" type="submit"<% if (!settings.registration_open) { %> disabled<% } %>>Зарегистрироваться</button>

@@ -18,7 +18,7 @@
 
       <form method="post" action="/admin/content/operator" class="card card-pad" id="operator"><%- csrf %>
         <h2 style="font-size:1.1rem">Реквизиты правообладателя и оператора ПДн</h2>
-        <p class="small muted mt-1">Подставляются во все документы (Соглашение, Политика конфиденциальности и др.). 152-ФЗ требует указать оператора персональных данных.</p>
+        <p class="small muted mt-1">Подставляются во все документы. 152-ФЗ требует указать оператора персональных данных.</p>
         <div class="grid g-2 mt-2">
           <% OPERATOR_FIELDS.forEach(([k, label]) => { %>
             <div class="field" style="margin:0"><label for="op-<%= k %>"><%= label %></label><input class="input" id="op-<%= k %>" name="<%= k %>" <%= k === 'name' ? 'required' : '' %> maxlength="300" value="<%= operator[k] %>"></div>
