@@ -3,7 +3,6 @@ import hardhatEthers from '@nomicfoundation/hardhat-ethers';
 import hardhatNodeTestRunner from '@nomicfoundation/hardhat-node-test-runner';
 import hardhatKeystore from '@nomicfoundation/hardhat-keystore';
 
-// Ключи и RPC не хранятся в репозитории: `npx hardhat keystore set DEPLOYER_PRIVATE_KEY` и т.п.
 export default defineConfig({
   plugins: [hardhatEthers, hardhatNodeTestRunner, hardhatKeystore],
   solidity: {

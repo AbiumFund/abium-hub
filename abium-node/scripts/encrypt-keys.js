@@ -1,7 +1,3 @@
-// Шифрует открытые ключи data/keys/*.key в data/keys/keystore.json.
-// Пароль: ABIUM_KEY_PASSPHRASE_FILE (файл) или ABIUM_KEY_PASSPHRASE. Ключи и пароль не выводятся.
-// После проверки (расшифровка и сверка адресов) с флагом --delete-plain удаляет открытые файлы.
-// Использование: ABIUM_KEY_PASSPHRASE_FILE=/etc/abium/keypass npm run keys:encrypt -- [--delete-plain]
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../src/config.js';
@@ -24,7 +20,6 @@ if (!hasKeystore(dataDir)) {
   writeKeystore(dataDir, hex, pass);
   console.log('Хранилище keystore.json создано');
 }
-// Проверка: расшифровывается тем же паролем, адреса совпадают с addresses.json и открытыми файлами
 const dec = readKeystore(dataDir, pass);
 const addrs = JSON.parse(fs.readFileSync(path.join(dataDir, 'addresses.json'), 'utf8'));
 for (const n of KEY_NAMES) {

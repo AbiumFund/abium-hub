@@ -10,7 +10,6 @@ export const username = z.string().trim()
 
 export const email = z.string().trim().toLowerCase().max(254).email('Неверный адрес почты');
 
-/** Политика паролей (NIST 800-63B): длина важнее «сложности», плюс отсев очевидных. */
 const COMMON = ['password', '12345678', '123456789', 'qwerty123', 'qwertyuiop', '11111111', 'abium123', 'iloveyou', '1q2w3e4r', 'password1'];
 export const password = z.string()
   .min(10, 'Пароль — минимум 10 символов').max(128, 'Пароль — до 128 символов')
@@ -53,7 +52,6 @@ export const profileSchema = z.object({
 
 export const evmAddress = z.string().trim().regex(/^0x[a-fA-F0-9]{40}$/, 'Неверный адрес кошелька');
 
-/** Разбор формы с понятными ошибками. Бросает HttpError 400 со списком ошибок по полям. */
 export function parse(schema, data) {
   const r = schema.safeParse(data ?? {});
   if (r.success) return r.data;

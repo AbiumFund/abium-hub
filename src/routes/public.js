@@ -60,8 +60,6 @@ export function publicRoutes({ db, forum, friends, chain, native, settings, conf
     const owner = db.get('SELECT username FROM users WHERE lower(wallet_address) = ?', req.params.addr.toLowerCase());
     res.page('network-address', { title: 'Адрес', info, txs, page, labels: chain.labels, owner });
   });
-  // QR-код для телефона: открывает страницу сети во встроенном браузере MetaMask.
-  // С HTTPS — фирменная ссылка MetaMask (работает и с камерой iPhone), без HTTPS — прямой адрес страницы.
   let qrCache = null;
   r.get('/metamask-qr.svg', async (req, res) => {
     if (!qrCache) {
@@ -72,9 +70,6 @@ export function publicRoutes({ db, forum, friends, chain, native, settings, conf
     res.type('image/svg+xml').set('Cache-Control', 'public, max-age=3600').send(qrCache);
   });
 
-  // Персональный QR вошедшего участника без кошелька: одноразовая ссылка на 10 минут.
-  // Телефон открывает её во встроенном браузере MetaMask: сеть добавляется, кошелёк подписывает сообщение
-  // и привязывается к аккаунту — входить на сайт с телефона не нужно.
   const qrTarget = (pathname) => {
     const u = new URL(pathname, config.siteUrl);
     return u.protocol === 'https:' ? `https://metamask.app.link/dapp/${u.host}${u.pathname}` : u.href;
@@ -102,9 +97,7 @@ export function publicRoutes({ db, forum, friends, chain, native, settings, conf
     res.json({ ok: true, ...(await wallet.linkByToken(req.params.token, req.body.nonce, req.body.signature, clientIp(req))) });
   });
 
-  // Публичный JSON-RPC сети Abium (для MetaMask и приложений): только безопасные методы.
   const RPC_ALLOW = new Set(['eth_chainId', 'net_version', 'web3_clientVersion', 'eth_blockNumber', 'eth_getBalance', 'eth_getTransactionCount', 'eth_getCode', 'eth_getStorageAt', 'eth_call', 'eth_estimateGas', 'eth_gasPrice', 'eth_maxPriorityFeePerGas', 'eth_feeHistory', 'eth_sendRawTransaction', 'eth_getTransactionByHash', 'eth_getTransactionReceipt', 'eth_getBlockByNumber', 'eth_getBlockByHash', 'eth_getLogs', 'eth_syncing', 'net_listening', 'eth_accounts', 'eth_blobBaseFee', 'eth_getBlockTransactionCountByNumber', 'abium_status']);
-  // Адрес RPC, открытый в браузере, — показываем справку вместо «страница не найдена».
   r.get('/rpc', async (req, res) => {
     if (!req.accepts('html')) return res.status(405).set('Allow', 'POST').json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Use POST with a JSON-RPC body' } });
     let height = null;
@@ -121,7 +114,6 @@ export function publicRoutes({ db, forum, friends, chain, native, settings, conf
     res.json(Array.isArray(body) ? await Promise.all(body.slice(0, 50).map(one)) : await one(body));
   });
 
-  // Правовые документы хранятся в базе; правки из админ-панели видны сразу.
   for (const { slug, path: p } of content.legal().list) {
     r.get(p, (req, res) => {
       const legal = content.legal(); const doc = legal.bySlug[slug];
@@ -167,7 +159,6 @@ export function publicRoutes({ db, forum, friends, chain, native, settings, conf
     const q = String(req.query.q ?? '').slice(0, 120);
     const pg = { current: Math.max(1, Number.parseInt(req.query.page, 10) || 1) };
     const result = q ? forum.search(req.user, q, { limit: 20, offset: (pg.current - 1) * 20 }) : { total: 0, rows: [] };
-    // Участники: по ID («123», «#123», «id 123», «id:123»), по @логину или по части имени
     let people = [];
     const t = q.trim();
     const idm = t.match(/^(?:#|id\s*[:#]?\s*)?(\d{1,10})$/i);
@@ -181,7 +172,6 @@ export function publicRoutes({ db, forum, friends, chain, native, settings, conf
     res.page('search', { title: q ? `Поиск: ${q}` : 'Поиск', q, result, people, pg: paginate(result.total, pg.current, 20) });
   });
 
-  // Ответственное раскрытие уязвимостей (RFC 9116)
   r.get('/.well-known/security.txt', (req, res) => {
     const expires = new Date(Date.now() + 180 * 86400_000); expires.setUTCHours(0, 0, 0, 0);
     res.type('text/plain').set('Cache-Control', 'public, max-age=86400').send(

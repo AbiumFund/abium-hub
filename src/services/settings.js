@@ -1,9 +1,7 @@
 import { UNIT } from '../lib/util.js';
 
-/** Параметры, которые админ меняет в панели без перезапуска. Значения ABM — в базовых единицах. */
 export const SETTING_DEFS = {
   registration_open: { type: 'bool', default: true, label: 'Регистрация открыта' },
-  // ABM Reward: раз в неделю (понедельник, 12:00 МСК) случайные участники получают случайные суммы ABM.
   weekly_reward_enabled: { type: 'bool', default: true, label: 'ABM Reward: еженедельная раздача включена' },
   weekly_reward_winners: { type: 'int', default: 10, label: 'ABM Reward: сколько участников получают ABM' },
   weekly_reward_min: { type: 'abm', default: 1 * UNIT, label: 'ABM Reward: минимальная сумма одному, ABM' },
@@ -24,7 +22,6 @@ export const SETTING_DEFS = {
   automod_enabled: { type: 'bool', default: true, label: 'Автомодерация текста (мат, оскорбления, порнография)' },
   automod_words: { type: 'text', default: '', label: 'Дополнительные стоп-слова автомодерации (через запятую)' },
   automod_images: { type: 'bool', default: true, label: 'Автоматическая проверка аватарок и шапок на непристойность' },
-  // Покупка ABM (страница /buy). Меняются только на странице «Покупка ABM» в админке, поэтому hidden.
   exchange_enabled: { type: 'bool', default: false, hidden: true, label: 'Покупка ABM включена' },
   exchange_price: { type: 'usd', default: 0, hidden: true, label: 'Цена 1 ABM, USD' },
   exchange_stock: { type: 'abm', default: 0, hidden: true, label: 'Осталось ABM к продаже' },

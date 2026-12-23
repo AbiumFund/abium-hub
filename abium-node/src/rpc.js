@@ -1,4 +1,3 @@
-// JSON-RPC 2.0 ноды Abium: совместим с Ethereum (MetaMask, ethers, Hardhat), плюс методы abium_* для обозревателя.
 import http from 'node:http';
 import { bytesToHex, hexToBytes } from '@ethereumjs/util';
 import { keccak256 } from 'ethereum-cryptography/keccak.js';
@@ -74,7 +73,6 @@ export function createRpc(chain, { logger = console } = {}) {
     eth_getUncleCountByBlockHash: () => '0x0',
     eth_getLogs: ([f]) => chain.getLogs(f ?? {}),
 
-    // ---------- Abium: обозреватель ----------
     abium_status: () => chain.stats(),
     abium_recentBlocks: ([limit]) => chain.store.all(
       'SELECT number, hash, timestamp, miner, tx_count, gas_used, gas_limit, base_fee, burnt, rewards, size FROM blocks ORDER BY number DESC LIMIT ?',

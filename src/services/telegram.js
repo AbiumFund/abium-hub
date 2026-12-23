@@ -1,12 +1,3 @@
-// Telegram-бот Abium Hub (DEV-31).
-// Обозреватель сети Abium (блоки, транзакции, адреса, газ, эмиссия, слежение за адресами),
-// сайт (новости с рассылкой, обсуждаемое, профиль, баланс, кошелёк, уведомления, ABM Reward),
-// вход на сайт через Telegram, уведомления о входах, а команде — новые тикеты, заявки на вывод и сбои сети.
-// Русский и английский; каждое сообщение — картинка с подписью, без эмодзи.
-//
-// Работает через long polling (getUpdates): серверу не нужен входящий вебхук.
-// Токен берётся из TELEGRAM_BOT_TOKEN; без токена бот выключен, сайт работает как раньше.
-// Одноразовые ссылки привязки и входа хранятся только в виде SHA-256 и живут 10 и 5 минут.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { now } from '../db/index.js';
@@ -23,7 +14,7 @@ const WATCH_LIMIT = 5;
 const CAPTION_MAX = 1024;
 const IMG_DIR = new URL('../../assets/telegram/', import.meta.url);
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
-const newToken = () => crypto.randomBytes(24).toString('base64url'); // 32 символа: влезает в /start (до 64)
+const newToken = () => crypto.randomBytes(24).toString('base64url');
 const stripTags = (s) => String(s).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const noEmoji = (s) => String(s).replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '').replace(/^\s+/, '');
 const plain = (md, max) => { const s = String(md ?? '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*_`>~|]/g, '').replace(/\s+/g, ' ').trim(); return s.length > max ? `${s.slice(0, max - 1)}…` : s; };
@@ -31,7 +22,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const isAddr = (s) => /^0x[0-9a-fA-F]{40}$/.test(s);
 const isHash = (s) => /^0x[0-9a-fA-F]{64}$/.test(s);
 
-/** Короткое описание браузера из User-Agent: «Chrome, Windows». */
 export function shortUa(ua = '', lang = 'ru') {
   const b = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /YaBrowser/.test(ua) ? (lang === 'en' ? 'Yandex Browser' : 'Яндекс Браузер') : /Firefox\//.test(ua) ? 'Firefox'
     : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : (lang === 'en' ? 'browser' : 'браузер');
@@ -39,7 +29,6 @@ export function shortUa(ua = '', lang = 'ru') {
   return os ? `${b}, ${os}` : b;
 }
 
-/** Форматирование чисел и величин сети для языка l. */
 export function fmt(l) {
   const loc = l === 'en' ? 'en-US' : 'ru-RU';
   const u = T[l].unit;
@@ -49,14 +38,13 @@ export function fmt(l) {
     const base = 10n ** BigInt(scale);
     const whole = (a / base).toLocaleString(loc);
     const fracAll = (a % base).toString().padStart(scale, '0').replace(/0+$/, '');
-    // очень маленькие суммы (комиссии) не округляем до нуля
     const frac = a > 0n && a < base && !fracAll.slice(0, digits).replace(/0/g, '') ? fracAll : fracAll.slice(0, digits).replace(/0+$/, '');
     return `${neg ? '−' : ''}${whole}${frac ? (l === 'en' ? '.' : ',') + frac : ''}`;
   };
   const x = {
     n: (v) => Number(v ?? 0).toLocaleString(loc),
     abm: (wei) => dec(wei, 18, 4),
-    units: (units) => dec(units, 8, 4), // внутренний баланс сайта (8 знаков)
+    units: (units) => dec(units, 8, 4),
     gwei: (wei) => dec(wei, 9, 3),
     short: (h) => (String(h).length > 18 ? `${String(h).slice(0, 10)}…${String(h).slice(-6)}` : String(h)),
     dur: (sec) => { sec = Math.max(0, Math.round(sec)); const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60); return d ? `${d} ${u.d} ${h} ${u.h}` : h ? `${h} ${u.h} ${m} ${u.m}` : m ? `${m} ${u.m}` : `${sec} ${u.s}`; },
@@ -82,7 +70,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
 
   async function api(method, params = {}) {
     if (injectedApi) return injectedApi(method, params);
-    // Картинка, которой ещё нет на серверах Telegram, отправляется файлом (multipart), дальше — по file_id.
     let body; let headers = { 'Content-Type': 'application/json' };
     if (params.photo instanceof URL) {
       body = new FormData();
@@ -100,11 +87,9 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     return data.result;
   }
 
-  // ---------- Пользователи, чаты, язык ----------
   const userByChat = (chatId) => db.get('SELECT * FROM users WHERE telegram_id = ?', String(chatId));
   const chatRow = (chatId) => db.get('SELECT * FROM tg_chats WHERE chat_id = ?', String(chatId));
   const touchChat = (chatId, l) => db.run('INSERT INTO tg_chats(chat_id, lang) VALUES (?, ?) ON CONFLICT(chat_id) DO NOTHING', String(chatId), l);
-  // Язык: у привязанного аккаунта — users.telegram_lang, иначе выбранный в этом чате, иначе язык Telegram.
   const langOf = (u, from, chatId) => {
     if (u?.telegram_lang === 'en' || u?.telegram_lang === 'ru') return u.telegram_lang;
     const c = chatId != null ? chatRow(chatId)?.lang : null;
@@ -120,9 +105,7 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
   const isAdmin = (u) => u?.role === 'admin';
   const userLang = (u) => (u?.telegram_lang === 'en' ? 'en' : 'ru');
 
-  // Клавиатура — одна строка: самое нужное и «Меню», остальные разделы — кнопками под сообщением меню.
   const kbRows = (l, u) => { const k = T[l].kb; return [[u ? k.balance : k.news, k.net, k.top, k.menu]]; };
-  // «Тикеты» — разработчикам и администраторам, «Админка» — только администраторам.
   function menuView(l, u) {
     const k = T[l].kb; const b = (key) => ({ text: k[key], callback_data: `m:${key}` });
     const rows = u ? [[b('balance'), b('wallet'), b('me')], [b('net'), b('chain'), b('news')], [b('top'), b('reward'), b('settings')]]
@@ -135,10 +118,8 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
   const keyboard = (l, u = null) => ({ keyboard: kbRows(l, u).map((r) => r.map((text) => ({ text }))), resize_keyboard: true, is_persistent: true });
   const kbSig = (l, u) => kbRows(l, u).map((r) => r.join('|')).join('/');
 
-  // Каждое сообщение — картинка с подписью. file_id запоминаем, чтобы не загружать файл повторно.
   const fileIds = new Map();
   async function send(chatId, text, extra = {}, img = 'chat') {
-    // Подпись к картинке — до 1024 символов; длинное сообщение уходит текстом.
     if (stripTags(text).length > CAPTION_MAX) return api('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
     const cached = fileIds.get(img);
     try {
@@ -147,30 +128,26 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
       if (id && !cached) fileIds.set(img, id);
       return res;
     } catch (e) {
-      if (e.code === 403) throw e; // бот заблокирован — пусть разбирается вызывающий
+      if (e.code === 403) throw e;
       if (cached) fileIds.delete(img);
       logger.warn?.(`[telegram] фото ${img}: ${e.message}`);
       return api('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
     }
   }
-  // Ответ с главной клавиатурой; запоминаем, какая клавиатура у чата сейчас
   const reply = async (chatId, l, u, key, text, extra = {}) => {
     const res = await send(chatId, text, { reply_markup: keyboard(l, u), ...extra }, imgFor(key, l));
     db.run('UPDATE tg_chats SET kb = ? WHERE chat_id = ?', kbSig(l, u), String(chatId));
     return res;
   };
-  /** У чата старая клавиатура (бот обновился, сменилась роль или язык) — присылаем новую. */
   async function refreshKeyboard(chatId, l, u) {
     const c = chatRow(chatId);
     if (!c || c.kb === kbSig(l, u)) return false;
     await reply(chatId, l, u, 'help', T[l].kbUpdated);
     return true;
   }
-  // Ответ с кнопками под сообщением
   const show = (chatId, l, v) => send(chatId, v.text, v.rows?.length ? { reply_markup: { inline_keyboard: v.rows } } : {}, imgFor(v.img, l));
   const ipLine = (ip, l) => (ip ? stripTags(ipGeo(ip, l)).replace(/\s+/g, ' ').trim() : '—');
 
-  // ---------- Привязка и вход: со стороны сайта ----------
   function createLinkToken(userId) {
     db.run('DELETE FROM tg_link_tokens WHERE expires_at < ? OR user_id = ?', now(), userId);
     const t = newToken();
@@ -186,7 +163,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
   }
   function setNotify(userId, on) { db.run('UPDATE users SET telegram_notify = ? WHERE id = ?', on ? 1 : 0, userId); }
 
-  /** Начать вход через Telegram: ссылка для бота + ключ браузера (кладётся в httpOnly-cookie). */
   function startLogin({ ip, ua }) {
     db.run('DELETE FROM tg_logins WHERE expires_at < ?', now() - 60 * 60_000);
     const t = newToken(); const browser = newToken();
@@ -194,7 +170,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
       sha(t), sha(browser), ip ?? null, String(ua ?? '').slice(0, 300), now(), now() + LOGIN_TTL).lastInsertRowid);
     return { id, browser, url: `https://t.me/${botName}?start=login_${t}` };
   }
-  /** Проверка из браузера: { status, user? }. Одобренный запрос отдаётся один раз и только своему браузеру. */
   function checkLogin(id, browser) {
     const r = db.get('SELECT * FROM tg_logins WHERE id = ?', Number(id));
     if (!r || !browser || r.browser_hash !== sha(browser)) return { status: 'missing' };
@@ -205,10 +180,9 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     return { status: 'approved', user: db.get('SELECT * FROM users WHERE id = ?', r.user_id) };
   }
 
-  // ---------- Уведомления пользователю ----------
   function deliver(chatId, text, extra, img) {
     return send(chatId, text, extra, img).catch((e) => {
-      if (e.code === 403) db.run('UPDATE tg_chats SET news = 0 WHERE chat_id = ?', String(chatId)); // бот заблокирован
+      if (e.code === 403) db.run('UPDATE tg_chats SET news = 0 WHERE chat_id = ?', String(chatId));
       logger.warn?.(`[telegram] доставка: ${e.message}`);
     });
   }
@@ -231,14 +205,11 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
   }
 
   const NOTIF_IMG = { abm: 'coin', tip: 'coin', withdrawal: 'coin', ticket: 'ticket', report: 'alarm', level: 'linked', support_staff: 'ticket', system: 'notify' };
-  /** Каждое новое уведомление сайта — в Telegram (если включено в настройках). */
   function forwardNotification(userId, n) {
     if (!enabled) return;
-    // по тикетам команда получает отдельные карточки с кнопками (см. onAudit) — дублировать не нужно
     if (n.kind === 'ticket') return;
     const u = db.get('SELECT telegram_id, telegram_site, telegram_tickets, telegram_lang FROM users WHERE id = ?', userId);
     if (!u?.telegram_id) return;
-    // жалобы и обращения в поддержку — сигналы команды, у них своя настройка
     const teamAlert = n.kind === 'report' || n.kind === 'support_staff';
     if (teamAlert ? !u.telegram_tickets : !u.telegram_site) return;
     const l = userLang(u);
@@ -247,7 +218,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     deliver(u.telegram_id, body, { reply_markup: { inline_keyboard: [[urlBtn(T[l].open, n.link || '/me/notifications')]] } }, imgFor(NOTIF_IMG[n.kind] ?? 'notify', l));
   }
 
-  // ---------- Команде: тикеты, выводы, итоги раздачи ----------
   const teamChats = (pred) => db.all("SELECT * FROM users WHERE telegram_id IS NOT NULL AND telegram_tickets = 1 AND status = 'active'").filter(pred);
   function ticketView(t, l) {
     const tr = (s) => (l === 'en' ? translate(s) : s);
@@ -257,7 +227,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
       status: tr(STATUS[t.status]?.label ?? t.status).toLowerCase(),
     };
   }
-  /** Комментарий, взятие в работу, назначение, смена статуса (в т.ч. закрытие) — автору, исполнителю и главным в команде. */
   function ticketEvent(action, { actorId, targetId, meta = {} }) {
     const t = db.get('SELECT t.*, a.username author FROM tickets t JOIN users a ON a.id = t.author_id WHERE t.id = ?', Number(targetId));
     const actor = db.get('SELECT username FROM users WHERE id = ?', actorId);
@@ -306,19 +275,17 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     }
   }
 
-  /** Рассылка всем чатам, подписанным на новости. */
   async function broadcast(build) {
     const chats = db.all('SELECT chat_id, lang FROM tg_chats WHERE news = 1');
     for (const c of chats) {
       const l = c.lang === 'en' ? 'en' : 'ru';
       const m = build(l);
       await deliver(c.chat_id, m.text, m.rows ? { reply_markup: { inline_keyboard: m.rows } } : {}, imgFor(m.img, l));
-      await sleep(injectedApi ? 0 : 50); // не больше ~20 сообщений в секунду
+      await sleep(injectedApi ? 0 : 50);
     }
     return chats.length;
   }
 
-  // ---------- Сеть Abium ----------
   const labelOf = (addr, x) => {
     if (!addr) return '—';
     const a = String(addr).toLowerCase();
@@ -333,7 +300,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     const b = T[l].chainBtn; const c = (k) => ({ text: b[k], callback_data: `c:${k}` });
     return [[c('block'), c('blocks')], [c('txs'), c('gas')], [c('supply'), c('chart')], [c('node'), c('rpc')]];
   };
-  // Любой запрос к ноде: без сети или при ошибке — понятный ответ вместо исключения
   const safeChain = async (l, fn) => {
     if (!native()) return { text: T[l].netOff, img: 'netBad' };
     try { return await fn(); } catch (e) { logger.warn?.(`[telegram] сеть: ${e.message}`); return { text: T[l].netErr, img: 'netBad' }; }
@@ -412,7 +378,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     });
   }
 
-  // ---------- Слежение за адресами ----------
   async function addWatch(chatId, addr) {
     const a = addr.toLowerCase();
     if (db.get('SELECT 1 FROM tg_watch WHERE chat_id = ? AND address = ?', String(chatId), a)) return 'ok';
@@ -424,7 +389,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
   const removeWatch = (chatId, addr) => db.run('DELETE FROM tg_watch WHERE chat_id = ? AND address = ?', String(chatId), addr.toLowerCase()).changes > 0;
   const watchedBy = (chatId) => db.all('SELECT address FROM tg_watch WHERE chat_id = ? ORDER BY created_at', String(chatId)).map((r) => r.address);
 
-  /** Новые транзакции по адресам, за которыми следят чаты. */
   async function pollWatch() {
     if (!native()) return;
     const byAddr = new Map();
@@ -449,7 +413,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     }
   }
 
-  // ---------- Новости и сбои сети: фоновые проверки ----------
   const state = (k) => db.get('SELECT v FROM tg_state WHERE k = ?', k)?.v ?? null;
   const setState = (k, v) => db.run('INSERT INTO tg_state(k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', k, String(v));
   const NEWS_SQL = `SELECT t.id, t.title, t.slug, t.created_at, u.username author, p.body_md FROM threads t
@@ -458,7 +421,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
   const threadPath = (t) => `/forum/t/${t.id}${t.slug ? `/${t.slug}` : ''}`;
   const cut = (s, n = 40) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-  /** Новая тема в «Новостях» — рассылка подписчикам. В первый запуск запоминаем последнюю, старые не шлём. */
   async function pollNews() {
     const last = state('news_last_id');
     const maxId = db.get("SELECT MAX(t.id) m FROM threads t JOIN categories c ON c.id = t.category_id WHERE c.slug = 'news'").m ?? 0;
@@ -466,13 +428,12 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     const fresh = db.all(`${NEWS_SQL} AND t.id > ? ORDER BY t.id LIMIT 3`, Number(last));
     let sent = 0;
     for (const t of fresh) {
-      setState('news_last_id', t.id); // сначала отмечаем: при сбое посреди рассылки новость не уйдёт повторно
+      setState('news_last_id', t.id);
       sent += await broadcast((l) => ({ text: T[l].newsPost({ title: t.title, author: t.author, excerpt: plain(t.body_md, 500) }), img: 'news', rows: [[urlBtn(T[l].read, threadPath(t))]] }));
     }
     return sent;
   }
 
-  /** Тревога администраторам, если сеть перестала выпускать блоки, и сообщение, когда она снова работает. */
   async function pollNetwork() {
     if (!native()) return;
     const alarmed = state('net_alarm') === '1';
@@ -488,7 +449,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     }
   }
 
-  // ---------- Сайт ----------
   function newsView(l) {
     const x = fmt(l);
     const rows = db.all(`${NEWS_SQL} ORDER BY t.id DESC LIMIT 5`);
@@ -557,7 +517,7 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     const net = await netView(l);
     const c = (sql, ...p) => db.get(sql, ...p).c;
     let overdue = 0;
-    try { overdue = isTeam(u) && tickets?.summary ? tickets.summary(u).overdue : 0; } catch { /* без тикетов — 0 */ }
+    try { overdue = isTeam(u) && tickets?.summary ? tickets.summary(u).overdue : 0; } catch { }
     const a = {
       tickets: c("SELECT COUNT(*) c FROM tickets WHERE status = 'new'"), overdue,
       reports: c("SELECT COUNT(*) c FROM reports WHERE status = 'open'") + c("SELECT COUNT(*) c FROM user_reports WHERE status = 'open'"),
@@ -580,7 +540,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
   }
   const langPicker = (chatId, l) => send(chatId, T[l].lang, { reply_markup: { inline_keyboard: [[{ text: 'Русский', callback_data: 'lang:ru' }, { text: 'English', callback_data: 'lang:en' }]] } }, imgFor('lang', l));
 
-  // ---------- Входящие сообщения ----------
   async function onStart(msg, payload) {
     const chatId = msg.chat.id;
     const from = msg.from || {};
@@ -592,12 +551,11 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
       if (!row) return reply(chatId, l, u, 'error', T[l].linkBad);
       if (u && u.id !== row.user_id) return reply(chatId, l, u, 'error', T[l].linkBusy);
       db.run('DELETE FROM tg_link_tokens WHERE token_hash = ?', row.token_hash);
-      // один аккаунт — один Telegram: старый чат этого аккаунта отвязывается
       db.run('UPDATE users SET telegram_id = ?, telegram_username = ?, telegram_lang = ?, telegram_notify = 1 WHERE id = ?',
         String(chatId), from.username ? String(from.username).slice(0, 64) : null, l, row.user_id);
       audit.log('telegram.linked', { actorId: row.user_id, targetType: 'user', targetId: row.user_id, meta: { tg: from.username || null } });
       u = userByChat(chatId);
-      if (u.wallet_address) await addWatch(chatId, u.wallet_address); // переводы по своему кошельку — сразу
+      if (u.wallet_address) await addWatch(chatId, u.wallet_address);
       return reply(chatId, l, u, 'linked', T[l].linked(u.username));
     }
     if (payload.startsWith('login_')) {
@@ -619,7 +577,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     if (m) return onStart(msg, m[1] || '');
     const u = userByChat(chatId);
     const button = ACTIONS[text];
-    // Нажатая кнопка сама говорит, на каком языке клавиатура: отвечаем на нём же и запоминаем.
     let l = langOf(u, msg.from, chatId);
     touchChat(chatId, l);
     if (button && button.lang !== l) { l = button.lang; setLang(chatId, u, l); }
@@ -627,7 +584,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     const [, cmdRaw = '', arg = ''] = text.match(/^\/(\w+)(?:@\w+)?(?:\s+(.+))?$/) ?? [];
     let cmd = button?.cmd || cmdRaw.toLowerCase();
     let a = arg.trim();
-    // Без команды: номер блока, хеш транзакции или адрес
     if (!cmd) {
       if (isHash(text)) { cmd = 'tx'; a = text; } else if (isAddr(text)) { cmd = 'address'; a = text; } else if (/^#?\d{1,12}$/.test(text)) { cmd = 'block'; a = text.replace('#', ''); }
     }
@@ -679,7 +635,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     const chatId = q.message?.chat?.id;
     const data = String(q.data || '');
     const answer = (text) => api('answerCallbackQuery', { callback_query_id: q.id, ...(text ? { text: stripTags(text).slice(0, 190) } : {}) }).catch(() => {});
-    // сообщения бота — картинки, поэтому меняем подпись; у старых текстовых сообщений — текст
     const edit = (text, markup) => api(q.message?.photo ? 'editMessageCaption' : 'editMessageText', {
       chat_id: chatId, message_id: q.message.message_id, ...(q.message?.photo ? { caption: text } : { text }), parse_mode: 'HTML', ...(markup ? { reply_markup: markup } : {}),
     }).catch(() => {});
@@ -697,10 +652,8 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
       u = userByChat(chatId);
       await answer();
       await edit(T[l].langSet);
-      // новая клавиатура приходит вместе со справкой на выбранном языке
       return u ? reply(chatId, l, u, 'help', T[l].help(isTeam(u), isAdmin(u))) : reply(chatId, l, u, 'welcome', T[l].welcome(site));
     }
-    // кнопка из «Меню» — как будто нажали команду
     const mm = data.match(/^m:(\w+)$/);
     if (mm) { await answer(); return onMessage({ chat: { id: chatId, type: 'private' }, from: q.from, text: `/${mm[1] === 'top' ? 'forum' : mm[1]}` }); }
     const cm = data.match(/^c:(\w+)$/);
@@ -759,7 +712,6 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     } catch (e) { logger.warn?.(`[telegram] обработка: ${e.message}`); }
   }
 
-  // ---------- Запуск ----------
   const COMMANDS = {
     ru: [['status', 'Состояние сети Abium'], ['block', 'Блок: /block или /block 123'], ['tx', 'Транзакция по хешу'], ['address', 'Адрес 0x…'], ['gas', 'Газ и комиссии'], ['supply', 'Эмиссия ABM'],
       ['watch', 'Следить за адресом'], ['news', 'Новости сайта'], ['top', 'Обсуждаемое на форуме'], ['me', 'Мой профиль'], ['balance', 'Баланс ABM'], ['wallet', 'Кошелёк'],
@@ -772,11 +724,9 @@ export function createTelegram({ db, config, chain, audit, tickets = null, logge
     if (!enabled) return false;
     const me = await api('getMe');
     botName = me.username;
-    // уже привязанные аккаунты получают новости по умолчанию
     db.run("INSERT OR IGNORE INTO tg_chats(chat_id, lang) SELECT telegram_id, COALESCE(telegram_lang, 'ru') FROM users WHERE telegram_id IS NOT NULL");
     return true;
   }
-  /** После обновления бота у всех чатов появляется новая клавиатура — без нажатия /start. */
   async function refreshAllKeyboards() {
     let n = 0;
     for (const c of db.all('SELECT chat_id, lang FROM tg_chats')) {

@@ -43,7 +43,7 @@ export const AUDIT_LABELS = {
 };
 
 export function createAudit(db) {
-  const hooks = []; // подписчики (Telegram-бот): новые тикеты, заявки на вывод, итоги раздачи
+  const hooks = [];
   return {
     onLog(fn) { hooks.push(fn); },
     log(action, { actorId = null, targetType = null, targetId = null, ip = null, meta = {} } = {}) {
@@ -51,7 +51,7 @@ export function createAudit(db) {
         'INSERT INTO audit_log(actor_id, action, target_type, target_id, ip, meta, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         actorId, action, targetType, targetId == null ? null : String(targetId), ip, JSON.stringify(meta), now(),
       );
-      for (const fn of hooks) { try { fn(action, { actorId, targetType, targetId, meta }); } catch { /* бот не должен ломать сайт */ } }
+      for (const fn of hooks) { try { fn(action, { actorId, targetType, targetId, meta }); } catch { } }
     },
     list({ limit = 50, offset = 0, action = null, actorId = null } = {}) {
       const where = [];

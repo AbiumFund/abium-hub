@@ -3,12 +3,10 @@ import { createApp } from './app.js';
 const { app, ctx } = createApp();
 const { config, logger } = ctx;
 
-// ABM Reward: проверка раз в 5 минут; раздача проходит один раз в понедельник 12:00 МСК.
 const rewardTick = () => { try { ctx.weeklyReward.tick(); } catch (e) { logger.error?.(`[ABM Reward] ${e.message}`); } };
 setInterval(rewardTick, 5 * 60 * 1000).unref();
 setTimeout(rewardTick, 10_000).unref();
 
-// Покупка ABM: раз в минуту закрываем истёкшие счета и перепроверяем оплаты, ждущие подтверждений сети.
 let exBusy = false;
 setInterval(async () => {
   if (exBusy) return; exBusy = true;
@@ -23,7 +21,6 @@ if (ctx.chain.native) {
   }, 4000);
 }
 
-// Telegram-бот (DEV-31): включается, когда на сервере задан TELEGRAM_BOT_TOKEN (abium-telegram-setup)
 if (ctx.telegram.enabled) ctx.telegram.start();
 
 const server = app.listen(config.port, config.host, () => {

@@ -1,6 +1,4 @@
-// Тикеты: загрузка скриншотов (выбор файла или вставка из буфера).
 (() => {
-  // Итог обязателен при «Решён» и «Отклонён» — подсказываем сразу, без отправки формы.
   const form = document.querySelector('[data-tk-status]');
   if (form) {
     const sel = form.querySelector('select[name="status"]');
@@ -46,7 +44,6 @@
     } catch (e) { say(e.message, false); }
   }
   input.addEventListener('change', () => upload(input.files[0]));
-  // Замена уже приложенного фото
   for (const r of document.querySelectorAll('[data-tk-replace]')) {
     r.addEventListener('change', async () => {
       const file = r.files[0];
@@ -69,8 +66,6 @@
   });
 })();
 
-// Новый тикет: скриншоты выбираются ещё до отправки (DEV-40) — показываем превью,
-// создаём тикет, затем по очереди загружаем фото и открываем готовый тикет.
 (() => {
   const form = document.querySelector('[data-tk-new]');
   if (!form) return;
@@ -118,7 +113,7 @@
 
   let busy = false;
   form.addEventListener('submit', async (e) => {
-    if (!files.length) return; // без фото — обычная отправка формы
+    if (!files.length) return;
     e.preventDefault();
     if (busy) return;
     busy = true;

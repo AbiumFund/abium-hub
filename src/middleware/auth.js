@@ -2,7 +2,6 @@ import { cookieNames } from './security.js';
 import { HttpError, clientIp } from '../lib/util.js';
 import { sha256 } from '../lib/crypto.js';
 
-/** Загружает пользователя по cookie сессии. Сессия «ожидает 2FA» даёт доступ только к /login/2fa. */
 export function loadSession({ config, users }) {
   const names = cookieNames(config);
   return (req, res, next) => {
@@ -15,7 +14,6 @@ export function loadSession({ config, users }) {
         const u = users.byId(s.user_id);
         let banned = u?.status === 'banned';
         if (banned && u.banned_until && u.banned_until < Date.now()) {
-          // Срок блокировки истёк — снимаем её автоматически.
           users.liftExpiredBan(u.id);
           u.status = 'active'; u.ban_reason = null; u.banned_until = null;
           banned = false;
@@ -23,7 +21,6 @@ export function loadSession({ config, users }) {
         if (!u) {
           users.destroySession(token);
         } else if (banned && !s.mfa_pending) {
-          // Заблокированный остаётся в сессии, но не получает req.user: banGuard покажет экран блокировки.
           req.session = { ...s, token, current: s.id_hash === sha256(token) };
           req.bannedUser = u;
         } else {
@@ -44,7 +41,6 @@ export function loadSession({ config, users }) {
   };
 }
 
-/** Заблокированный участник видит только экран блокировки; доступен выход из аккаунта. */
 export function banGuard(req, res, next) {
   const u = req.bannedUser;
   if (!u) return next();
@@ -56,10 +52,6 @@ export function banGuard(req, res, next) {
   res.page('banned', { title: 'Аккаунт заблокирован', banned: u, robots: 'noindex' });
 }
 
-/**
- * Обязательная 2FA для команды (ADMIN_REQUIRE_2FA=true): администратор или модератор без 2FA «заморожен» —
- * на любой странице видит экран с просьбой включить 2FA. Доступны только «Безопасность» (там включается 2FA) и выход.
- */
 export const staffTwoFactorGuard = (config) => (req, res, next) => {
   const u = req.user;
   if (!config.adminRequire2fa || !u || u.totp_enabled || !['admin', 'moderator'].includes(u.role)) return next();
@@ -94,7 +86,6 @@ export const requireRole = (...roles) => (req, res, next) => {
   next();
 };
 
-/** Для админки можно потребовать включённую 2FA (ADMIN_REQUIRE_2FA=true). */
 export const requireAdmin2fa = (config) => (req, res, next) => {
   if (config.adminRequire2fa && req.user && !req.user.totp_enabled) {
     return res.redirect('/me/security?need2fa=1');
@@ -102,7 +93,6 @@ export const requireAdmin2fa = (config) => (req, res, next) => {
   next();
 };
 
-/** Безопасный редирект после входа — только на свои относительные пути. */
 export function safeNext(next) {
   const s = String(next ?? '');
   return /^\/(?![/\\])[\w\-./?=&%#]*$/.test(s) ? s : '/me';

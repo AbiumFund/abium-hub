@@ -1,6 +1,5 @@
 import { isEn, pluralEn } from './i18n.js';
 export { isEn };
-/** 1 ABM = 10^8 базовых единиц — как в нативной сети Abium и в ERC-20 ABM (decimals = 8). */
 export const ABM_DECIMALS = 8;
 export const UNIT = 100_000_000;
 
@@ -16,7 +15,6 @@ export const badRequest = (m) => new HttpError(400, m);
 export const forbidden = (m = 'Недостаточно прав') => new HttpError(403, m);
 export const notFound = (m = 'Страница не найдена') => new HttpError(404, m);
 
-/** Человекочитаемая сумма: 1234.5 ABM → «1 234,5». */
 export function formatAbm(units, { sign = false, digits = 8 } = {}) {
   const n = BigInt(units ?? 0);
   const neg = n < 0n;
@@ -28,7 +26,6 @@ export function formatAbm(units, { sign = false, digits = 8 } = {}) {
   return `${neg ? '−' : sign && n > 0n ? '+' : ''}${s}`;
 }
 
-/** Строка пользователя («12,5» / «12.5») → базовые единицы. null, если формат неверный. */
 export function parseAbm(input) {
   let s = String(input ?? '').trim().replace(/\s/g, '');
   s = s.includes('.') ? s.replace(/,/g, '') : s.replace(',', '.');
@@ -99,11 +96,6 @@ export function shortAddress(a) {
   return a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '';
 }
 
-/**
- * Опыт (XP) за активность на форуме. Считается из счётчиков профиля, поэтому всегда совпадает с реальной активностью:
- * тема — 15 XP, ответ — 5 XP, полученный лайк — 10 XP.
- */
-/** Опыт за действия — заполняется из базы (content: levels.xp_rules) при старте. */
 export const XP_RULES = { thread: 0, reply: 0, like: 0 };
 export function xpOf(user) {
   if (!user) return 0;
@@ -123,17 +115,11 @@ export function xpBreakdown(user) {
   ];
 }
 
-/** Уровни участника по опыту — хранятся в базе (content: levels), меняются в админ-панели. «Профессионал» и особые звания выдаёт команда (level_override). */
 export const LEVELS = [{ min: 0, title: 'Новичок', color: '#8a94a8' }];
-/** Подставляет уровни и правила опыта из базы (вызывается сервисом content). */
 export function setLevels(levels, xp) {
   if (Array.isArray(levels) && levels.length) LEVELS.splice(0, LEVELS.length, ...levels);
   if (xp) Object.assign(XP_RULES, xp);
 }
-/**
- * Уровень участника. Второй аргумент — объект профиля (нужны post_count, thread_count, reputation);
- * если его нет, первый аргумент трактуется как готовое значение XP.
- */
 export function levelOf(rep, user = null) {
   if (user?.level_override) {
     return { index: user.level_override, title: user.custom_title || 'Профессионал', next: null, progress: 100, special: true, xp: xpOf(user), color: '#ffd36b' };
@@ -150,11 +136,6 @@ export function levelOf(rep, user = null) {
   };
 }
 
-/**
- * Иерархия команды: участник 0 < модератор и разработчик 1 < главный разработчик 2 < администратор 3.
- * Член команды может действовать над другим участником (бан, правка постов, сброс сеансов и т.п.),
- * только если его ранг строго выше. Администраторы друг друга на сайте не трогают.
- */
 export function staffRank(role, devRank) {
   if (role === 'admin') return 3;
   if (role === 'moderator') return Number(devRank) === 2 ? 2 : 1;
@@ -168,13 +149,8 @@ export function canActOn(actor, target) {
   return a > t;
 }
 
-/** Онлайн: была активность за последние 3 минуты (вкладка шлёт отметку раз в минуту). */
 export const ONLINE_MS = 3 * 60_000;
 const isStaffUser = (u) => Boolean(u && (u.role === 'admin' || u.role === 'moderator'));
-/**
- * Статус присутствия участника глазами зрителя. Если участник скрыл онлайн, другие видят «был(а) недавно»
- * (сам участник и команда видят реальный статус).
- */
 export function presenceOf(target, viewer = null, at = Date.now()) {
   if (!target || target.is_system) return null;
   const seen = Number(target.last_seen_at) || 0;
@@ -186,5 +162,4 @@ export function presenceOf(target, viewer = null, at = Date.now()) {
 
 export const clientIp = (req) => req.ip ?? req.socket?.remoteAddress ?? '';
 
-/** Локаль форматирования дат и чисел для текущего языка. */
 export const loc = () => (isEn() ? 'en-GB' : 'ru-RU');

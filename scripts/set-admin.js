@@ -1,5 +1,3 @@
-// Назначает или снимает администратора. Работает только на сервере: на сайте админы друг друга не трогают.
-// Использование: npm run admin:role -- <логин> grant|revoke
 import { createApp } from '../src/app.js';
 
 const [username, action] = process.argv.slice(2);

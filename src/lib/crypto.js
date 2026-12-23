@@ -3,7 +3,6 @@ import { promisify } from 'node:util';
 
 const scrypt = promisify(crypto.scrypt);
 
-// scrypt: N=2^15, r=8, p=1 (~32 МБ памяти на хэш) — рекомендация OWASP.
 const SCRYPT = { N: 32768, r: 8, p: 1, keylen: 64 };
 
 export const randomToken = (bytes = 32) => crypto.randomBytes(bytes).toString('base64url');
@@ -16,7 +15,6 @@ export function safeEqual(a, b) {
   return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
 }
 
-/** Хэш пароля: scrypt(HMAC(pepper, password), salt). Pepper — секрет приложения, в БД не хранится. */
 export async function hashPassword(password, pepper) {
   const salt = crypto.randomBytes(16);
   const key = await scrypt(hmac(pepper, password), salt, SCRYPT.keylen, { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p, maxmem: 64 * 1024 * 1024 });
@@ -34,7 +32,6 @@ export async function verifyPassword(password, stored, pepper) {
   return crypto.timingSafeEqual(key, expected);
 }
 
-/** Хэш-заглушка: выравнивает время ответа, когда пользователь не найден (защита от перебора логинов). */
 let dummyHash = null;
 export async function burnPasswordCheck(password, pepper) {
   dummyHash ??= await hashPassword('dummy-password-for-timing', pepper);
@@ -42,7 +39,6 @@ export async function burnPasswordCheck(password, pepper) {
   return false;
 }
 
-// ---- Симметричное шифрование (секреты 2FA в БД) ----
 function keyFrom(secret, purpose) {
   return crypto.createHash('sha256').update(`${purpose}:${secret}`).digest();
 }
@@ -60,7 +56,6 @@ export function decrypt(payload, secret, purpose = 'totp') {
   return Buffer.concat([d.update(Buffer.from(enc, 'base64url')), d.final()]).toString('utf8');
 }
 
-// ---- TOTP (RFC 6238), совместим с Google Authenticator / Aegis / 1Password ----
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 export function base32Encode(buf) {
   let bits = 0, value = 0, out = '';
@@ -92,10 +87,6 @@ export function totpAt(secretB32, step) {
   return String(code).padStart(6, '0');
 }
 
-/**
- * Проверка кода с окном ±1 шаг (30 с). Возвращает номер шага или null.
- * Шаг ≤ lastStep отклоняется — один и тот же код нельзя использовать повторно.
- */
 export function verifyTotp(secretB32, code, lastStep = 0, at = Date.now()) {
   const c = String(code ?? '').replace(/\s/g, '');
   if (!/^\d{6}$/.test(c)) return null;

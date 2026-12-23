@@ -15,7 +15,6 @@ import { ORDER_STATUS, formatCoin } from '../services/exchange.js';
 export function cabinetRoutes({ telegram, support, userReports, db, users, ledger, forum, wallet, notifications, audit, settings, chain, limits, config, automod, media }) {
   const r = Router();
   r.use(requireUser);
-  // Отметка присутствия: вкладка шлёт раз в минуту, сеанс обновляет last_seen_at.
   r.get('/ping', (req, res) => res.status(204).end());
 
   r.get('/', (req, res) => {
@@ -29,7 +28,6 @@ export function cabinetRoutes({ telegram, support, userReports, db, users, ledge
     res.page('me/overview', { title: 'Личный кабинет', history, activity, level: levelOf(u.reputation, u), rewardTotal, earned30, notif });
   });
 
-  // ---------- Кошелёк и ABM ----------
   r.get('/wallet', async (req, res) => {
     if (req.user.wallet_address && chain.enabled && (!req.user.onchain_checked_at || Date.now() - req.user.onchain_checked_at > 60_000)) {
       await wallet.refreshBalance(req.user.id).catch(() => {});
@@ -41,7 +39,6 @@ export function cabinetRoutes({ telegram, support, userReports, db, users, ledge
     res.page('me/wallet', { title: 'Кошелёк ABM', history, pg, withdrawals: wallet.listFor(req.user.id), fields: {}, form: {} });
   });
 
-  // Подробности операции: хэш, статус, транзакция в сети
   r.get('/wallet/op/:id', (req, res) => {
     const op = ledger.operation(req.user.id, intParam(req.params.id));
     if (!op) throw notFound('Операция не найдена');
@@ -109,7 +106,6 @@ export function cabinetRoutes({ telegram, support, userReports, db, users, ledge
   r.get('/wallet/withdraw/:id/claim', (req, res) => {
     const w = db.get("SELECT * FROM withdrawals WHERE id = ? AND user_id = ? AND status = 'approved' AND signature IS NOT NULL", intParam(req.params.id), req.user.id);
     if (!w) throw notFound('Ваучер не найден');
-    // Готовые calldata для claim(): браузеру не нужен ABI-кодировщик, он только отправляет транзакцию из кошелька пользователя.
     const data = CLAIM_IFACE.encodeFunctionData('claim', [w.address, BigInt(w.amount), BigInt(w.nonce), BigInt(w.deadline), w.signature]);
     res.json({ to: chain.publicInfo().rewardsAddress, from: w.address, data, chainId: config.chain.chainId, amount: String(w.amount) });
   });
@@ -118,8 +114,6 @@ export function cabinetRoutes({ telegram, support, userReports, db, users, ledge
     res.json({ ok: true });
   });
 
-  // ---------- Профиль ----------
-  // Загрузка аватарки / шапки: тело запроса — сам файл (fetch с Content-Type изображения)
   const rawImage = express.raw({ type: ['image/*'], limit: '8mb' });
   const kindOf = (req) => { if (!['avatar', 'banner'].includes(req.params.kind)) throw notFound(); return req.params.kind; };
   r.post('/profile/:kind', limits.write, rawImage, async (req, res) => {
@@ -142,7 +136,6 @@ export function cabinetRoutes({ telegram, support, userReports, db, users, ledge
     });
   });
 
-  // ---------- Безопасность ----------
   const securityData = async (req) => {
     const pendingSecret = users.pendingTotpSecret(req.user.id);
     let qr = null;
@@ -190,7 +183,6 @@ export function cabinetRoutes({ telegram, support, userReports, db, users, ledge
       res.redirect('/me/security');
     });
   });
-  // ---------- Telegram-бот (DEV-31) ----------
   r.post('/telegram/link', limits.write, (req, res) => {
     if (!telegram?.enabled || !telegram.botName) throw new HttpError(503, 'Telegram-бот сейчас недоступен');
     res.json({ ok: true, ...telegram.createLinkToken(req.user.id) });
@@ -221,7 +213,6 @@ export function cabinetRoutes({ telegram, support, userReports, db, users, ledge
     res.redirect('/me/security');
   });
 
-  // ---------- Уведомления и закладки ----------
   r.get('/notifications', (req, res) => {
     const pg = paginate(notifications.list(req.user.id, { limit: 1 }).total, req.query.page, 30);
     const list = notifications.list(req.user.id, { limit: pg.perPage, offset: pg.offset }).rows;
@@ -237,7 +228,6 @@ export function cabinetRoutes({ telegram, support, userReports, db, users, ledge
   r.get('/bookmarks', (req, res) => res.page('me/bookmarks', { title: 'Закладки', rows: forum.bookmarks(req.user) }));
   r.get('/reports', (req, res) => res.page('me/reports', { title: 'Мои жалобы', rows: userReports.mine(req.user.id), categoryLabel }));
 
-  // ---------- Поддержка (DEV-24) ----------
   const supportPage = (req, form = {}) => ({
     title: 'Поддержка', rows: support.listMine(req.user.id), orders: support.myOrders(req.user.id), categories: SUPPORT_CATEGORIES,
     categoryLabel: supportCategoryLabel, ORDER_STATUS, formatCoin, form,

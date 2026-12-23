@@ -18,12 +18,10 @@ test('тикеты: права, жизненный цикл, комментар�
   db.run("UPDATE users SET role = 'moderator', dev_rank = 0 WHERE username = 'tk_mod'");
   const idOf = (n) => t.ctx.users.byName(n).id;
 
-  // Доступ: обычный модератор и пользователь — нет
   assert.equal((await mod.get('/admin/tickets')).status, 403);
   assert.notEqual((await user.get('/admin/tickets')).status, 200);
   assert.equal((await dev.get('/admin/tickets')).status, 200);
 
-  // Разработчик создаёт тикет
   await dev.get('/admin/tickets/new');
   assert.equal((await dev.post('/admin/tickets/new', { type: 'bug', priority: 'high', area: 'messages', title: 'abc', body: 'коротко' })).status, 400);
   const cr = await dev.post('/admin/tickets/new', { type: 'bug', priority: 'high', area: 'messages', title: 'Чат не прокручивается', body: 'Шаги: 1) открыть чат 2) отправить фото', tags: 'чат, мобильная', assignee: String(idOf('tk_dev')) });
@@ -34,9 +32,7 @@ test('тикеты: права, жизненный цикл, комментар�
   assert.equal(tk.status, 'new');
   assert.ok(db.get("SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'ticket'", idOf('tk_lead')), 'главному разработчику пришло уведомление');
 
-  // Разработчик не может закрыть/отклонить чужой тикет, но может взять его себе
   await dev.get(`/admin/tickets/${id}`);
-  // Ошибки действий из формы — уведомлением на странице тикета, а не страницей ошибки
   const deny = await dev.post(`/admin/tickets/${id}/status`, { status: 'resolved', resolution: 'ok' });
   assert.equal(deny.status, 302); assert.equal(deny.location, `/admin/tickets/${id}`);
   assert.match((await dev.get(`/admin/tickets/${id}`)).text, /Этот переход статуса вам недоступен/);
@@ -49,7 +45,6 @@ test('тикеты: права, жизненный цикл, комментар�
   assert.equal((await dev.post(`/admin/tickets/${id}/status`, { status: 'review' })).status, 302);
   assert.equal((await dev.post(`/admin/tickets/${id}/comment`, { body: 'Исправлено в **scrollToEl**' })).status, 302);
 
-  // Вложение
   const png = await sharp({ create: { width: 40, height: 30, channels: 3, background: '#336' } }).png().toBuffer();
   await dev.get(`/admin/tickets/${id}`);
   const up = await dev.request(`/admin/tickets/${id}/attach`, { method: 'POST', body: png, headers: { 'Content-Type': 'image/png', Accept: 'application/json' } });
@@ -59,7 +54,6 @@ test('тикеты: права, жизненный цикл, комментар�
   assert.equal((await mod.get(`/admin/tickets/media/${file}`)).status, 403);
   assert.equal((await lead.get('/admin/tickets/media/..%2F..%2Fabium.db')).status, 404);
 
-  // Главный разработчик решает — без итога нельзя
   await lead.get(`/admin/tickets/${id}`);
   const noNote = await lead.post(`/admin/tickets/${id}/status`, { status: 'rejected', resolution: '' });
   assert.equal(noNote.status, 302, 'отклонение без итога — не ошибка 4xx/5xx, а возврат с подсказкой');
@@ -71,7 +65,6 @@ test('тикеты: права, жизненный цикл, комментар�
   assert.equal(done.status, 'resolved'); assert.ok(done.resolved_at && done.closed_at && done.first_response_at);
   assert.match(db.get("SELECT text FROM notifications WHERE user_id = ? AND kind = 'ticket' ORDER BY id DESC", idOf('tk_dev')).text, /Решён/);
 
-  // Страница тикета, список, отчёт и CSV
   const page = (await lead.get(`/admin/tickets/${id}`)).text;
   assert.match(page, /DEV-\d+/); assert.match(page, /<strong>scrollToEl<\/strong>/); assert.match(page, /Проверено на iOS/);
   const list = (await adm.get('/admin/tickets?all=1&q=прокручивается')).text;
@@ -86,11 +79,9 @@ test('тикеты: права, жизненный цикл, комментар�
   assert.equal(csv.status, 200);
   assert.match(csv.text, /Код;Заголовок/); assert.match(csv.text, /Чат не прокручивается;Ошибка;Высокий;Решён/);
 
-  // Защита CSV от формул
   await adm.get('/admin/tickets/new');
   await adm.post('/admin/tickets/new', { type: 'task', priority: 'low', area: 'other', title: '=HYPERLINK("x")', body: 'проверка экранирования' });
   assert.match((await adm.get('/admin/tickets/export.csv?all=1')).text, /"'=HYPERLINK\(""x""\)"/);
-  // Аудит
   assert.ok(db.get("SELECT 1 FROM audit_log WHERE action = 'ticket.status'"));
 });
 

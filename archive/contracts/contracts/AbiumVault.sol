@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: MIT
-// ARCHIVED. DO NOT DEPLOY. Not audited, has known problems, does not belong to the current Abium network.
-// В АРХИВЕ. НЕ ИСПОЛЬЗОВАТЬ. Аудита не было, есть известные проблемы, к текущей сети Abium отношения не имеет.
-// See archive/contracts/README.md
 pragma solidity ^0.8.24;
 
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
@@ -9,13 +6,6 @@ import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 
-/// @title AbiumVault — мост между балансом на Abium Hub и родной монетой ABM в сети Abium
-/// @notice Пул наград сообщества (40% эмиссии). Выводы с сайта: оператор (сервер Abium Hub) после одобрения
-///         заявки администратором вызывает payout — ABM приходят на кошелёк участника, газ платит оператор.
-///         Пополнения: участник вызывает deposit(accountId) с ABM — сайт зачисляет их на внутренний баланс.
-///         ВНИМАНИЕ: хранит родную монету той сети, где развёрнут. Вне прежней сети Abium это не ABM.
-/// @dev Защита на случай утечки ключа оператора: лимит на одну выплату и суточный лимит, пауза ролью PAUSER_ROLE,
-///      отзыв роли OPERATOR_ROLE администратором. Каждая заявка (withdrawalId) оплачивается ровно один раз.
 contract AbiumVault is AccessControl, Pausable, ReentrancyGuard {
     bytes32 public constant OPERATOR_ROLE = keccak256("OPERATOR_ROLE");
     bytes32 public constant PAUSER_ROLE = keccak256("PAUSER_ROLE");
@@ -56,7 +46,6 @@ contract AbiumVault is AccessControl, Pausable, ReentrancyGuard {
         emit Funded(msg.sender, msg.value);
     }
 
-    /// @notice Пополнить баланс аккаунта на Abium Hub (accountId — ID участника на сайте).
     function deposit(uint256 accountId) external payable whenNotPaused {
         if (accountId == 0) revert BadAccount();
         if (msg.value < minDeposit || msg.value == 0) revert DepositTooSmall();
@@ -64,7 +53,6 @@ contract AbiumVault is AccessControl, Pausable, ReentrancyGuard {
         emit Deposited(msg.sender, accountId, msg.value);
     }
 
-    /// @notice Выплата по одобренной заявке на вывод с сайта.
     function payout(address payable to, uint256 amount, uint256 withdrawalId) external onlyRole(OPERATOR_ROLE) whenNotPaused nonReentrant {
         if (to == address(0)) revert ZeroAddress();
         if (amount == 0) revert ZeroAmount();

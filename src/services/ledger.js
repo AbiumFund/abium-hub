@@ -5,7 +5,6 @@ import { HttpError, formatAbm } from '../lib/util.js';
 const WITHDRAW_STATUS = { pending: ['На проверке', 'warn'], approved: ['Одобрено, ждёт получения', 'ok'], rejected: ['Отклонено', 'danger'], claimed: ['Получено в кошелёк', 'ok'] };
 const ORDER_STATUS_SHORT = { awaiting: ['Ожидает оплаты', 'warn'], confirming: ['Ждём подтверждений сети', 'warn'], review: ['На проверке', 'warn'], paid: ['Зачислено', 'ok'], expired: ['Счёт истёк', 'danger'], rejected: ['Отклонён', 'danger'] };
 const EXPLORERS = { btc: 'https://mempool.space/tx/', eth: 'https://etherscan.io/tx/', sol: 'https://solscan.io/tx/' };
-/** Хэш операции во внутреннем журнале: постоянный идентификатор, по которому её можно найти и назвать поддержке. */
 export const opHash = (r) => `0x${crypto.createHash('sha256').update(`abium-ledger:${r.id}:${r.user_id}:${r.delta}:${r.created_at}`).digest('hex')}`;
 
 export const LEDGER_LABELS = {
@@ -24,11 +23,6 @@ export const LEDGER_LABELS = {
   exchange_buy: 'Покупка ABM',
 };
 
-/**
- * Внутренний реестр ABM. Каждое изменение баланса — строка в ledger внутри той же транзакции,
- * что и обновление users.balance; CHECK (balance >= 0) в БД не даёт уйти в минус даже при ошибке в коде.
- * idem_key защищает от повторного начисления (двойной клик, повтор запроса).
- */
 export function createLedger(db, settings) {
   function apply(userId, delta, kind, { ref = null, memo = '', idemKey = null } = {}) {
     if (!Number.isSafeInteger(delta) || delta === 0) throw new Error('invalid delta');
@@ -52,7 +46,6 @@ export function createLedger(db, settings) {
     if (fromId === toId) throw new HttpError(400, 'Нельзя отправить ABM самому себе');
     if (!Number.isSafeInteger(amount) || amount <= 0) throw new HttpError(400, 'Неверная сумма');
     return db.tx(() => {
-      // Суточный лимит переводов и чаевых с одного аккаунта (проверка внутри той же транзакции — без гонок)
       const dayMax = settings?.get('transfer_daily_max') ?? 0;
       if (dayMax > 0 && !(idemKey && db.get('SELECT 1 FROM ledger WHERE idem_key = ?', `${idemKey}:out`))) {
         const sent = -db.get("SELECT COALESCE(SUM(delta), 0) s FROM ledger WHERE user_id = ? AND kind = 'tip_out' AND created_at > ?", fromId, now() - 86400_000).s;
@@ -71,10 +64,6 @@ export function createLedger(db, settings) {
     return { total, rows: rows.map(decorate) };
   }
 
-  /**
-   * Подробности операции: хэш, статус и, если операция связана с блокчейном, хэш транзакции в сети.
-   * Вывод — транзакция в сети Abium; покупка ABM — платёж в сети выбранной монеты.
-   */
   function decorate(r) {
     const out = { ...r, label: LEDGER_LABELS[r.kind] ?? r.kind, hash: opHash(r), status: 'Выполнено', statusTone: 'ok', tx: null, details: null };
     const [kind, rawId] = String(r.ref ?? '').split(':');
@@ -99,13 +88,11 @@ export function createLedger(db, settings) {
     return out;
   }
 
-  /** Одна операция участника (для страницы подробностей). */
   function operation(userId, id) {
     const r = db.get('SELECT * FROM ledger WHERE id = ? AND user_id = ?', Number(id), userId);
     return r ? decorate(r) : null;
   }
 
-  /** Сверка: users.balance должен совпадать с суммой журнала. Используется в админке и тестах. */
   function reconcile() {
     return db.all(`SELECT u.id, u.username, u.balance, COALESCE(SUM(l.delta), 0) ledger_sum
       FROM users u LEFT JOIN ledger l ON l.user_id = u.id GROUP BY u.id HAVING u.balance != ledger_sum`);

@@ -1,5 +1,3 @@
--- Abium Hub: схема БД (SQLite). Суммы ABM — целые базовые единицы, 1 ABM = 10^8.
-
 CREATE TABLE IF NOT EXISTS users (
   id                  INTEGER PRIMARY KEY,
   username            TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -155,7 +153,6 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 CREATE INDEX IF NOT EXISTS notifications_user ON notifications(user_id, read_at, id DESC);
 
--- Журнал движений ABM. Баланс пользователя = сумма delta; balance_after фиксирует остаток.
 CREATE TABLE IF NOT EXISTS ledger (
   id            INTEGER PRIMARY KEY,
   user_id       INTEGER NOT NULL REFERENCES users(id),
@@ -211,7 +208,6 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT NOT NULL
 );
 
--- Друзья: одна строка на пару (user_lo < user_hi). requester_id — кто отправил заявку.
 CREATE TABLE IF NOT EXISTS friendships (
   id           INTEGER PRIMARY KEY,
   user_lo      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -225,7 +221,6 @@ CREATE TABLE IF NOT EXISTS friendships (
 );
 CREATE INDEX IF NOT EXISTS friendships_hi ON friendships(user_hi, status);
 
--- Личные сообщения между друзьями. Текст хранится как есть и экранируется при выводе.
 CREATE TABLE IF NOT EXISTS direct_messages (
   id           INTEGER PRIMARY KEY,
   sender_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -246,7 +241,6 @@ CREATE TABLE IF NOT EXISTS direct_messages (
 CREATE INDEX IF NOT EXISTS dm_pair ON direct_messages(sender_id, recipient_id, id);
 CREATE INDEX IF NOT EXISTS dm_inbox ON direct_messages(recipient_id, read_at);
 
--- Жалобы на участников (из публичного профиля). Фото-доказательство хранится вне /media и видно только команде.
 CREATE TABLE IF NOT EXISTS user_reports (
   id          INTEGER PRIMARY KEY,
   reporter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -262,7 +256,6 @@ CREATE TABLE IF NOT EXISTS user_reports (
 CREATE INDEX IF NOT EXISTS user_reports_status ON user_reports(status, id DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS user_reports_open ON user_reports(reporter_id, target_id) WHERE status = 'open';
 
--- Личная блокировка: заблокированный не может писать и отправлять заявки в друзья.
 CREATE TABLE IF NOT EXISTS user_blocks (
   blocker_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   blocked_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -271,7 +264,6 @@ CREATE TABLE IF NOT EXISTS user_blocks (
 );
 CREATE INDEX IF NOT EXISTS user_blocks_blocked ON user_blocks(blocked_id);
 
--- Сообщения из личного чата, приложенные к жалобе. Текст копируется на момент жалобы.
 CREATE TABLE IF NOT EXISTS user_report_messages (
   report_id  INTEGER NOT NULL REFERENCES user_reports(id) ON DELETE CASCADE,
   message_id INTEGER NOT NULL,
@@ -281,7 +273,6 @@ CREATE TABLE IF NOT EXISTS user_report_messages (
   PRIMARY KEY (report_id, message_id)
 );
 
--- Реакция «бегемотик» на сообщение (одна на участника) и сообщения, удалённые «только у себя».
 CREATE TABLE IF NOT EXISTS dm_reactions (
   message_id INTEGER NOT NULL REFERENCES direct_messages(id) ON DELETE CASCADE,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -295,7 +286,6 @@ CREATE TABLE IF NOT EXISTS dm_hidden (
   PRIMARY KEY (user_id, message_id)
 );
 
--- Личные настройки диалога: закреплён в списке, звук выключен.
 CREATE TABLE IF NOT EXISTS dm_chat_prefs (
   user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   other_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -304,7 +294,6 @@ CREATE TABLE IF NOT EXISTS dm_chat_prefs (
   PRIMARY KEY (user_id, other_id)
 );
 
--- Приглашение к личному диалогу без дружбы: после принятия можно переписываться.
 CREATE TABLE IF NOT EXISTS dm_invites (
   from_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   to_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -316,7 +305,6 @@ CREATE TABLE IF NOT EXISTS dm_invites (
 );
 CREATE INDEX IF NOT EXISTS dm_invites_to ON dm_invites(to_id, status);
 
--- Беседы (групповые чаты). Роли: owner, admin, member. Статус участника: active, invited, left, removed.
 CREATE TABLE IF NOT EXISTS chats (
   id           INTEGER PRIMARY KEY,
   title        TEXT NOT NULL,
@@ -373,7 +361,6 @@ CREATE TABLE IF NOT EXISTS chat_hidden (
   PRIMARY KEY (user_id, message_id)
 );
 
--- Тикеты разработки (доработки, ошибки, задачи) и их обсуждение.
 CREATE TABLE IF NOT EXISTS tickets (
   id                INTEGER PRIMARY KEY,
   type              TEXT NOT NULL DEFAULT 'task',
@@ -419,7 +406,6 @@ CREATE TABLE IF NOT EXISTS ticket_attachments (
   created_at INTEGER NOT NULL
 );
 
--- ABM Reward: еженедельные розыгрыши. week UNIQUE — одна раздача на неделю даже при нескольких процессах.
 CREATE TABLE IF NOT EXISTS reward_draws (
   id          INTEGER PRIMARY KEY,
   week        TEXT NOT NULL UNIQUE,
@@ -435,8 +421,6 @@ CREATE TABLE IF NOT EXISTS reward_winners (
   PRIMARY KEY (draw_id, user_id)
 );
 
--- Справочные данные сайта (правовые документы, реквизиты, уровни, справочники) — в базе, не в коде.
--- Меняются только администратором (2FA), каждая правка — в истории и журнале аудита.
 CREATE TABLE IF NOT EXISTS content (
   key         TEXT PRIMARY KEY,
   value       TEXT NOT NULL CHECK (json_valid(value)),
@@ -451,14 +435,9 @@ CREATE TABLE IF NOT EXISTS content_history (
   changed_by  INTEGER
 );
 CREATE INDEX IF NOT EXISTS content_history_key ON content_history(key, id);
--- История правок неизменяема
 CREATE TRIGGER IF NOT EXISTS content_history_no_update BEFORE UPDATE ON content_history BEGIN SELECT RAISE(ABORT, 'content_history is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS content_history_no_delete BEFORE DELETE ON content_history BEGIN SELECT RAISE(ABORT, 'content_history is append-only'); END;
 
--- Покупка ABM за криптовалюту по цене, которую задаёт администратор.
--- Адреса приёма и курсы — в exchange_assets; заказы — в exchange_orders.
--- Каждый хеш транзакции засчитывается один раз (UNIQUE network+txid), сумма заказа уникальна среди открытых
--- заказов этой монеты, поэтому чужой платёж нельзя «присвоить» своему заказу.
 CREATE TABLE IF NOT EXISTS exchange_assets (
   asset        TEXT PRIMARY KEY CHECK (asset IN ('BTC','ETH','SOL','USDT','USDC')),
   address      TEXT NOT NULL DEFAULT '',
@@ -493,14 +472,12 @@ CREATE INDEX IF NOT EXISTS exchange_orders_status ON exchange_orders(status, id)
 CREATE UNIQUE INDEX IF NOT EXISTS exchange_orders_tx ON exchange_orders(network, txid) WHERE txid IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS exchange_orders_open_amount ON exchange_orders(asset, amount) WHERE status IN ('awaiting','confirming');
 
--- Одноразовые ссылки из персонального QR: телефон с MetaMask привязывает кошелёк к аккаунту без входа на сайт.
 CREATE TABLE IF NOT EXISTS wallet_link_tokens (
   token_hash TEXT PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at INTEGER NOT NULL
 );
 
--- Поддержка (DEV-24): обращения участников и переписка с командой
 CREATE TABLE IF NOT EXISTS support_requests (
   id            INTEGER PRIMARY KEY,
   user_id       INTEGER NOT NULL REFERENCES users(id),
@@ -530,7 +507,6 @@ CREATE TABLE IF NOT EXISTS support_messages (
 );
 CREATE INDEX IF NOT EXISTS idx_support_msg ON support_messages(request_id, id);
 
--- Telegram-бот (DEV-31): одноразовые ссылки привязки и входа (храним только хеш токена)
 CREATE TABLE IF NOT EXISTS tg_link_tokens (
   token_hash TEXT PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -548,13 +524,11 @@ CREATE TABLE IF NOT EXISTS tg_logins (
   expires_at  INTEGER NOT NULL
 );
 
--- Язык чата с ботом, пока Telegram не привязан к аккаунту (после привязки — users.telegram_lang)
 CREATE TABLE IF NOT EXISTS tg_chats (
   chat_id TEXT PRIMARY KEY,
   lang TEXT NOT NULL DEFAULT 'ru'
 );
 
--- Адреса сети Abium, за которыми следит чат: бот присылает новые транзакции (до 5 адресов на чат)
 CREATE TABLE IF NOT EXISTS tg_watch (
   chat_id    TEXT NOT NULL,
   address    TEXT NOT NULL,
@@ -563,7 +537,6 @@ CREATE TABLE IF NOT EXISTS tg_watch (
   PRIMARY KEY (chat_id, address)
 );
 
--- Состояние бота между перезапусками (последняя разосланная новость, тревога по сети)
 CREATE TABLE IF NOT EXISTS tg_state (
   k TEXT PRIMARY KEY,
   v TEXT NOT NULL

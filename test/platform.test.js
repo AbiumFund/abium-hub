@@ -146,8 +146,8 @@ test('форум: тема, ответ, награды, лайк, упомина
   assert.deepEqual(like.json(), { liked: true, count: 1 });
   const self = await a.postJson(`/forum/p/${firstPost}/like`, {});
   assert.equal(self.status, 400);
-  await b.postJson(`/forum/p/${firstPost}/like`, {}); // снять
-  await b.postJson(`/forum/p/${firstPost}/like`, {}); // поставить снова — награда не повторяется
+  await b.postJson(`/forum/p/${firstPost}/like`, {});
+  await b.postJson(`/forum/p/${firstPost}/like`, {});
   const likeRewards = t.ctx.db.get("SELECT COUNT(*) c FROM ledger WHERE kind = 'like_reward' AND user_id = ?", erin.id).c;
   assert.equal(likeRewards, 1);
 
@@ -206,13 +206,11 @@ test('кошелёк: привязка подписью, перевод, выв�
   assert.equal(t.ctx.users.byId(judy.id).wallet_address, wallet.address);
   assert.equal((await a.postJson('/me/wallet/link', { nonce: ch2.nonce, signature: await wallet.signMessage(ch2.message) })).status, 400, 'nonce одноразовый');
 
-  // перевод
   await a.get('/me/wallet');
   await a.post('/me/wallet/send', { to: '@alice', amount: '2', memo: 'спасибо', idem: 'abc' });
-  await a.post('/me/wallet/send', { to: '@alice', amount: '2', memo: 'спасибо', idem: 'abc' }); // двойной клик
+  await a.post('/me/wallet/send', { to: '@alice', amount: '2', memo: 'спасибо', idem: 'abc' });
   assert.equal(t.ctx.users.byId(judy.id).balance, t.ctx.settings.get('signup_bonus') - 2 * UNIT);
 
-  // вывод: аккаунт слишком новый
   t.ctx.ledger.apply(judy.id, 100 * UNIT, 'admin_adjust', { memo: 'test' });
   await a.get('/me/wallet');
   await a.post('/me/wallet/withdraw', { amount: '60', password: 'correct horse battery' });
@@ -227,10 +225,8 @@ test('кошелёк: привязка подписью, перевод, выв�
   assert.equal(w.status, 'pending');
   const held = t.ctx.users.byId(judy.id).balance;
 
-  // обычный пользователь в админку не попадает
   assert.equal((await a.get('/admin')).status, 403);
 
-  // админ отклоняет → возврат
   const admin = t.agent();
   await registerUser(admin, 'boss');
   t.ctx.db.run("UPDATE users SET role = 'admin' WHERE username = 'boss'");
@@ -252,7 +248,6 @@ test('админ: бан показывает экран блокировки, �
   assert.equal((await mod.post(`/admin/users/${kate.id}/role`, { role: 'admin' })).status, 403);
   await mod.post(`/admin/users/${kate.id}/ban`, { reason: 'спам', days: '7' });
   assert.equal(t.ctx.users.byId(kate.id).status, 'banned');
-  // Заблокированного не выкидывает: на любой странице — только экран блокировки с причиной и сроком
   for (const url of ['/me', '/forum', '/me/wallet']) {
     const r = await victim.get(url);
     assert.equal(r.status, 403, url);
@@ -261,7 +256,6 @@ test('админ: бан показывает экран блокировки, �
     assert.match(r.text, /осталось/);
   }
   assert.equal((await victim.postJson('/me/profile', { bio: 'x' })).status, 403, 'действия недоступны');
-  // Повторный вход — тоже экран блокировки
   const relog = t.agent();
   await relog.get('/login');
   const r = await relog.post('/login', { login: 'kate', password: 'correct horse battery' });
@@ -269,10 +263,8 @@ test('админ: бан показывает экран блокировки, �
   const page = await relog.get('/');
   assert.equal(page.status, 403);
   assert.match(page.text, /спам/);
-  // Выйти можно
   assert.equal((await relog.post('/logout', {})).status, 302);
   assert.equal((await relog.get('/')).status, 200);
-  // Истёкший бан снимается сам
   t.ctx.db.run('UPDATE users SET banned_until = ? WHERE id = ?', Date.now() - 1000, kate.id);
   assert.equal((await victim.get('/me')).status, 200);
   assert.equal(t.ctx.users.byId(kate.id).status, 'active');
@@ -293,7 +285,6 @@ test('иерархия: модератор и разработчик не тро
   assert.equal((await dev.post(`/admin/users/${modU.id}/revoke-sessions`, {})).status, 403, 'равные ранги друг друга не трогают');
   await lead.get('/admin/users');
   assert.equal((await lead.post(`/admin/users/${modU.id}/revoke-sessions`, {})).status, 302, 'главный разработчик может');
-  // Посты: разработчик не удаляет пост главного разработчика
   const cat = t.ctx.db.get("SELECT id FROM categories WHERE staff_only = 0 AND min_abm = 0 AND is_hidden = 0 ORDER BY position LIMIT 1");
   const th = t.ctx.forum.createThread(t.ctx.users.byName('leaddev'), { category: cat.id, title: 'Тема главного разработчика', body: 'Текст темы для проверки прав', tags: '' });
   assert.throws(() => t.ctx.forum.deletePost(t.ctx.users.byName('juniordev'), th.postId), /равной или более высокой/);
@@ -335,7 +326,6 @@ test('заголовки безопасности', async () => {
 });
 
 test('TOTP совместим с RFC 6238 (тестовый вектор)', () => {
-  // RFC 6238, SHA1, секрет "12345678901234567890", T = 59 c → 94287082 (8 цифр) → 287082 (6 цифр)
   const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
   assert.equal(base32Decode(secret).toString(), '12345678901234567890');
   assert.equal(totpAt(secret, 1), '287082');

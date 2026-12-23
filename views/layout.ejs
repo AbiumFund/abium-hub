@@ -31,15 +31,11 @@
   <% const sceneUrl = asset(`js/${scene3d === 'coin' ? 'coin' : 'scene'}.js`) + '?v=' + assetV; %>
   <link rel="modulepreload" href="<%= sceneUrl %>">
   <% if (!sceneUrl.startsWith('/static/build/')) { %><script type="importmap" nonce="<%= nonce %>">{ "imports": { "three": "/static/vendor/three/build/three.module.js", "three/addons/": "/static/vendor/three/examples/jsm/" } }</script><% } %>
-  <%# 3D на компьютере грузится сразу. На телефонах, слабых устройствах, при экономии трафика
-      и «уменьшении движения» остаётся статичная картинка (html без класса has-3d). %>
   <script nonce="<%= nonce %>">(() => {
     const n = navigator, mm = (q) => matchMedia(q).matches;
-    // Телефоны и планшеты (сенсорный экран) получают статичную картинку: WebGL там съедает батарею и тормозит скролл.
     const lite = mm('(prefers-reduced-motion: reduce)') || n.connection?.saveData || (n.deviceMemory && n.deviceMemory < 4)
       || mm('(hover: none) and (pointer: coarse)') || (n.maxTouchPoints > 0 && mm('(max-width: 900px)'));
     if (lite) return;
-    // Компьютер: 3D грузится сразу, а статичная заглушка не показывается, чтобы не мелькала при обновлении.
     const html = document.documentElement;
     html.classList.add('will-3d');
     import(<%- JSON.stringify(sceneUrl) %>).catch(() => html.classList.remove('will-3d'));

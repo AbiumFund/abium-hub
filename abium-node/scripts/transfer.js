@@ -1,7 +1,3 @@
-// Перевод родных ABM с адреса проекта (ключ из зашифрованного хранилища). Запускает человек вручную.
-// Использование (на сервере, от root):
-//   ABIUM_KEY_PASSPHRASE_FILE=/etc/abium/keypass node scripts/transfer.js <ecosystem|reserve|treasury|team> <адрес 0x…> <сумма ABM>
-// Перед отправкой показывает балансы и просит ввести «да».
 import readline from 'node:readline/promises';
 import { ethers } from 'ethers';
 import { loadConfig } from '../src/config.js';

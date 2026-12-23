@@ -1,5 +1,3 @@
-// Стартовые официальные темы от имени администратора (запускать после admin:create).
-// Использование: npm run seed -- <логин администратора>
 import { createApp } from '../src/app.js';
 
 const [adminName] = process.argv.slice(2);
@@ -51,7 +49,7 @@ let created = 0;
 for (const [slug, title, body, pin] of topics) {
   const cat = ctx.forum.categoryBySlug(slug);
   if (ctx.db.get('SELECT 1 FROM threads WHERE title = ?', title)) continue;
-  ctx.db.run('UPDATE posts SET created_at = created_at - 60000 WHERE user_id = ?', admin.id); // обходим антифлуд-паузу скрипта
+  ctx.db.run('UPDATE posts SET created_at = created_at - 60000 WHERE user_id = ?', admin.id);
   const r = ctx.forum.createThread(admin, { category: cat.id, title, body, tags: '' });
   if (pin) ctx.db.run('UPDATE threads SET pinned = 1 WHERE id = ?', r.threadId);
   created++;

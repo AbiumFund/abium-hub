@@ -1,12 +1,3 @@
-// Покупка ABM за криптовалюту (BTC, ETH, SOL, USDT и USDC в сети Ethereum).
-//
-// Цену 1 ABM в долларах и запас ABM к продаже задаёт администратор. Покупатель создаёт заказ:
-// сервер фиксирует курс монеты, считает точную сумму к оплате и добавляет к ней уникальный «хвост»,
-// чтобы среди открытых заказов этой монеты не было двух одинаковых сумм. После оплаты покупатель
-// вводит хеш транзакции, сервер сам проверяет её в блокчейне: получатель — наш адрес, сумма — ровно
-// сумма заказа, транзакция успешна и отправлена после создания заказа, хеш ещё не использован.
-// Когда набралось нужное число подтверждений, ABM зачисляются на баланс (idem_key — один раз).
-// Крупные заказы и всё спорное (оплата после срока счёта) уходят на ручную проверку администратору.
 import crypto from 'node:crypto';
 import { now } from '../db/index.js';
 import { HttpError, UNIT, formatAbm, isEn } from '../lib/util.js';
@@ -44,16 +35,13 @@ const TXID_RE = {
 export const validAddress = (asset, a) => ADDRESS_RE[ASSETS[asset].network].test(String(a ?? '').trim());
 export const normTxid = (network, t) => {
   let s = String(t ?? '').trim();
-  // Часто вставляют ссылку из обозревателя — берём последний сегмент пути
   if (/^https?:\/\//i.test(s)) s = s.replace(/[?#].*$/, '').split('/').filter(Boolean).pop() ?? '';
   if (network === 'eth' && /^[0-9a-fA-F]{64}$/.test(s)) s = `0x${s}`;
   if (network !== 'sol') s = s.toLowerCase();
   return TXID_RE[network].test(s) ? s : null;
 };
 
-/** «0,0125» → 12500 микродолларов. null, если формат неверный. */
 export function parseUsd(input) {
-  // «1,000.50» (английский формат) и «1 000,50» (русский)
   let s = String(input ?? '').trim().replace(/\s/g, '');
   s = s.includes('.') ? s.replace(/,/g, '') : s.replace(',', '.');
   if (!/^\d{1,9}(\.\d{1,6})?$/.test(s)) return null;
@@ -69,7 +57,6 @@ export function formatUsd(micro, digits = 2) {
   if (frac.length > digits) frac = frac.replace(/0+$/, '').padEnd(digits, '0');
   return frac ? `${whole}${en ? '.' : ','}${frac}` : whole;
 }
-/** Сумма в минимальных единицах монеты → «0.00123456» (точка: так её понимают кошельки). */
 export function formatCoin(asset, units) {
   const { decimals } = ASSETS[asset];
   const n = BigInt(units);
@@ -79,7 +66,6 @@ export function formatCoin(asset, units) {
 }
 const ceilDiv = (a, b) => (a + b - 1n) / b;
 
-/** Ссылка для QR-кода: кошелёк сам подставит адрес и сумму. */
 export function paymentUri(order) {
   const a = ASSETS[order.asset];
   const amt = formatCoin(order.asset, order.amount);
@@ -89,7 +75,6 @@ export function paymentUri(order) {
   return `ethereum:${a.token}@1/transfer?address=${order.address}&uint256=${order.amount}`;
 }
 
-// ---------- Проверка транзакций в сетях (публичные API, без ключей) ----------
 async function getJson(url, init = {}, timeout = 12_000) {
   const res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeout), headers: { accept: 'application/json', 'user-agent': 'abium-hub', ...(init.headers ?? {}) } });
   if (res.status === 404) return null;
@@ -103,21 +88,12 @@ async function rpc(url, method, params) {
 }
 const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 
-/**
- * Каждая проверка возвращает { found, paid (сумма в мин. единицах на наш адрес, строкой), success, time (мс или null), confirmations, final }.
- * paid считает только поступления на адрес заказа в нужной монете.
- */
 export function createChainAdapters(cfg = {}) {
   const ethRpc = cfg.ethRpc || 'https://ethereum-rpc.publicnode.com';
   const solRpc = cfg.solRpc || 'https://api.mainnet-beta.solana.com';
   const btcApi = (cfg.btcApi || 'https://mempool.space/api').replace(/\/$/, '');
-  // Обозреватель Ethereum с открытым API (без ключа): история входящих переводов адреса.
   const ethScan = (cfg.ethScanApi || 'https://eth.blockscout.com/api/v2').replace(/\/$/, '');
   return {
-    /**
-     * Последние входящие платежи на адрес приёма: [{ txid, paid, time }]. Нужны для автопоиска оплаты
-     * по уникальной сумме счёта — покупателю не обязательно вводить хеш, система находит перевод сама.
-     */
     async incoming({ network, address, token }) {
       if (network === 'btc') {
         const txs = (await getJson(`${btcApi}/address/${address}/txs`)) ?? [];
@@ -195,7 +171,6 @@ export function createChainAdapters(cfg = {}) {
   };
 }
 
-/** Курсы монет к доллару (CoinGecko), кешируются на 2 минуты. Ручной курс из админки важнее. */
 export function createRateSource(cfg = {}) {
   const url = cfg.ratesUrl || 'https://api.coingecko.com/api/v3/simple/price';
   let cache = null;
@@ -227,14 +202,12 @@ export function createExchange({ db, ledger, settings, notifications, audit, log
     for (const k of ASSET_KEYS) {
       const manual = parseUsd(rows[k]?.manual_rate);
       let r = manual || live[k] || null;
-      // Стейблкоин вне 0,90–1,10 $ — что-то не так с источником, такую монету не принимаем
       if (r && ASSETS[k].stable && (r < 900_000 || r > 1_100_000)) r = null;
       out[k] = r ? { rate: r, source: manual ? 'manual' : 'live' } : null;
     }
     return out;
   }
 
-  /** То, что видит покупатель: включено ли, цена, остаток, какие монеты принимаются. */
   async function info() {
     const s = settings.all();
     const rows = assetRows();
@@ -271,7 +244,6 @@ export function createExchange({ db, ledger, settings, notifications, audit, log
     const meta = ASSETS[asset];
     const address = assetRows()[asset].address.trim();
     const step = 10n ** BigInt(meta.decimals - meta.shown);
-    // Точная сумма в минимальных единицах, округлённая вверх до шага, который показываем
     let base = ceilDiv(BigInt(usd) * 10n ** BigInt(meta.decimals), BigInt(a.rate));
     base = ceilDiv(base, step) * step;
     const t = now();
@@ -300,7 +272,6 @@ export function createExchange({ db, ledger, settings, notifications, audit, log
     for (const { id } of db.all("SELECT id FROM users WHERE role = 'admin' AND status = 'active'")) notifications.push(id, { kind: 'system', actorId: null, text, link: '/admin/exchange' });
   }
 
-  /** Зачисление ABM по заказу (один раз). Запас к продаже уменьшается в той же транзакции. */
   function credit(o, { adminId = null, note = '' } = {}) {
     const done = db.tx(() => {
       const cur = db.get('SELECT status FROM exchange_orders WHERE id = ?', o.id);
@@ -323,7 +294,6 @@ export function createExchange({ db, ledger, settings, notifications, audit, log
     notifyAdmins(`Покупка ABM: заказ №${o.id} (@${o.username ?? o.user_id}, ${formatAbm(o.abm)} ABM) ждёт проверки — ${note}`);
   }
 
-  /** Проверяет транзакцию заказа в сети и двигает статус. Возвращает обновлённый заказ. */
   async function check(o) {
     const meta = ASSETS[o.asset];
     const res = await adapters[o.network]({ txid: o.txid, address: o.address, token: meta.token ?? null });
@@ -340,7 +310,6 @@ export function createExchange({ db, ledger, settings, notifications, audit, log
     return { order: order(o.id), res };
   }
 
-  /** Покупатель указывает хеш оплаты. Неверный хеш к заказу не привязывается. */
   async function submitTx(user, id, rawTx) {
     const o = order(id);
     if (!o || o.user_id !== user.id) throw new HttpError(404, 'Заказ не найден');
@@ -375,11 +344,6 @@ export function createExchange({ db, ledger, settings, notifications, audit, log
     return (await check(order(o.id))).order;
   }
 
-  /**
-   * Автопоиск оплаты: для неоплаченных счетов смотрим последние входящие переводы на адрес приёма
-   * и ищем перевод ровно на сумму счёта (суммы уникальны среди открытых счетов монеты).
-   * Найденная транзакция привязывается к заказу так же, как если бы покупатель ввёл её хеш сам.
-   */
   async function autodetect(t = now()) {
     if (!adapters.incoming) return 0;
     const open = db.all(`SELECT o.*, u.username FROM exchange_orders o JOIN users u ON u.id = o.user_id
@@ -411,7 +375,6 @@ export function createExchange({ db, ledger, settings, notifications, audit, log
     return found;
   }
 
-  /** По таймеру: ищем оплаты без хеша, закрываем истёкшие счета, перепроверяем ожидающие подтверждений. */
   async function tick(t = now()) {
     await autodetect(t);
     db.run("UPDATE exchange_orders SET status = 'expired' WHERE status = 'awaiting' AND expires_at < ?", t);
@@ -420,7 +383,6 @@ export function createExchange({ db, ledger, settings, notifications, audit, log
     }
   }
 
-  // ---------- Администрирование ----------
   function approve(admin, id, note = '') {
     const o = order(id);
     if (!o || o.status !== 'review') throw new HttpError(400, 'Подтвердить можно только заказ на проверке');

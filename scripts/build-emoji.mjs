@@ -1,5 +1,3 @@
-// Рисует набор эмодзи и стикеров форума в public/emoji/*.svg (DEV-17). Запуск: node scripts/build-emoji.mjs
-// Файлы статичные и маленькие; анимация делается CSS-классами на сайте (public/css/app.css, .emo-*, .st-*).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +7,6 @@ fs.mkdirSync(OUT, { recursive: true });
 const svg = (vb, body, defs = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${defs ? `<defs>${defs}</defs>` : ''}${body}</svg>`;
 const E = (body, defs) => svg('0 0 64 64', body, defs);
 
-// --- общие детали ---
 const faceDefs = '<radialGradient id="f" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#FFE27A"/><stop offset=".7" stop-color="#FFC83D"/><stop offset="1" stop-color="#F2A21C"/></radialGradient>';
 const face = '<circle cx="32" cy="32" r="28" fill="url(#f)"/>';
 const skin = '#FFC83D', skinD = '#E9A21F';
@@ -35,7 +32,6 @@ const emoji = {
   abm: E('<circle cx="32" cy="32" r="28" fill="url(#c)" stroke="#8FB0FF" stroke-width="3"/><path d="M32 16 21 46M32 16l11 30M25 36h14" stroke="#E8ECF4" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="32" cy="16" r="3.5" fill="#E8ECF4"/>', '<linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B8CFF"/><stop offset="1" stop-color="#2a3b9a"/></linearGradient>'),
 };
 
-// --- бегемотик для стикеров (как на главной) ---
 const H = '#a3b4e6', HL = '#c9d5f6';
 const hippo = ({ eyes = 'open', mouth = 'smile', extra = '', front = '', arm = '' } = {}) => {
   const eyesSvg = {

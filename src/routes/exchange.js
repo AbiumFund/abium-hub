@@ -5,13 +5,11 @@ import { HttpError, parseAbm, notFound } from '../lib/util.js';
 import { intParam } from './helpers.js';
 import { ASSETS, ORDER_STATUS, formatUsd, formatCoin, paymentUri } from '../services/exchange.js';
 
-/** Покупка ABM: /buy — витрина и форма, /buy/order/:id — счёт и проверка оплаты. */
 export function exchangeRoutes(ctx) {
   const { exchange } = ctx;
   const r = Router();
   const helpers = { ASSETS, ORDER_STATUS, formatUsd, formatCoin };
 
-  // Ошибки формы — сообщением на той же странице, без отдельной страницы ошибки
   const back = (res, url, fn) => fn().catch((e) => {
     if ((e.status ?? 500) >= 500 && e.status !== 503) throw e;
     if (res.req.get('accept')?.includes('application/json')) return res.status(e.status ?? 400).json({ error: e.message });
@@ -52,7 +50,6 @@ export function exchangeRoutes(ctx) {
     res.redirect(`/buy/order/${o.id}`);
   }));
 
-  // Статус заказа для автообновления страницы счёта
   r.get('/order/:id/status', requireUser, (req, res) => {
     const o = own(req);
     res.json({ status: o.status, label: ORDER_STATUS[o.status] });

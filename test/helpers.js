@@ -3,7 +3,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { createApp } from '../src/app.js';
 
-/** Поднимает приложение на случайном порту с БД в памяти и простым «браузером» с cookie. */
 export async function startApp(overrides = {}, opts = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'abium-test-'));
   const quiet = { info() {}, warn() {}, error: (e) => console.error(e) };
@@ -47,7 +46,6 @@ export function createAgent(base) {
     get: (u, o) => req('GET', u, o),
     post: (u, form) => req('POST', u, { form }),
     postJson: (u, json) => req('POST', u, { json }),
-    /** Сырой запрос (например, загрузка файла): { method, body, headers }. */
     request: (u, { method = 'POST', body, headers } = {}) => req(method, u, { raw: body, headers }),
     jar,
     get csrf() { return csrf; },

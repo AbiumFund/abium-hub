@@ -1,6 +1,3 @@
-// Создаёт (или повышает до админа) аккаунт администратора.
-// Использование: npm run admin:create -- <логин> <почта>
-// Пароль генерируется случайно и записывается в ADMIN_ACCESS.local.txt (файл в .gitignore, права 600).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

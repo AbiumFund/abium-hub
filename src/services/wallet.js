@@ -7,10 +7,6 @@ const CHALLENGE_TTL = 10 * 60 * 1000;
 const QR_LINK_TTL = 10 * 60 * 1000;
 const CLAIM_TTL_SEC = 7 * 24 * 3600;
 
-/**
- * Привязка EVM-кошелька (подпись сообщения в стиле EIP-4361 «Sign-In with Ethereum»)
- * и вывод внутренних ABM в сеть через подписанные ваучеры.
- */
 export function createWallet({ db, config, chain, ledger, settings, notifications, audit, users }) {
   const host = new URL(config.siteUrl).host;
 
@@ -43,13 +39,10 @@ export function createWallet({ db, config, chain, ledger, settings, notification
     return ch.address;
   }
 
-  // ---------- Персональный QR: привязка кошелька с телефона без входа на сайт ----------
-  // В QR — одноразовая ссылка на 10 минут, выданная вошедшему пользователю. В базе хранится только хеш.
   function issueLinkToken(user) {
     if (user.wallet_address) throw new HttpError(409, 'Кошелёк уже привязан');
     const token = randomToken(24);
     db.run('DELETE FROM wallet_link_tokens WHERE expires_at < ?', now());
-    // Не больше трёх живых кодов на человека (страница обновляет QR, пока открыта)
     db.run('DELETE FROM wallet_link_tokens WHERE user_id = ? AND token_hash NOT IN (SELECT token_hash FROM wallet_link_tokens WHERE user_id = ? ORDER BY expires_at DESC LIMIT 2)', user.id, user.id);
     db.run('INSERT INTO wallet_link_tokens(token_hash, user_id, expires_at) VALUES (?, ?, ?)', sha256(token), user.id, now() + QR_LINK_TTL);
     return token;
@@ -159,7 +152,6 @@ export function createWallet({ db, config, chain, ledger, settings, notification
     audit.log('admin.withdraw_rejected', { actorId: admin.id, targetType: 'withdrawal', targetId: id, ip, meta: { amount: w.amount, note } });
   }
 
-  /** Отметка «получено» — после того как контракт подтвердил использование ваучера. */
   async function markClaimed(user, id, txHash) {
     const w = db.get("SELECT * FROM withdrawals WHERE id = ? AND user_id = ? AND status = 'approved'", id, user.id);
     if (!w) throw new HttpError(404, 'Заявка не найдена');

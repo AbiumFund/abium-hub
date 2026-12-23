@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: MIT
-// ARCHIVED. DO NOT DEPLOY. Not audited, has known problems, does not belong to the current Abium network.
-// В АРХИВЕ. НЕ ИСПОЛЬЗОВАТЬ. Аудита не было, есть известные проблемы, к текущей сети Abium отношения не имеет.
-// See archive/contracts/README.md
 pragma solidity ^0.8.24;
 
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
@@ -11,10 +8,6 @@ import {ERC20Pausable} from "@openzeppelin/contracts/token/ERC20/extensions/ERC2
 import {ERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 
-/// @title Abium (ABM)
-/// @notice Расчётная единица сети и сообщества Abium. 21 000 000 ABM максимум, 8 знаков — как в нативной сети,
-///         чтобы будущий мост был 1:1. Эмиссия — только ролью MINTER_ROLE и только в пределах cap.
-/// @dev Роли: DEFAULT_ADMIN_ROLE (мультисиг команды), MINTER_ROLE, PAUSER_ROLE.
 contract ABM is ERC20, ERC20Capped, ERC20Burnable, ERC20Pausable, ERC20Permit, AccessControl {
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
     bytes32 public constant PAUSER_ROLE = keccak256("PAUSER_ROLE");
@@ -36,7 +29,6 @@ contract ABM is ERC20, ERC20Capped, ERC20Burnable, ERC20Pausable, ERC20Permit, A
         _mint(to, amount);
     }
 
-    /// @notice Экстренная остановка переводов (компрометация ключей, атака на мост).
     function pause() external onlyRole(PAUSER_ROLE) {
         _pause();
     }

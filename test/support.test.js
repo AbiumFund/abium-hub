@@ -7,7 +7,6 @@ import path from 'node:path';
 import { startApp, registerUser } from './helpers.js';
 import { createMailer } from '../src/lib/mailer.js';
 
-// DEV-24: поддержка, жалоба на заказ, ответы команды, права модераторов и лимиты.
 test('поддержка: жалоба на заказ, ответ админа, закрытие и лимиты', async () => {
   const t = await startApp();
   try {
@@ -24,29 +23,23 @@ test('поддержка: жалоба на заказ, ответ админа,
     const boss = t.agent(); await registerUser(boss, 'boss24');
     ctx.db.run("UPDATE users SET role = 'admin' WHERE username = 'boss24'");
 
-    // кнопка в «Мои заказы» ведёт в поддержку с выбранным заказом
     await a.get('/buy');
     const page = await a.get(`/me/support?order=${orderId}`);
     assert.equal(page.status, 200);
     assert.match(page.text, new RegExp(`value="${orderId}" selected`));
 
-    // жалоба на заказ
     const r = await a.post('/me/support', { category: 'order', order_id: orderId, subject: '', body: 'Оплатил ETH, ABM не пришли' });
     assert.equal(r.status, 302);
     const id = Number(r.location.split('/').pop());
     const sr = ctx.db.get('SELECT * FROM support_requests WHERE id = ?', id);
     assert.equal(sr.order_id, orderId);
     assert.equal(sr.subject, `Заказ №${orderId}`);
-    // второе обращение по тому же заказу — нельзя
     assert.equal((await a.post('/me/support', { category: 'order', order_id: orderId, body: 'Ещё раз про тот же заказ' })).status, 409);
-    // чужой заказ — нельзя
     const other = t.agent(); await registerUser(other, 'other24');
     const foreign = ins(ctx.users.byName('other24').id);
     assert.equal((await a.post('/me/support', { category: 'order', order_id: foreign, body: 'Это чужой заказ, проверка' })).status, 400);
-    // чужое обращение не открыть
     assert.equal((await other.get(`/me/support/${id}`)).status, 404);
 
-    // модератор не видит денежные обращения, админ видит и отвечает
     ctx.db.run("UPDATE users SET role = 'moderator' WHERE username = 'other24'");
     assert.equal((await other.get(`/admin/support/${id}`)).status, 404);
     assert.match((await boss.get('/admin/support')).text, new RegExp(`#${id}`));
@@ -57,20 +50,16 @@ test('поддержка: жалоба на заказ, ответ админа,
     assert.ok(ctx.mailer.list().some((m) => m.content.includes(`обращению #${id}`)), 'и письмо');
     assert.match((await a.get(`/me/support/${id}`)).text, /Команда Abium/);
 
-    // анти-спам: не больше 5 сообщений подряд без ответа
     ctx.support.reply(u, id, 'раз');
     for (let i = 0; i < 4; i++) ctx.db.run('INSERT INTO support_messages(request_id, author_id, is_staff, body, created_at) VALUES (?, ?, 0, ?, ?)', id, u.id, 'ещё', Date.now() - 60_000);
     assert.throws(() => ctx.support.reply(u, id, 'и ещё'), /Дождитесь ответа/);
 
-    // закрытое обращение изменить нельзя
     assert.equal((await a.post(`/me/support/${id}/close`, {})).status, 302);
     assert.equal((await a.post(`/me/support/${id}/reply`, { body: 'после закрытия' })).status, 409);
     assert.equal((await boss.post(`/admin/support/${id}/reply`, { body: 'после закрытия' })).status, 409);
 
-    // лимит открытых обращений
     for (let i = 0; i < 3; i++) ctx.support.create(u, { category: 'other', body: `Вопрос номер ${i} про сайт` });
     assert.throws(() => ctx.support.create(u, { category: 'bug', body: 'Четвёртое открытое обращение' }), /открытых обращения/);
-    // HTML не исполняется
     const x = ctx.support.create(ctx.users.byName('boss24'), { category: 'bug', body: '<img src=x onerror=alert(1)> текст' });
     const html = (await boss.get(`/admin/support/${x}`)).text;
     assert.doesNotMatch(html, /<img src=x/);
@@ -79,7 +68,6 @@ test('поддержка: жалоба на заказ, ответ админа,
   }
 });
 
-// Настоящая отправка: письмо уходит на SMTP-сервер, статус пишется в копию .eml.
 test('почта: отправка через SMTP и статус в outbox', async () => {
   const got = [];
   const srv = net.createServer((s) => {
@@ -109,7 +97,6 @@ test('почта: отправка через SMTP и статус в outbox', a
     assert.equal(out.sent, true);
     assert.ok(got.some((l) => /^To: x@example\.test/.test(l)));
     assert.match(m.list()[0].content, /X-Abium-Status: sent/);
-    // без SMTP — только копия, как раньше
     const off = createMailer({ outboxDir: dir, from: 'a@b' }, { info() {} });
     assert.equal((await off.send({ to: 'y@example.test', subject: 'S', text: 'T' })).sent, false);
   } finally {

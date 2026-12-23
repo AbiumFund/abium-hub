@@ -1,5 +1,3 @@
-// Жалобы на участников из публичного профиля: категория, описание и необязательное фото-доказательство.
-// Фото перекодируется в WebP (без EXIF и скрытых данных) и хранится в data/report-media — его видит только команда.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -7,10 +5,8 @@ import { now } from '../db/index.js';
 import { HttpError } from '../lib/util.js';
 import { randomToken } from '../lib/crypto.js';
 
-/** Причины жалоб — справочник в базе (content: dict.report_categories), заполняется при старте. */
 export const REPORT_CATEGORIES = [];
 export function setReportCategories(list) { if (Array.isArray(list)) REPORT_CATEGORIES.splice(0, REPORT_CATEGORIES.length, ...list); }
-/** Текст уведомления автору жалобы о решении команды. */
 export function verdictText(what, status, comment) {
   const head = status === 'resolved'
     ? `✅ Ваша жалоба ${what} подтверждена — команда приняла меры. Спасибо!`
@@ -29,7 +25,6 @@ export function createUserReports({ db, config, audit, notifications }) {
   const dir = path.join(config.dataDir, 'report-media');
   fs.mkdirSync(dir, { recursive: true });
 
-  /** Приложить к жалобе сообщения, которые участник прислал автору жалобы (чужие и свои — нельзя). */
   function attachMessages(reportId, reporter, target, ids) {
     let added = 0;
     for (const mid of ids) {
@@ -41,10 +36,6 @@ export function createUserReports({ db, config, audit, notifications }) {
     return added;
   }
 
-  /**
-   * Создаёт жалобу. messageIds — выделенные в чате сообщения нарушителя (до 20).
-   * Если жалоба на этого участника уже открыта, новые сообщения дописываются к ней.
-   */
   function create(reporter, target, { category, reason, messageIds = [] }, { ip } = {}) {
     if (!target) throw new HttpError(404, 'Участник не найден');
     if (target.id === reporter.id) throw new HttpError(400, 'Нельзя пожаловаться на самого себя');
@@ -75,7 +66,6 @@ export function createUserReports({ db, config, audit, notifications }) {
     });
   }
 
-  /** Прикрепить фото: только автор жалобы, один раз, в течение 15 минут после отправки. */
   async function attachImage(reporter, reportId, buf) {
     const rep = db.get('SELECT * FROM user_reports WHERE id = ? AND reporter_id = ?', reportId, reporter.id);
     if (!rep) throw new HttpError(404, 'Жалоба не найдена');
@@ -103,7 +93,6 @@ export function createUserReports({ db, config, audit, notifications }) {
       .map((r) => ({ ...r, messages: db.all('SELECT * FROM user_report_messages WHERE report_id = ? ORDER BY message_id', r.id) }));
   }
 
-  /** Закрыть жалобу. Автор жалобы получает уведомление с решением и комментарием команды. */
   function close(staff, id, action, { ip, comment = '' } = {}) {
     const rep = db.get('SELECT r.*, t.username target FROM user_reports r JOIN users t ON t.id = r.target_id WHERE r.id = ?', id);
     if (!rep) throw new HttpError(404, 'Жалоба не найдена');
@@ -116,7 +105,6 @@ export function createUserReports({ db, config, audit, notifications }) {
     return rep;
   }
 
-  /** Жалобы, которые отправил участник: на профили и на сообщения форума. */
   function mine(userId) {
     const users = db.all(`SELECT 'user' kind, r.id, r.category, r.reason, r.status, r.admin_comment, r.created_at, r.resolved_at, r.image_file,
         t.username target, (SELECT COUNT(*) FROM user_report_messages m WHERE m.report_id = r.id) msg_count

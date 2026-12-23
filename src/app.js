@@ -48,11 +48,9 @@ import { createStaffBadges } from './services/staffBadges.js';
 export function createApp(overrides = {}, { logger = console, exchangeAdapters = null, rateSource = null, telegramApi = null } = {}) {
   const config = loadConfig(overrides);
   const db = openDb(config.dbPath);
-  // выбранные анимированные рамки аватаров — в память, их рисует view.avatar()
   view.setAvatarFrames(db.all("SELECT username, avatar_frame FROM users WHERE avatar_frame <> ''"));
   const settings = createSettings(db);
   const audit = createAudit(db);
-  // Правовые документы, уровни и справочники — из базы (до всего, что считает уровни)
   const content = createContent({ db, audit });
   const ledger = createLedger(db, settings);
   const mailer = createMailer(config.mail, logger);
@@ -60,7 +58,6 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
   const automod = createAutomod({ settings, audit, HttpError: util.HttpError });
   const users = createUsers({ db, config, ledger, settings, audit, mailer, automod });
   const forum = createForum({ db, ledger, settings, notifications, audit, automod });
-  // Синхронизация уровней при старте: кто уже набрал опыт на новый уровень, получит уведомление.
   for (const { id } of db.all('SELECT id FROM users WHERE is_system = 0 AND level_override IS NULL')) forum.checkLevelUp(id);
   const friends = createFriends({ db, config, notifications, audit });
   const chats = createChats({ db, config, notifications, friends, audit });
@@ -72,7 +69,6 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
   const chain = config.chain.mode === 'abium' ? createAbiumChain(config.chain, logger) : createChain(config.chain, logger);
   const native = createNativeNode(config.chain);
   const telegram = createTelegram({ db, config, chain, audit, tickets, logger, api: telegramApi });
-  // Уведомления сайта и события (новые тикеты, заявки на вывод, итоги раздачи) — в Telegram
   notifications.onPush((userId, n) => telegram.forwardNotification(userId, n));
   audit.onLog((action, e) => telegram.onAudit(action, e));
   users.onSecurityNotice((u, text) => telegram.notifySecurity(u, text));
@@ -94,11 +90,8 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
 
   app.use(securityHeaders(config));
   app.use(compression());
-  // Ссылки на css/js всегда с ?v=хеш содержимого, поэтому статику можно кешировать на год.
   const statics = { maxAge: config.production ? '365d' : 0, immutable: config.production, fallthrough: true, index: false };
-  // Публичные картинки (иконка токена для MetaMask) можно загружать с других источников.
   app.use('/static/img', (req, res, next) => { res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'); res.setHeader('Access-Control-Allow-Origin', '*'); next(); });
-  // Публичный JSON-RPC: кошельки и dApp обращаются к нему с других источников (без cookie).
   app.use('/rpc', (req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -107,7 +100,6 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
     if (req.method === 'OPTIONS') return res.status(204).end();
     next();
   });
-  // Стикеры с надписью: на английской версии — английская надпись (public/emoji/en)
   app.get('/static/emoji/:file', (req, res, next) => {
     const f = path.basename(req.params.file);
     const en = path.join(ROOT, 'public/emoji/en', f);
@@ -124,7 +116,6 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
   for (const f of ['inter', 'manrope', 'jetbrains-mono']) {
     app.use(`/static/fonts/${f}`, express.static(path.join(ROOT, 'node_modules', '@fontsource', f, 'files'), { ...statics, maxAge: '30d' }));
   }
-  // Загруженные аватарки/шапки: только WebP со случайными именами, без выполнения и без MIME-угадывания
   app.use('/media', express.static(media.dir, {
     maxAge: '30d', immutable: true, index: false, fallthrough: true,
     setHeaders: (res) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Security-Policy', "default-src 'none'"); res.setHeader('Content-Type', 'image/webp'); },
@@ -133,8 +124,6 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
   app.use(express.urlencoded({ extended: false, limit: '100kb', parameterLimit: 50 }));
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
-  // Язык: cookie lang (переключатель /lang/en, /lang/ru) или язык браузера. При en страницы, JSON и скрипты
-  // переводятся по словарю src/i18n (см. lib/i18n.js).
   app.get('/lang/:code', (req, res) => {
     const code = LANGS.includes(req.params.code) ? req.params.code : 'ru';
     res.cookie('lang', code, { maxAge: 365 * 86400_000, sameSite: 'lax', secure: config.secureCookies, path: '/' });
@@ -142,7 +131,7 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
     try {
       const ref = new URL(String(req.get('referer') ?? ''), config.siteUrl);
       if (ref.origin === new URL(config.siteUrl).origin && !ref.pathname.startsWith('/lang/')) back = ref.pathname + ref.search;
-    } catch { /* без возврата */ }
+    } catch { }
     if (typeof req.query.next === 'string' && /^\/(?!\/)/.test(req.query.next)) back = req.query.next;
     res.redirect(303, back);
   });
@@ -176,8 +165,6 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
   app.use(csrf(config));
   app.use(loadSession(ctx));
 
-  // Общие данные для шаблонов
-  // Метка версии статики: меняется при любом изменении css/js, поэтому браузер не держит старые файлы из кеша.
   const assetV = (() => {
     const h = crypto.createHash('sha1');
     for (const dir of ['public/css', 'public/js', 'public/build'].filter((d) => fs.existsSync(path.join(ROOT, d)))) {
@@ -185,18 +172,15 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
     }
     return h.digest('hex').slice(0, 10);
   })();
-  // Собранная статика (npm run build): минифицированные стили и скрипты, 3D-сцены с three.js в одном файле.
-  // Без сборки (разработка) отдаются исходники.
   const built = fs.existsSync(path.join(ROOT, 'public/build/app.css'));
   const assetRu = (file) => (built ? `/static/build/${path.basename(file)}` : `/static/${file}`);
-  // английская версия сайта получает скрипты с переведёнными строками
   const asset = (file) => (file.endsWith('.js') && !/(scene|coin)\.js$/.test(file) && util.isEn() ? `/static/i18n/en/${path.basename(file)}` : assetRu(file));
   app.use((req, res, next) => {
     res.locals.u = util;
     res.locals.assetV = assetV;
     res.locals.asset = asset;
     res.locals.v = view;
-    res.locals.tgBot = telegram.botName; // пусто, пока бот не настроен
+    res.locals.tgBot = telegram.botName;
 
     res.locals.path = req.path;
     res.locals.query = req.query;
@@ -214,12 +198,10 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
     res.locals.flash = null;
     const flash = req.cookies?.abm_flash;
     if (flash) {
-      try { res.locals.flash = JSON.parse(Buffer.from(flash, 'base64url').toString('utf8')); } catch { /* ignore */ }
+      try { res.locals.flash = JSON.parse(Buffer.from(flash, 'base64url').toString('utf8')); } catch { }
       res.clearCookie('abm_flash', { path: '/' });
     }
-    /** Сообщение после редиректа (PRG). */
     res.flash = (type, text) => res.cookie('abm_flash', Buffer.from(JSON.stringify({ type, text })).toString('base64url'), { httpOnly: true, sameSite: 'lax', secure: config.secureCookies, path: '/', maxAge: 60_000 });
-    /** Рендер страницы внутри общего каркаса. */
     res.page = (view, data = {}) => {
       res.render(`pages/${view}`, data, (err, body) => {
         if (err) return next(err);
@@ -245,8 +227,6 @@ export function createApp(overrides = {}, { logger = console, exchangeAdapters =
 
   app.use((req, res, next) => next(util.notFound()));
 
-  // Ошибки: формы получают сообщение обратно, API — JSON, остальное — страница ошибки.
-  // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
     if (err.name === 'ZodError') { err.status = 400; err.expose = true; err.message = err.issues?.[0]?.message ?? 'Проверьте форму'; }
     if (err.type === 'entity.too.large') { err.status = 413; err.message = 'Слишком большой запрос'; }

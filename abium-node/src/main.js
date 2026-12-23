@@ -1,4 +1,3 @@
-// Запуск ноды Abium: ключи → генезис → цепь → JSON-RPC → производство блоков.
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig, genesisFor } from './config.js';

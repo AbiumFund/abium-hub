@@ -17,7 +17,6 @@ export function authRoutes({ users, audit, limits, config, telegram }) {
     telegram?.notifyLogin(user, { ip: clientIp(req), ua: req.get('user-agent') });
   };
 
-  // ---------- Вход через Telegram (DEV-31): подтверждение кнопкой в боте ----------
   const TG_COOKIE = 'abm_tg';
   const tgCookieOpts = { httpOnly: true, sameSite: 'lax', secure: config.secureCookies, path: '/login', maxAge: 5 * 60_000 };
   r.post('/login/telegram', limits.login, (req, res) => {
@@ -28,7 +27,7 @@ export function authRoutes({ users, audit, limits, config, telegram }) {
   });
   r.post('/login/telegram/check', (req, res) => {
     let c = {};
-    try { c = JSON.parse(req.cookies[TG_COOKIE] ?? '{}'); } catch { /* ignore */ }
+    try { c = JSON.parse(req.cookies[TG_COOKIE] ?? '{}'); } catch { }
     if (!telegram?.enabled || !c.id) return res.json({ status: 'missing' });
     const r2 = telegram.checkLogin(c.id, c.b);
     if (r2.status !== 'approved') return res.json({ status: r2.status });
@@ -36,7 +35,6 @@ export function authRoutes({ users, audit, limits, config, telegram }) {
     const user = r2.user;
     if (!user) return res.json({ status: 'missing' });
     if (user.totp_enabled) {
-      // Telegram заменяет пароль, но не второй фактор: код 2FA всё равно спрашиваем
       const s = users.createSession(user.id, { mfaPending: true, ip: clientIp(req), ua: req.get('user-agent') });
       setSessionCookie(res, config, { ...s, remember: false });
       res.cookie('abm_2fa', JSON.stringify({ remember: !!c.remember, next: safeNext(c.next) }), { httpOnly: true, sameSite: 'lax', secure: config.secureCookies, path: '/login', maxAge: 5 * 60_000 });
@@ -54,7 +52,7 @@ export function authRoutes({ users, audit, limits, config, telegram }) {
 
   r.post('/register', limits.register, async (req, res) => {
     await handleForm('auth/register', { title: 'Регистрация' }, async () => {
-      if (req.body.website_url) throw new HttpError(400, 'Проверьте форму'); // ловушка для ботов (скрытое поле)
+      if (req.body.website_url) throw new HttpError(400, 'Проверьте форму');
       const data = parse(registerSchema, req.body);
       const user = await users.register(data, { ip: clientIp(req) });
       startSession(req, res, user, true);
@@ -74,7 +72,6 @@ export function authRoutes({ users, audit, limits, config, telegram }) {
       const user = await users.authenticate(data.login, data.password, { ip: clientIp(req) });
       const remember = data.remember === 'on';
       if (user.totp_enabled) {
-        // Пароль верный, но нужен второй фактор: выдаём короткую «ожидающую» сессию (5 минут).
         const s = users.createSession(user.id, { mfaPending: true, ip: clientIp(req), ua: req.get('user-agent') });
         setSessionCookie(res, config, { ...s, remember: false });
         res.cookie('abm_2fa', JSON.stringify({ remember, next: safeNext(req.body.next) }), { httpOnly: true, sameSite: 'lax', secure: config.secureCookies, path: '/login', maxAge: 5 * 60_000 });
@@ -103,7 +100,7 @@ export function authRoutes({ users, audit, limits, config, telegram }) {
         throw new HttpError(400, 'Неверный код', { fields: { code: 'Неверный код' } });
       }
       let opts = { remember: false, next: '/me' };
-      try { opts = { ...opts, ...JSON.parse(req.cookies.abm_2fa ?? '{}') }; } catch { /* ignore */ }
+      try { opts = { ...opts, ...JSON.parse(req.cookies.abm_2fa ?? '{}') }; } catch { }
       res.clearCookie('abm_2fa', { path: '/login' });
       users.destroySession(req.session.token);
       startSession(req, res, req.pendingUser, !!opts.remember);
@@ -151,13 +148,12 @@ export function authRoutes({ users, audit, limits, config, telegram }) {
     res.redirect('/me');
   });
 
-  // Проверка доступности логина/почты для живой подсказки в форме регистрации.
   r.get('/register/check', limits.api, (req, res) => {
     const name = String(req.query.username ?? '');
     const mail = String(req.query.email ?? '');
     const out = {};
     if (name) out.username = !users.byName(name);
-    if (mail && emailRule.safeParse(mail).success) out.email = true; // не раскрываем занятость почты
+    if (mail && emailRule.safeParse(mail).success) out.email = true;
     res.json(out);
   });
 

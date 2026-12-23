@@ -1,4 +1,3 @@
-// Abium Hub — 3D-сцена главной: бегемотик, сфера блоков и «река вкладов» (поток светящихся капель), управляемые курсором и скроллом.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -10,8 +9,6 @@ function webglOk() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
-// Если WebGL не поднялся или видеокарта сбросила контекст (бывает на 4K при большом буфере) —
-// убираем 3D и показываем статичную картинку, а не пустое место.
 function fallback() { document.documentElement.classList.remove('has-3d', 'will-3d'); canvas?.remove(); }
 if (canvas && webglOk()) { try { start(); } catch (e) { console.warn('3D отключено:', e); fallback(); } } else fallback();
 
@@ -35,10 +32,9 @@ function start() {
   const rim = new THREE.PointLight(0xb18cff, 40, 30); rim.position.set(5, -2, -3); scene.add(rim);
   scene.add(new THREE.AmbientLight(0x8fb0ff, 0.25));
 
-  // ---------- В центре сферы — бегемотик Abium (талисман сообщества) ----------
   const world = new THREE.Group();
   scene.add(world);
-  const core = new THREE.Group();   // живёт в сцене (не крутится вместе со сферой), повторяет позицию world
+  const core = new THREE.Group();
   scene.add(core);
   const hippo = new THREE.Group();
   core.add(hippo);
@@ -47,19 +43,17 @@ function start() {
   const dark = new THREE.MeshPhysicalMaterial({ color: 0x0b1220, roughness: 0.15, clearcoat: 1 });
   const white = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.2, clearcoat: 1 });
   const ball = (r, mat, pos, sc = [1, 1, 1], seg = 40) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.round(seg * 0.6)), mat); m.position.set(...pos); m.scale.set(...sc); return m; };
-  // голова и мордочка
   hippo.add(ball(0.62, skin, [0, 0.05, 0], [1, 0.92, 0.9], 56));
   hippo.add(ball(0.46, snoutSkin, [0, -0.25, 0.4], [1.22, 0.8, 0.86], 56));
   for (const sx of [-1, 1]) {
-    hippo.add(ball(0.055, dark, [sx * 0.16, -0.13, 0.79], [1, 0.75, 0.5], 20));                 // ноздри
-    hippo.add(ball(0.1, new THREE.MeshBasicMaterial({ color: 0xf2a5b8, transparent: true, opacity: 0.75 }), [sx * 0.44, -0.12, 0.43], [1, 0.6, 0.35], 20)); // румянец
+    hippo.add(ball(0.055, dark, [sx * 0.16, -0.13, 0.79], [1, 0.75, 0.5], 20));
+    hippo.add(ball(0.1, new THREE.MeshBasicMaterial({ color: 0xf2a5b8, transparent: true, opacity: 0.75 }), [sx * 0.44, -0.12, 0.43], [1, 0.6, 0.35], 20));
     const ear = new THREE.Group();
     ear.position.set(sx * 0.4, 0.55, 0.02); ear.rotation.z = -sx * 0.35;
     ear.add(ball(0.13, skin, [0, 0, 0], [0.85, 1, 0.55], 24));
     ear.add(ball(0.075, pink, [0, 0, 0.05], [0.8, 1, 0.4], 20));
     hippo.add(ear);
   }
-  // глаза: белок, зрачок, блик — в группе, чтобы моргать и смотреть на курсор
   const eyes = [], pupils = [], ears = hippo.children.filter((c) => c.isGroup);
   for (const sx of [-1, 1]) {
     const eye = new THREE.Group();
@@ -71,11 +65,9 @@ function start() {
     eye.add(pupil);
     hippo.add(eye); eyes.push(eye); pupils.push(pupil);
   }
-  // улыбка
   const smile = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.017, 8, 28, Math.PI), dark);
   smile.position.set(0, -0.36, 0.76); smile.rotation.set(0.35, 0, Math.PI);
   hippo.add(smile);
-  // маленький значок ABM на макушке — светящаяся «нода»
   const glow = ball(0.07, new THREE.MeshBasicMaterial({ color: 0x8fb0ff }), [0, 0.66, 0.12], [1, 1, 1], 20);
   hippo.add(glow);
   hippo.scale.setScalar(1.55);
@@ -84,9 +76,8 @@ function start() {
   const winV = new THREE.Vector3();
   let blinkAt = 1.5, blink = 0, hop = 0;
 
-  // ---------- Блоки: глифы рисуем на canvas (иконки сообщества) ----------
   const GLYPHS = [
-    'M16 7.5 8.5 24M16 7.5 23.5 24M11.2 18h9.6', // логотип A (в координатах 32)
+    'M16 7.5 8.5 24M16 7.5 23.5 24M11.2 18h9.6',
     'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
     'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z',
     'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4',
@@ -129,7 +120,6 @@ function start() {
   for (let i = 0; i < N; i++) {
     const mat = i % 7 === 3 ? accentMat : mats[(i * 5) % mats.length];
     const mesh = new THREE.Mesh(blockGeo, mat);
-    // Сфера Фибоначчи — равномерное покрытие
     const y = 1 - (i / (N - 1)) * 2;
     const r = Math.sqrt(1 - y * y);
     const th = golden * i;
@@ -143,8 +133,6 @@ function start() {
     blocks.push({ mesh, sphere, sphereQ, scatter, scatterQ, push: new THREE.Vector3(), spin: rand(-0.6, 0.6), phase: rand(0, 6.3) });
   }
 
-  // ---------- Река вкладов: мягкий поток светящихся капель + плывущие кубики ----------
-  // Вместо металлической цепи — спокойная «река» в цветах сайта: без бликов и резкого свечения.
   function dotTexture() {
     const c = document.createElement('canvas'); c.width = c.height = 64;
     const g = c.getContext('2d');
@@ -160,7 +148,6 @@ function start() {
   const drops = [];
   const palette = [new THREE.Color(0x5b8cff), new THREE.Color(0x8fb0ff), new THREE.Color(0x8c9cff), new THREE.Color(0xb9c7ec)];
   for (let i = 0; i < DROPS; i++) {
-    // Плотнее к середине русла, реже к берегам
     const lane = (Math.random() + Math.random() + Math.random()) / 1.5 - 1;
     const c = palette[i % palette.length].clone().multiplyScalar(0.55 + Math.random() * 0.45);
     dropCol.set([c.r, c.g, c.b], i * 3);
@@ -173,13 +160,11 @@ function start() {
   const river = new THREE.Points(dropGeo, dropMat);
   river.frustumCulled = false;
   scene.add(river);
-  // Мягкая дымка: те же капли крупными полупрозрачными пятнами — река светится ровно, без бликов
   const hazeMat = new THREE.PointsMaterial({ size: 0.7, map: dropMat.map, vertexColors: true, transparent: true, opacity: 0.05, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
   const haze = new THREE.Points(dropGeo, hazeMat);
   haze.frustumCulled = false;
   scene.add(haze);
 
-  // Плывущие по реке кубики-«вклады»: матовые, в палитре лого
   const FLOATS = 16;
   const floatGeo = new RoundedBoxGeometry(0.26, 0.26, 0.26, 3, 0.07);
   const floatMats = [0x8c9cff, 0x4a56e2, 0xb9c7ec].map((c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.55, metalness: 0, clearcoat: 0.3, sheen: 0.5, sheenColor: new THREE.Color(0xb9cbff) }));
@@ -189,12 +174,6 @@ function start() {
     return { mesh: m, u0: i / FLOATS + Math.random() * 0.03, lane: (Math.random() - 0.5) * 1.1, spin: (Math.random() - 0.5) * 0.8, phase: Math.random() * 6.3, scale: 0.75 + Math.random() * 0.5 };
   });
 
-  // Три траектории (длины ~25):
-  // A — герой: диагональ снизу слева вверх направо, под заголовком;
-  // B — блок «Направления»: справа, огибает сферу и не заходит за список слева;
-  // C — блок «Поток»: горизонталь в нижней трети, под карточками.
-  // Концы каждой траектории продлены на 20 единиц по касательной далеко за экран:
-  // капли переходят с конца на начало за краями, поэтому поток не рвётся.
   const EXT = 20;
   const mk = (pts) => {
     const v = pts.map((p) => new THREE.Vector3(...p));
@@ -205,7 +184,6 @@ function start() {
   const curveA = mk([[-12, -4.2, 0.4], [-6.5, -3.3, 1.8], [-2, -2.4, 2.6], [2.5, -1.2, 2.4], [7, 0.6, 1], [12, 2.6, -0.8]]);
   const curveB = mk([[7.8, 10, -2], [4.6, 5, 0.6], [3.2, 1.2, 2.2], [3.4, -2.2, 2], [5, -6, 0.4], [8.3, -10.5, -2]]);
   const curveC = mk([[-12.5, -2.9, 0.8], [-6, -2.6, 2], [0, -2.75, 2.6], [6, -2.6, 2], [12.5, -2.9, 0.8]]);
-  // Кривые заранее разбиты на таблицы точек и касательных — в кадре только интерполяция.
   const SAMPLES = 600;
   const table = (curve) => {
     const pts = new Float32Array((SAMPLES + 1) * 3), tans = new Float32Array((SAMPLES + 1) * 3);
@@ -220,7 +198,6 @@ function start() {
   const W3 = [0, 0, 0];
   const pos = new THREE.Vector3(), tan = new THREE.Vector3(), side = new THREE.Vector3();
   const FWD = new THREE.Vector3(0, 0, 1);
-  /** Точка и касательная смешанной траектории в параметре u. */
   function sampleRiver(u) {
     const f = u * SAMPLES, i0 = Math.floor(f), i1 = Math.min(SAMPLES, i0 + 1), fr = f - i0;
     pos.set(0, 0, 0); tan.set(0, 0, 0);
@@ -234,12 +211,11 @@ function start() {
       }
     }
     tan.normalize();
-    side.crossVectors(tan, FWD).normalize(); // поперёк русла в плоскости экрана
+    side.crossVectors(tan, FWD).normalize();
   }
   const X = new THREE.Vector3(1, 0, 0), tmpV = new THREE.Vector3();
   const qSpin = new THREE.Quaternion(), eSpin = new THREE.Euler();
 
-  // ---------- Ввод ----------
   const pointer = new THREE.Vector2(0, 0);
   const pointerTarget = new THREE.Vector2(0, 0);
   const ray = new THREE.Raycaster();
@@ -250,7 +226,7 @@ function start() {
   }, { passive: true });
   addEventListener('pointerleave', () => { pointerActive = false; });
 
-  let form = 0;           // 0 — россыпь, 1 — сфера
+  let form = 0;
   let formTarget = 1;
   let reassembleAt = 0;
   const hero = document.querySelector('[data-hero]');
@@ -261,16 +237,13 @@ function start() {
   });
   addEventListener('keydown', (e) => { if (e.key === ' ' && document.activeElement === document.body && scrollY < innerHeight * 0.5) { e.preventDefault(); hero?.click(); } });
 
-  // ---------- Размер и скролл ----------
   let W = 0, H = 0, mobile = false, mobileTopPx = 200, mobileScale = 0.5;
   function resize() {
     W = innerWidth; H = innerHeight; mobile = W < 900;
-    // Положение сферы на телефоне берём из CSS: середина зарезервированной над текстом области
     const pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hero-3d-space')) || 0;
     const headerH = document.querySelector('.header')?.getBoundingClientRect().bottom || 70;
     mobileTopPx = headerH + (pad || 230) / 2 + 8;
     mobileScale = Math.min(0.55, Math.max(0.36, W / 720));
-    // Буфер не больше ~4K (8,3 Мп): на 4K-мониторах с масштабом 150–200 % иначе выходило 6720×3780 и больше
     const cap = matchMedia('(max-width: 760px)').matches ? 1.5 : 1.75;
     renderer.setPixelRatio(Math.max(0.75, Math.min(devicePixelRatio, cap, Math.sqrt(3840 * 2160 / (W * H)))));
     renderer.setSize(W, H, false);
@@ -287,7 +260,6 @@ function start() {
     scrollP = scrollY / Math.max(1, H);
     const end = zoneEnd ? (zoneEnd.getBoundingClientRect().top + scrollY) / H : 3;
     let fade = THREE.MathUtils.clamp((end - scrollP - 0.05) / 0.45, 0, 1);
-    // На телефоне 3D уходит, как только начинается текст ниже героя — не перекрывает списки и карточки
     if (mobile) fade = Math.min(fade, THREE.MathUtils.clamp(1 - (scrollP - 0.25) / 0.35, 0, 1));
     canvas.style.opacity = String(fade);
     visible = fade > 0.01;
@@ -309,12 +281,9 @@ function start() {
     form += (formTarget - form) * (1 - Math.exp(-dt * (formTarget > form ? 1.6 : 4)));
     pointer.lerp(pointerTarget, 1 - Math.exp(-dt * 6));
 
-    // Фазы скролла: 0 — герой, 1 — список направлений, 2 — светящаяся цепь
     const p1 = smooth(0.15, 1, scrollP);
     const p2 = smooth(0.95, 1.6, scrollP);
     const heroX = mobile ? 0 : 2.9;
-    // На телефоне сфера стоит над заголовком: центр — на высоте mobileTopPx от верха экрана (место под неё
-    // резервирует CSS .x-hero-in padding-top), чтобы не перекрывать текст.
     const unitsPerPx = (2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / H;
     const mobileY = (H / 2 - mobileTopPx) * unitsPerPx;
     world.position.set(
@@ -328,7 +297,6 @@ function start() {
     const s = THREE.MathUtils.lerp(mobile ? mobileScale : 0.9, mobile ? mobileScale * 0.6 : 0.78, p1);
     world.scale.setScalar(s);
 
-    // Бегемотик: следит за курсором, моргает, покачивается, подпрыгивает при пересборке
     core.position.copy(world.position);
     core.scale.setScalar(s);
     hippo.rotation.y = THREE.MathUtils.lerp(hippo.rotation.y, pointer.x * 0.55, 1 - Math.exp(-dt * 4));
@@ -338,7 +306,7 @@ function start() {
     hippo.position.y = Math.sin(t * 1.6) * 0.06 + Math.sin(hop * Math.PI) * 0.35;
     if (t > blinkAt) { blink = 1; blinkAt = t + 2.5 + Math.random() * 3; }
     blink = Math.max(0, blink - dt * 7);
-    const surprised = 1 - form; // в россыпи глаза круглее
+    const surprised = 1 - form;
     for (const e of eyes) { e.scale.set(1 + surprised * 0.2, Math.max(0.08, 1 - Math.sin(blink * Math.PI)) * (1 + surprised * 0.25), 1); }
     for (const pu of pupils) pu.position.set(pointer.x * 0.035, pointer.y * 0.03, 0);
     ears.forEach((e, i) => { e.rotation.x = Math.sin(t * 3 + i) * 0.12 + Math.sin(hop * Math.PI) * 0.4; });
@@ -346,7 +314,6 @@ function start() {
     glow.scale.setScalar(pulse);
     halo.scale.setScalar(1 + Math.sin(t * 2.2) * 0.06);
 
-    // Луч курсора в локальных координатах «мира» — блоки отталкиваются
     let localRay = null;
     if (pointerActive && !mobile) {
       ray.setFromCamera(pointer, camera);
@@ -366,7 +333,6 @@ function start() {
           b.push.lerp(dir.multiplyScalar((1.3 - d) * 1.1), 0.2);
         } else b.push.multiplyScalar(0.92);
       } else b.push.multiplyScalar(0.92);
-      // «Окошко» к бегемотику: кубики, проходящие прямо перед ним, расступаются и уменьшаются
       winV.copy(tmpV).applyQuaternion(world.quaternion);
       const front = THREE.MathUtils.smoothstep(winV.z / Math.max(winV.length(), 0.001), 0.55, 0.9) * k;
       tmpV.multiplyScalar(1 + front * 0.45);
@@ -376,7 +342,6 @@ function start() {
       if (k < 0.98) b.mesh.rotateOnAxis(X, t * b.spin * (1 - k));
     }
 
-    // Река: капли текут вдоль смешанной траектории, слегка колышутся и расходятся по ширине русла.
     const mixAB = smooth(0.3, 0.95, scrollP);
     const mixBC = smooth(1.2, 1.7, scrollP);
     W3[0] = (1 - mixAB) * (1 - mixBC); W3[1] = mixAB * (1 - mixBC); W3[2] = mixBC;
@@ -396,7 +361,6 @@ function start() {
     dropMat.size = 0.17 + p2 * 0.04;
     hazeMat.opacity = 0.05 + p2 * 0.03;
     for (const f of floats) {
-      // На узком экране плывущие кубики проходят прямо по тексту — там их не показываем
       f.mesh.visible = !mobile;
       if (mobile) continue;
       const u = (f.u0 + t * 0.0032) % 1;

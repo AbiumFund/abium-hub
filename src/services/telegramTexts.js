@@ -1,4 +1,3 @@
-// Тексты Telegram-бота Abium Hub на русском и английском. Без эмодзи: каждое сообщение — картинка с подписью.
 export const escHtml = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 const e = escHtml;
 const onOff = (on, l) => (on ? (l === 'en' ? 'on' : 'вкл') : (l === 'en' ? 'off' : 'выкл'));
@@ -208,7 +207,6 @@ export const T = {
   },
 };
 
-// Картинка к сообщению. Баннеры с русским текстом — только для русского языка.
 export const IMG = {
   welcome: { ru: 'welcome', en: 'hippo' }, help: 'chat', unknown: 'chat', lang: 'chat', settings: 'chat',
   linked: 'linked', balance: 'coin', wallet: 'coin', me: 'face', reward: { ru: 'reward', en: 'coin' },
@@ -220,7 +218,6 @@ export const IMG = {
 };
 export const imgFor = (key, l) => { const v = IMG[key] ?? 'chat'; return typeof v === 'string' ? v : v[l] ?? v.ru; };
 
-// Подпись кнопки → { действие, язык кнопки }. Старые подписи (с эмодзи) остаются рабочими у тех, у кого клавиатура ещё старая.
 export const ACTIONS = {};
 for (const [lang, t] of Object.entries(T)) for (const [k, v] of Object.entries(t.kb)) ACTIONS[v] = { cmd: k, lang };
 for (const [v, k] of Object.entries({ '💰 Баланс': 'balance', '🌐 Сеть': 'net', '🔔 Уведомления': 'settings', '🌍 Язык': 'lang', '❓ Помощь': 'help',

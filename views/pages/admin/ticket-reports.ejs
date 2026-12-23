@@ -2,7 +2,6 @@
   const R = rep.totals;
   const dur = (ms) => { if (ms == null) return '—'; const h = ms / 3600000; return h < 1 ? Math.max(1, Math.round(ms / 60000)) + ' мин' : h < 48 ? h.toFixed(1).replace('.0', '') + ' ч' : (h / 24).toFixed(1).replace('.0', '') + ' дн.'; };
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
-  // График: созданные / закрытые по дням и линия бэклога
   const W = 720, H = 200, P = 26;
   const daily = rep.daily;
   const maxBar = Math.max(1, ...daily.map((d) => Math.max(d.created, d.resolved)));

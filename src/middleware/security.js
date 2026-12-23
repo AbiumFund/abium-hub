@@ -4,7 +4,6 @@ import { rateLimit } from 'express-rate-limit';
 import { hmac, randomToken, safeEqual } from '../lib/crypto.js';
 import { HttpError, clientIp } from '../lib/util.js';
 
-/** Заголовки безопасности + строгая CSP с nonce: никакого inline-JS, всё только с нашего домена. */
 export function securityHeaders(config) {
   return [
     (req, res, next) => { res.locals.nonce = crypto.randomBytes(16).toString('base64'); next(); },
@@ -15,7 +14,6 @@ export function securityHeaders(config) {
           defaultSrc: ["'self'"],
           scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.nonce}'`],
           styleSrc: ["'self'"],
-          // Только атрибуты style="--h: 210" для цветов аватаров/разделов; в пользовательском HTML style вырезается санитайзером.
           styleSrcAttr: ["'unsafe-inline'"],
           imgSrc: ["'self'", 'data:'],
           fontSrc: ["'self'"],
@@ -38,17 +36,12 @@ export function securityHeaders(config) {
   ];
 }
 
-// CSRF-cookie живёт столько же, сколько «долгая» сессия: после перезапуска браузера формы не ломаются.
 const CSRF_COOKIE_MS = 30 * 24 * 3600 * 1000;
 export const cookieNames = (config) => ({
   session: config.secureCookies ? '__Host-abm_sid' : 'abm_sid',
   csrf: config.secureCookies ? '__Host-abm_csrf' : 'abm_csrf',
 });
 
-/**
- * CSRF: «подписанный double-submit». В cookie — случайное значение, в форме/заголовке —
- * HMAC(secret, cookie). Плюс проверка Origin/Referer для всех небезопасных методов.
- */
 export function csrf(config) {
   const names = cookieNames(config);
   const site = new URL(config.siteUrl);
@@ -65,16 +58,12 @@ export function csrf(config) {
       res.cookie(names.csrf, fresh, { httpOnly: true, sameSite: 'lax', secure: config.secureCookies, path: '/', maxAge: CSRF_COOKIE_MS });
       res.locals.csrfToken = hmac(config.secret, `csrf:${fresh}`);
     };
-    // Публичный JSON-RPC сети Abium не использует сессию и cookie — CSRF к нему не относится.
     if (req.path === '/rpc') return next();
     if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
 
     let origin = req.get('origin') ?? null;
     if (!origin && req.get('referer')) { try { origin = new URL(req.get('referer')).origin; } catch { origin = 'invalid'; } }
     const allowed = new Set([site.origin, `${req.protocol}://${req.get('host')}`]);
-    // Ошибку не отдаём сразу: её поднимет csrfEnforce() после подготовки шаблонов, чтобы показать нормальную страницу.
-    // Временные туннели (localhost.run и т. п.) меняют домен: разрешаем HTTPS-источники с заданным суффиксом.
-    // Токен CSRF при этом всё равно обязателен.
     const suffixOk = (o) => { try { const u = new URL(o); return u.protocol === 'https:' && config.originSuffixes.some((s) => u.hostname.endsWith(s)); } catch { return false; } };
     if (origin && !allowed.has(origin) && !suffixOk(origin)) req.csrfError = new HttpError(403, 'Запрос с чужого сайта отклонён');
     const sent = req.get('x-csrf-token') ?? req.body?._csrf;

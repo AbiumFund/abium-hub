@@ -1,6 +1,3 @@
-// Abium Hub — мультяшная 3D-монета ABM в стиле талисмана-бегемотика.
-// Toon-заливка ступенями, толстый контур, блики-полоски, звёздочки, «пружинящий» бросок.
-// Монету можно крутить мышью/пальцем (с инерцией), клик — подбросить. Без WebGL остаётся SVG-логотип.
 import * as THREE from 'three';
 
 const stage = document.querySelector('[data-coin]');
@@ -9,7 +6,6 @@ const webglOk = () => { try { const c = document.createElement('canvas'); return
 
 const INK = '#0b1220';
 
-// ---------- Рисунок сторон: плоские цвета, толстые обводки ----------
 function faceCanvas(side) {
   const S = 1024, C = S / 2, c = document.createElement('canvas');
   c.width = c.height = S;
@@ -17,11 +13,9 @@ function faceCanvas(side) {
   g.translate(C, C);
   g.lineCap = 'round'; g.lineJoin = 'round';
   const circle = (r, fill, stroke, w) => { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.lineWidth = w; g.strokeStyle = stroke; g.stroke(); } };
-  // бортик и поле
   circle(C, '#5b8cff');
   circle(452, '#8fb0ff', INK, 22);
   circle(392, '#a9c2ff');
-  // мультяшная тень-полумесяц снизу справа и блик-полоски сверху слева
   g.save(); g.beginPath(); g.arc(0, 0, 392, 0, Math.PI * 2); g.clip();
   g.fillStyle = '#86a6f7'; g.beginPath(); g.arc(0, 0, 392, 0, Math.PI * 2); g.arc(-60, -70, 380, 0, Math.PI * 2, true); g.fill('evenodd');
   g.fillStyle = 'rgba(255,255,255,.6)';
@@ -29,14 +23,12 @@ function faceCanvas(side) {
   g.fillRect(-420, -300, 900, 46); g.fillRect(-420, -228, 900, 18);
   g.restore(); g.restore();
   circle(392, null, INK, 14);
-  // заклёпки-ноды по бортику
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2, r = 482;
     g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r, 13, 0, Math.PI * 2);
     g.fillStyle = i % 2 ? '#c9d8ff' : '#ffffff'; g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke();
   }
   if (side === 'front') {
-    // эмблема Abium: толстая «A» из трёх нод с обводкой
     const top = [0, -200], l = [-150, 190], r = [150, 190];
     const path = () => { g.beginPath(); g.moveTo(...l); g.lineTo(...top); g.lineTo(...r); g.moveTo(-90, 80); g.lineTo(90, 80); };
     path(); g.lineWidth = 104; g.strokeStyle = INK; g.stroke();
@@ -46,7 +38,6 @@ function faceCanvas(side) {
       g.beginPath(); g.arc(x - 22, y - 22, 16, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill();
     });
   } else {
-    // реверс: мордочка бегемотика Abium (по центру поля)
     g.translate(0, 25);
     const ell = (x, y, rx, ry, fill, w = 16) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); if (w) { g.lineWidth = w; g.strokeStyle = INK; g.stroke(); } };
     ell(-170, -205, 62, 70, '#7489bd'); ell(170, -205, 62, 70, '#7489bd');
@@ -98,10 +89,8 @@ function start() {
   const ramp = toonRamp();
   const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap: ramp, ...extra });
   const inkMat = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
-  // Контур «как в мультфильме»: та же форма чуть больше, вывернутая наизнанку и залитая тушью
   const outline = (mesh, k) => { const o = new THREE.Mesh(mesh.geometry, inkMat); o.scale.setScalar(k); mesh.add(o); return mesh; };
 
-  // ---------- Монета ----------
   const R = 1.45, T = 0.36;
   const spinner = new THREE.Group(), squash = new THREE.Group(), coin = new THREE.Group();
   squash.add(coin); spinner.add(squash); scene.add(spinner);
@@ -112,7 +101,6 @@ function start() {
   coin.add(body);
   const ink = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.07, R + 0.07, T + 0.1, 96, 1), inkMat);
   ink.rotation.x = Math.PI / 2; coin.add(ink);
-  // рифлёный гурт — тёмные «зубчики» по ребру
   const notches = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.03, T * 0.6), new THREE.MeshBasicMaterial({ color: 0x2c4fa8 }), 48);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
   for (let i = 0; i < 48; i++) {
@@ -123,7 +111,6 @@ function start() {
   }
   coin.add(notches);
 
-  // ---------- Окружение: тень на «полу», пунктирная орбита с нодами, звёздочки ----------
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: 0x5b8cff, transparent: true, opacity: 0.22, depthWrite: false }));
   shadow.position.set(0, -2.05, -0.5); scene.add(shadow);
 
@@ -148,7 +135,6 @@ function start() {
     stars.push({ s, a: Math.random() * Math.PI * 2, r: 2.1 + Math.random() * 1.1, y: (Math.random() - 0.5) * 3, ph: Math.random() * 6, vx: 0, vy: 0, burst: 0 });
   }
 
-  // ---------- Ввод: драг с инерцией, наклон за курсором, клик — подбросить ----------
   let angle = -0.4, vel = 0.5, dragging = false, lastX = 0, moved = 0;
   let flip = 0, flipFrom = 0, flipTo = 0, land = 0, nextFlip = 4;
   const tilt = new THREE.Vector2(), tiltTarget = new THREE.Vector2();
@@ -172,7 +158,6 @@ function start() {
     stars.forEach((st) => { st.burst = 1; st.vx = Math.cos(st.a) * (2 + Math.random() * 2); st.vy = 1 + Math.random() * 2.5; });
   }
 
-  // ---------- Размер и цикл ----------
   const resize = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   new ResizeObserver(resize).observe(stage);
   resize();
@@ -186,7 +171,6 @@ function start() {
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
     tilt.lerp(tiltTarget, 1 - Math.exp(-dt * 5));
 
-    // бросок: присед → полёт с вращением → приземление с «пружинкой»
     let sx = 1, sy = 1, lift = 0;
     if (flip > 0) {
       flip = Math.min(1, flip + dt / 1.3);
@@ -243,5 +227,4 @@ function start() {
   document.documentElement.classList.add('has-coin');
 }
 
-// Запуск в конце модуля (после объявления констант); при сбое WebGL остаётся SVG-логотип
 if (stage && webglOk()) { try { start(); } catch (err) { console.warn('ABM coin:', err); document.documentElement.classList.remove('will-3d'); } } else document.documentElement.classList.remove('will-3d');

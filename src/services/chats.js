@@ -8,11 +8,6 @@ import { emojiPlain } from '../lib/emoji.js';
 import { avatar } from '../lib/view.js';
 import { MESSAGE_MAX, REACTIONS, EDIT_WINDOW } from './friends.js';
 
-/**
- * Беседы (групповые чаты).
- * Роли: owner — создатель (один), admin — управляет участниками и закреплёнными, member — пишет.
- * Друга добавляют в беседу сразу; остальным приходит приглашение, которое нужно принять.
- */
 export const CHAT_MAX_MEMBERS = 200;
 export const CHAT_FILE_RE = /^gm-\d+-[\w-]+\.webp$/;
 const TITLE_MAX = 64;
@@ -26,7 +21,7 @@ const RANK = { owner: 3, admin: 2, member: 1 };
 export function createChats({ db, config, notifications, friends, audit }) {
   const mediaDir = path.join(config?.dataDir ?? 'data', 'dm-media');
   fs.mkdirSync(mediaDir, { recursive: true });
-  const typing = new Map(); // chatId -> Map(userId -> время)
+  const typing = new Map();
   const normBody = (text) => String(text ?? '').replace(/\r\n?/g, '\n').trim();
   const online = (u) => Boolean(u && !u.hide_online && u.last_seen_at && Date.now() - u.last_seen_at < ONLINE_MS);
   const nameOf = (u) => u?.display_name || u?.username || 'удалённый участник';
@@ -35,7 +30,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
   const memberRow = (chatId, userId) => db.get('SELECT * FROM chat_members WHERE chat_id = ? AND user_id = ?', chatId, userId);
   const activeCount = (chatId) => db.get("SELECT COUNT(*) c FROM chat_members WHERE chat_id = ? AND status = 'active'", chatId).c;
 
-  /** Беседа и членство `me` в ней; без активного членства — 404 (существование чужих бесед не раскрываем). */
   function access(me, chatId, { allowInvited = false } = {}) {
     const chat = chatRow(chatId);
     const m = chat && memberRow(chat.id, me.id);
@@ -44,14 +38,12 @@ export function createChats({ db, config, notifications, friends, audit }) {
   }
   const assertRole = (m, role, text = 'Это могут только администраторы беседы') => { if (RANK[m.role] < RANK[role]) throw new HttpError(403, text); };
 
-  /** Системное сообщение («X добавил(а) Y»). */
   function sys(chatId, actorId, body) {
     const t = now();
     db.run("INSERT INTO chat_messages(chat_id, sender_id, kind, body, created_at, updated_at) VALUES (?, ?, 'system', ?, ?, ?)", chatId, actorId, body, t, t);
     db.run('UPDATE chats SET updated_at = ? WHERE id = ?', t, chatId);
   }
 
-  // ---------- Сообщения: оформление для шаблона и JSON ----------
   function decorate(rows, meId) {
     const users = new Map();
     const userOf = (id) => {
@@ -106,7 +98,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
   }
   const visible = 'NOT EXISTS (SELECT 1 FROM chat_hidden h WHERE h.user_id = ? AND h.message_id = m.id)';
 
-  /** Пригласить или сразу добавить одного участника. Возвращает 'added' | 'invited' | 'already'. */
   function addOne(me, chat, target) {
     if (!target || target.is_system || target.status === 'banned') throw new HttpError(400, `@${target?.username ?? '?'}: этого участника нельзя добавить`);
     if (target.id === me.id) return 'already';
@@ -122,7 +113,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       ON CONFLICT(chat_id, user_id) DO UPDATE SET role = 'member', status = excluded.status, invited_by = excluded.invited_by, joined_at = excluded.joined_at, muted = 0, pinned_at = NULL`,
     chat.id, target.id, direct ? 'active' : 'invited', me.id, direct ? t : null, t);
     if (direct) {
-      // новые участники видят историю с момента вступления непрочитанной только с этой точки
       const last = db.get('SELECT COALESCE(MAX(id), 0) id FROM chat_messages WHERE chat_id = ?', chat.id).id;
       db.run('UPDATE chat_members SET last_read_id = ? WHERE chat_id = ? AND user_id = ?', last, chat.id, target.id);
       sys(chat.id, me.id, `@${me.username} добавил(а) @${target.username}`);
@@ -138,7 +128,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
     access,
     get: chatRow,
 
-    // ---------- Беседа ----------
     create(me, { title, about = '', members = [] }) {
       const t0 = normBody(title).replace(/\s+/g, ' ');
       if (!t0) throw new HttpError(400, 'Введите название беседы');
@@ -159,7 +148,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       });
     },
 
-    /** Беседа с участниками — для шапки и панели «Информация». */
     details(me, chatId) {
       const { chat, m } = access(me, chatId, { allowInvited: true });
       const members = db.all(`SELECT ${USER_COLS}, cm.role, cm.status, cm.joined_at, cm.invited_by FROM chat_members cm JOIN users u ON u.id = cm.user_id
@@ -186,7 +174,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       return chatRow(chat.id);
     },
 
-    /** Добавить участников (друзей — сразу, остальных — приглашением). Писать в беседу может любой её участник. */
     addMembers(me, chatId, targets) {
       const { chat } = access(me, chatId);
       const list = [...new Map(targets.filter(Boolean).map((u) => [u.id, u])).values()].slice(0, 50);
@@ -210,7 +197,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       db.run("DELETE FROM chat_members WHERE chat_id = ? AND user_id = ? AND status = 'invited'", Number(chatId), me.id);
     },
 
-    /** Исключить участника или отозвать приглашение. Владелец — кого угодно, администратор — обычных участников. */
     removeMember(me, chatId, target) {
       const { chat, m } = access(me, chatId);
       if (!target) throw new HttpError(404, 'Участник не найден');
@@ -226,7 +212,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       return 'removed';
     },
 
-    /** Назначить или снять администратора, передать владение (только владелец). */
     setRole(me, chatId, target, role) {
       const { chat, m } = access(me, chatId);
       assertRole(m, 'owner', 'Роли меняет только владелец беседы');
@@ -248,7 +233,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       return role;
     },
 
-    /** Выйти. Владелец передаёт беседу администратору или самому давнему участнику; пустая беседа удаляется. */
     leave(me, chatId) {
       const { chat, m } = access(me, chatId);
       db.tx(() => {
@@ -269,7 +253,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       return 'left';
     },
 
-    /** Ссылка-приглашение: создать (или пересоздать) и отключить. Только администраторы. */
     inviteLink(me, chatId, { reset = false } = {}) {
       const { chat, m } = access(me, chatId);
       assertRole(m, 'admin');
@@ -301,8 +284,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       return chat;
     },
 
-    // ---------- Список ----------
-    /** Беседы участника с последним сообщением и числом непрочитанных. */
     list(userId) {
       return db.all(`SELECT c.id, c.title, c.hue, c.created_at, cm.role, cm.muted, cm.pinned_at chat_pinned, cm.last_read_id,
           (SELECT COUNT(*) FROM chat_members x WHERE x.chat_id = c.id AND x.status = 'active') members,
@@ -327,7 +308,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
         WHERE cm.user_id = ? AND cm.status = 'invited' ORDER BY cm.created_at DESC LIMIT 50`, userId);
     },
     invitationCount: (userId) => db.get("SELECT COUNT(*) c FROM chat_members cm JOIN chats c ON c.id = cm.chat_id AND c.deleted_at IS NULL WHERE cm.user_id = ? AND cm.status = 'invited'", userId).c,
-    /** Непрочитанные во всех беседах без звука не считаются (как и в личных). */
     unreadTotal: (userId) => db.get(`SELECT COUNT(*) c FROM chat_members cm JOIN chats c ON c.id = cm.chat_id AND c.deleted_at IS NULL
         JOIN chat_messages m ON m.chat_id = cm.chat_id AND m.id > cm.last_read_id AND m.kind = 'text' AND m.deleted_at IS NULL AND (m.sender_id IS NULL OR m.sender_id <> cm.user_id)
         WHERE cm.user_id = ? AND cm.status = 'active' AND cm.muted = 0`, userId).c,
@@ -346,7 +326,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       return { pinned: Boolean(p?.pinned_at), muted: Boolean(p?.muted) };
     },
 
-    // ---------- Сообщения ----------
     send(me, chatId, text, { replyTo = null } = {}) {
       const { chat } = access(me, chatId);
       const body = normBody(text);
@@ -383,14 +362,12 @@ export function createChats({ db, config, notifications, friends, audit }) {
       db.run('UPDATE chat_members SET last_read_id = ? WHERE chat_id = ? AND user_id = ?', id, chat.id, me.id);
       return one(me.id, id);
     },
-    /** Путь к фото, если `meId` — активный участник беседы. */
     photoPath(meId, file) {
       if (!CHAT_FILE_RE.test(file)) return null;
       const m = db.get(`SELECT 1 FROM chat_messages m JOIN chat_members cm ON cm.chat_id = m.chat_id AND cm.user_id = ? AND cm.status = 'active'
         WHERE m.image_file = ? AND m.deleted_at IS NULL`, meId, file);
       return m ? path.join(mediaDir, file) : null;
     },
-    /** Пересланные сообщения: уже проверенные копии из личной переписки или другой беседы. */
     insertForwarded(me, chatId, items) {
       const { chat } = access(me, chatId);
       friends.antiSpam(me.id);
@@ -407,7 +384,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       db.run('UPDATE chats SET updated_at = ? WHERE id = ?', t, chat.id);
       return ids;
     },
-    /** Сообщения беседы для пересылки (проверка, что они видны `me`). */
     forwardSource(me, chatId, ids) {
       const { chat } = access(me, chatId);
       return ids.map((id) => {
@@ -430,7 +406,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       if (body !== m.body) db.run('UPDATE chat_messages SET body = ?, edited_at = ?, updated_at = ? WHERE id = ?', body, now(), now(), m.id);
       return one(me.id, m.id);
     },
-    /** Закреплять в беседе могут администраторы и владелец. */
     pin(me, chatId, id, on = true) {
       const { chat, m: mem } = access(me, chatId);
       assertRole(mem, 'admin', 'Закреплять сообщения могут администраторы беседы');
@@ -453,7 +428,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       touch(m.id);
       return one(me.id, m.id);
     },
-    /** 'me' — скрыть у себя (любые), 'all' — удалить у всех (свои; администратор — любые, кроме сообщений владельца). */
     deleteMessages(me, chatId, ids, scope) {
       const { chat, m: mem } = access(me, chatId);
       const list = [...new Set((Array.isArray(ids) ? ids : []).map((x) => Number.parseInt(x, 10)).filter((x) => x > 0))].slice(0, 100);
@@ -521,7 +495,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       const last = db.get('SELECT COALESCE(MAX(id), 0) id FROM chat_messages WHERE chat_id = ?', chat.id).id;
       db.run('UPDATE chat_members SET last_read_id = MAX(last_read_id, ?) WHERE chat_id = ? AND user_id = ?', last, chat.id, me.id);
     },
-    /** До какого id мои сообщения прочитал хоть кто-то из участников (две галочки, как в Telegram). */
     readUpTo: (meId, chatId) => db.get("SELECT COALESCE(MAX(last_read_id), 0) m FROM chat_members WHERE chat_id = ? AND user_id <> ? AND status = 'active'", chatId, meId).m,
 
     setTyping(me, chatId) {
@@ -529,7 +502,6 @@ export function createChats({ db, config, notifications, friends, audit }) {
       if (!typing.has(chat.id)) typing.set(chat.id, new Map());
       typing.get(chat.id).set(me.id, now());
     },
-    /** Кто сейчас печатает (кроме меня): имена до трёх человек. */
     typingNames(meId, chatId) {
       const map = typing.get(chatId);
       if (!map) return [];

@@ -10,7 +10,6 @@ const POST_COOLDOWN_MS = 8_000;
 const isStaff = (u) => u && (u.role === 'admin' || u.role === 'moderator');
 
 export function createForum({ db, ledger, settings, notifications, audit, automod }) {
-  /** Сколько ABM учитывается для доступа в закрытые разделы: внутренний баланс + баланс привязанного кошелька. */
   const holdings = (u) => (u ? u.balance + (u.onchain_balance ?? 0) : 0);
 
   function canView(cat, u) {
@@ -19,9 +18,7 @@ export function createForum({ db, ledger, settings, notifications, audit, automo
     if (cat.min_abm > 0 && !isStaff(u) && holdings(u) < cat.min_abm) return false;
     return true;
   }
-  /** Хватает ли ABM, чтобы писать в раздел. Порог действует для всех, включая команду. */
   const hasEnough = (cat, u) => !cat?.min_abm || holdings(u) >= cat.min_abm;
-  /** Писать (темы и ответы) можно, только если раздел виден и на балансе не меньше порога раздела. */
   function canWrite(cat, u) {
     return !!u && canView(cat, u) && hasEnough(cat, u);
   }
@@ -56,7 +53,6 @@ export function createForum({ db, ledger, settings, notifications, audit, automo
     return { total, rows };
   }
 
-  /** Лента последних тем из разделов, видимых пользователю. */
   function latestThreads(u, { limit = 10, offset = 0, sort = 'latest' } = {}) {
     const visible = categories(u).filter((c) => !c.locked_for_me).map((c) => c.id);
     if (!visible.length) return { total: 0, rows: [] };
@@ -98,7 +94,6 @@ export function createForum({ db, ledger, settings, notifications, audit, automo
     }
   }
 
-  /** Повышение уровня: уведомление, когда участник впервые достигает нового уровня. */
   function checkLevelUp(userId) {
     const u = db.get('SELECT id, post_count, thread_count, reputation, level_override, level_reached, is_system FROM users WHERE id = ?', userId);
     if (!u || u.is_system || u.level_override) return null;

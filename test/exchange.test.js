@@ -5,7 +5,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { createApp } from '../src/app.js';
 
-// DEV-13: оплата находится сама по уникальной сумме счёта, без ввода хеша.
 test('покупка ABM: автопоиск оплаты по сумме счёта и автозачисление', async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'abium-ex-'));
   const ADDR = '0x1111111111111111111111111111111111111111';

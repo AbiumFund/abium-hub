@@ -1,6 +1,3 @@
-// Собирает все русские фразы сайта (шаблоны, сервер, браузерные скрипты) и сверяет их с переводом.
-// Запуск: node scripts/i18n-extract.mjs            — список фраз без перевода
-//         node scripts/i18n-extract.mjs --json f   — записать недостающие в файл (ключ → "")
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +6,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CYR = /[А-Яа-яЁё]/;
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
 
-/** Строковые литералы JS-кода (без комментариев). Шаблонные строки: ${...} → {}. */
 export function jsStrings(code) {
   const out = [];
   let i = 0, prev = '';
@@ -31,7 +27,7 @@ export function jsStrings(code) {
           let depth = 1, k = j + 2; const start = k;
           while (k < n && depth) {
             const ch = code[k];
-            if (ch === '`' || ch === "'" || ch === '"') { // вложенные строки
+            if (ch === '`' || ch === "'" || ch === '"') {
               const q = ch; k++;
               while (k < n && code[k] !== q) { if (code[k] === '\\') k++; k++; }
             } else if (ch === '{') depth++; else if (ch === '}') depth--;
@@ -45,7 +41,6 @@ export function jsStrings(code) {
       out.push(s); i = j + 1; prev = 'str'; continue;
     }
     if (c === '/' && /[(,=:[!&|?{};+\-*%<>~^]$|^$|return$|typeof$/.test(prev.trim() ? prev : '')) {
-      // регулярное выражение
       let j = i + 1, cls = false;
       while (j < n && (code[j] !== '/' || cls) && code[j] !== '\n') { if (code[j] === '\\') j++; else if (code[j] === '[') cls = true; else if (code[j] === ']') cls = false; j++; }
       i = j + 1; prev = 're'; continue;
@@ -56,7 +51,6 @@ export function jsStrings(code) {
   return out;
 }
 
-/** Фразы шаблона EJS: текст между тегами и атрибуты; вставки <%= %> → {}; строки внутри <% %>. */
 export function ejsStrings(src) {
   const out = [];
   const code = [];
@@ -65,7 +59,6 @@ export function ejsStrings(src) {
     return kind === '=' ? '\u0001' : kind === '-' ? '\u0002' : '\u0003';
   });
   for (const body of code) out.push(...jsStrings(body));
-  // текст между тегами
   const noScript = html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, (m) => { out.push(...jsStrings(m.replace(/^<[^>]*>|<\/[^>]*>$/g, ''))); return '\u0002'; });
   for (const t of noScript.split(/<[^>]*>|\u0002|\u0003/)) out.push(t.replace(/\u0001/g, '{}'));
   for (const m of noScript.matchAll(/\s(?:placeholder|title|aria-label|alt|value|content|data-confirm|data-[\w-]+)="([^"]*)"/g)) out.push(m[1].replace(/[\u0001\u0002\u0003]/g, '{}'));
@@ -82,7 +75,7 @@ function walk(dir, ext) {
 }
 
 export function collect() {
-  const found = new Map(); // фраза → файлы
+  const found = new Map();
   const add = (s, f) => {
     for (const part of String(s).split(/\n{2,}/)) {
       const k = norm(part);
@@ -93,7 +86,6 @@ export function collect() {
   };
   for (const f of walk(path.join(ROOT, 'views'), ['.ejs'])) for (const s of ejsStrings(fs.readFileSync(f, 'utf8'))) add(s, f);
   for (const f of [...walk(path.join(ROOT, 'src'), ['.js']), ...walk(path.join(ROOT, 'public/js'), ['.js'])]) {
-    // тексты Telegram-бота переведены в нём самом (ru/en), словарь сайта им не нужен
     if (f.includes('/i18n/') || /services\/telegram(Texts)?\.js$/.test(f)) continue;
     for (const s of jsStrings(fs.readFileSync(f, 'utf8'))) add(s, f);
   }

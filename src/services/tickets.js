@@ -1,5 +1,3 @@
-// Тикеты разработки: доработки, баги, задачи. Создают разработчики, главные разработчики и администраторы;
-// рассматривают и распределяют — главные разработчики и администраторы. Плюс отчётность для админ-панели.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -8,7 +6,6 @@ import { HttpError } from '../lib/util.js';
 import { randomToken } from '../lib/crypto.js';
 import { renderMarkdown } from '../lib/markdown.js';
 
-/** Типы и области тикетов — справочники в базе (content: dict.ticket_types / dict.ticket_areas). */
 export const TICKET_TYPES = [];
 export const TICKET_PRIORITIES = [
   { key: 'critical', label: 'Критический', weight: 4, slaHours: 24, color: '#ff4d6d' },
@@ -45,24 +42,18 @@ export const TICKET_FILE_RE = /^ticket-\d+-[\w-]+\.webp$/;
 const IMG_FORMATS = new Set(['jpeg', 'png', 'webp', 'gif', 'avif', 'heif']);
 const DAY = 86400000;
 
-/** Доступ к тикетам: разработчики (обычные и главные) и администраторы. */
 export const canTickets = (u) => Boolean(u && (u.role === 'admin' || (u.role === 'moderator' && Number(u.dev_rank) >= 1)));
-/** Рассматривать, назначать, менять приоритет и закрывать: главные разработчики и администраторы. */
 export const canManageTickets = (u) => Boolean(u && (u.role === 'admin' || (u.role === 'moderator' && Number(u.dev_rank) === 2)));
 export const ticketCode = (id) => `DEV-${id}`;
 
-/** Какие переходы статуса доступны участнику для этого тикета. */
 export function allowedStatuses(u, t) {
-  // Закрытый тикет (решён, отклонён, закрыт) заморожен: статус больше не меняется.
   if (!STATUS[t.status]?.open) return [];
   if (canManageTickets(u)) {
-    // Сначала — следующие шаги рабочего цикла, затем остальные.
     const flow = ['new', 'accepted', 'in_progress', 'review', 'resolved', 'rejected', 'closed'];
     const i = flow.indexOf(t.status);
     return [...flow.slice(i + 1), ...flow.slice(0, i)].filter((k) => k !== t.status);
   }
   if (!canTickets(u)) return [];
-  // Разработчик двигает только назначенные ему тикеты по рабочему циклу.
   if (t.assignee_id !== u.id) return [];
   return { accepted: ['in_progress'], in_progress: ['review'], review: ['in_progress'], new: ['in_progress'] }[t.status] ?? [];
 }
@@ -76,7 +67,6 @@ export function createTickets({ db, config, notifications, audit }) {
       (SELECT COUNT(*) FROM ticket_comments c WHERE c.ticket_id = t.id AND c.kind = 'comment') comment_count
     FROM tickets t JOIN users a ON a.id = t.author_id LEFT JOIN users s ON s.id = t.assignee_id`;
 
-  /** Срок по SLA: due_at, если задан вручную, иначе от создания по приоритету. */
   const deadlineOf = (t) => t.due_at || t.created_at + (PRIORITY[t.priority]?.slaHours ?? 168) * 3600_000;
   function decorate(t) {
     if (!t) return t;
@@ -89,7 +79,6 @@ export function createTickets({ db, config, notifications, audit }) {
   const clean = (s, max) => String(s ?? '').replace(/\r\n?/g, '\n').trim().slice(0, max);
   const pick = (map, key, def) => (Object.hasOwn(map, key) ? key : def);
 
-  /** Участники, которым можно назначать тикеты. */
   const team = () => db.all(`SELECT id, username, display_name, role, dev_rank, avatar_hue, avatar_file, is_official FROM users
     WHERE status = 'active' AND (role = 'admin' OR (role = 'moderator' AND dev_rank >= 1)) ORDER BY dev_rank DESC, role, username`);
 
@@ -101,7 +90,6 @@ export function createTickets({ db, config, notifications, audit }) {
     if (userId && userId !== actor.id) notifications.push(userId, { kind: 'ticket', actorId: actor.id, text: `${ticketCode(t.id)} «${t.title.slice(0, 60)}»: ${text}`, link: `/admin/tickets/${t.id}` });
   }
 
-  /** Закрытый тикет заморожен: никаких правок, комментариев, вложений, назначений и смены статуса. */
   function assertOpen(t) {
     if (!STATUS[t.status]?.open) throw new HttpError(409, `Тикет ${ticketCode(t.id)} закрыт: изменять и комментировать его нельзя`);
   }
@@ -138,14 +126,12 @@ export function createTickets({ db, config, notifications, audit }) {
     if (assigneeId) event(id, u.id, 'assigned', { to: assigneeId });
     audit.log('ticket.created', { actorId: u.id, targetType: 'ticket', targetId: id, ip, meta: { type, priority, area } });
     const tk = get(id);
-    // Главным разработчикам и администраторам — о новом тикете (критические и проблемы безопасности — всегда).
     const managers = db.all("SELECT id FROM users WHERE status = 'active' AND (role = 'admin' OR (role = 'moderator' AND dev_rank = 2))");
     for (const m of managers) notify(m.id, u, tk, `новый тикет · ${TYPE[type].label.toLowerCase()} · приоритет ${PRIORITY[priority].label.toLowerCase()}`);
     if (assigneeId) notify(assigneeId, u, tk, 'назначен вам');
     return tk;
   }
 
-  /** Проверить и пережать картинку в WebP. */
   async function processImage(buf) {
     if (!Buffer.isBuffer(buf) || !buf.length) throw new HttpError(400, 'Файл пустой');
     if (buf.length > 10 * 1024 * 1024) throw new HttpError(413, 'Файл больше 10 МБ');
@@ -170,7 +156,6 @@ export function createTickets({ db, config, notifications, audit }) {
     return file;
   }
 
-  /** Вложение, которое участник может менять: своё, а главный разработчик и администратор — любое. */
   function ownAttachment(u, ticketId, attId) {
     const t = load(u, ticketId);
     assertOpen(t);
@@ -180,7 +165,6 @@ export function createTickets({ db, config, notifications, audit }) {
     return { t, a };
   }
 
-  /** Заменить фото: новый файл на месте старого (порядок и автор сохраняются). */
   async function replaceAttachment(u, ticketId, attId, buf, { ip } = {}) {
     const { t, a } = ownAttachment(u, ticketId, attId);
     const { data, info } = await processImage(buf);
@@ -292,7 +276,6 @@ export function createTickets({ db, config, notifications, audit }) {
   }
   const attachments = (id) => db.all('SELECT a.*, u.username FROM ticket_attachments a JOIN users u ON u.id = a.user_id WHERE a.ticket_id = ? ORDER BY a.id', id);
 
-  /** Список с фильтрами. */
   function list(u, f = {}, { limit = 50, offset = 0 } = {}) {
     const where = []; const p = [];
     if (f.status === 'open') where.push(`t.status IN (${OPEN_SQL})`);
@@ -321,7 +304,6 @@ export function createTickets({ db, config, notifications, audit }) {
     return { total, rows };
   }
 
-  /** Короткая сводка для навигации и главной админки. */
   function summary(u) {
     const r = db.get(`SELECT
       (SELECT COUNT(*) FROM tickets WHERE status IN (${OPEN_SQL})) open,
@@ -332,9 +314,6 @@ export function createTickets({ db, config, notifications, audit }) {
     return r;
   }
 
-  /**
-   * Отчёт за период (в днях): распределения, динамика, время реакции и решения, SLA, нагрузка команды.
-   */
   function report({ days = 30 } = {}) {
     const span = Math.max(1, Math.min(365, Number(days) || 30));
     const from = now() - span * DAY;
@@ -353,7 +332,6 @@ export function createTickets({ db, config, notifications, audit }) {
 
     const dist = (list, keyList, field) => keyList.map((k) => ({ ...k, total: list.filter((t) => t[field] === k.key).length, open: list.filter((t) => t[field] === k.key && t.open).length }));
 
-    // Динамика по дням: создано / решено / открыто на конец дня
     const daysArr = [];
     for (let i = span - 1; i >= 0; i--) {
       const end = new Date(now() - i * DAY); end.setHours(23, 59, 59, 999);
@@ -415,7 +393,6 @@ export function createTickets({ db, config, notifications, audit }) {
     };
   }
 
-  /** CSV для выгрузки (Excel откроет с BOM, разделитель — точка с запятой). */
   function csv(u, f = {}) {
     const { rows } = list(u, f, { limit: 5000 });
     const iso = (ts) => (ts ? new Date(ts).toISOString().replace('T', ' ').slice(0, 16) : '');

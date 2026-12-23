@@ -1,10 +1,9 @@
-// Сеть Abium (родная монета ABM, EVM): выплаты через AbiumVault, зачисление пополнений, данные для обозревателя.
 import fs from 'node:fs';
 import path from 'node:path';
 import { ethers } from 'ethers';
 import { readKey } from '../../../abium-node/src/keystore.js';
 
-const SCALE = 10n ** 10n; // внутренний ABM — 8 знаков, в сети — 18
+const SCALE = 10n ** 10n;
 export const toWei = (units) => BigInt(units) * SCALE;
 export const fromWei = (wei) => Number(BigInt(wei) / SCALE);
 
@@ -13,7 +12,6 @@ export function createAbiumChain(cfg, logger = console) {
   const dep = JSON.parse(fs.readFileSync(path.join(dir, 'deployments.json'), 'utf8'));
   const addrs = JSON.parse(fs.readFileSync(path.join(dir, 'addresses.json'), 'utf8'));
   const provider = new ethers.JsonRpcProvider(cfg.abiumRpcUrl, dep.chainId, { staticNetwork: true, pollingInterval: 1000 });
-  // Ключ оператора выплат: из зашифрованного хранилища ноды (в разработке — из открытого файла)
   const opKey = readKey(dir, 'operator');
   const operator = new ethers.NonceManager(new ethers.Wallet(opKey, provider));
   const vault = new ethers.Contract(dep.contracts.vault.address, dep.contracts.vault.abi, operator);
@@ -34,12 +32,10 @@ export function createAbiumChain(cfg, logger = console) {
     },
     async signClaim() { return null; },
     async isClaimed(id) { return t(vault.paid(BigInt(id))); },
-    /** Выплата по одобренной заявке: ABM уходят из AbiumVault на кошелёк участника, газ платит оператор. */
     async payout({ to, amount, id }) {
       const tx = await t(vault.payout(to, toWei(amount), BigInt(id)), 15000);
       return tx.hash;
     },
-    /** Фоновая синхронизация: подтверждение выплат и зачисление пополнений. */
     async sync({ db, ledger, notifications, audit }) {
       db.exec('CREATE TABLE IF NOT EXISTS chain_sync (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
       for (const w of db.all("SELECT * FROM withdrawals WHERE status = 'approved' AND tx_hash IS NOT NULL")) {

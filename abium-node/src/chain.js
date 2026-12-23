@@ -1,5 +1,3 @@
-// Ядро сети Abium: состояние (Merkle Patricia Trie), исполнение EVM (хардфорк Prague),
-// мемпул, производство и подпись блоков (Proof of Authority, один валидатор), индексация квитанций и событий.
 import { createCustomCommon, Mainnet, Hardfork } from '@ethereumjs/common';
 import { MerkleStateManager } from '@ethereumjs/statemanager';
 import { createMPT } from '@ethereumjs/mpt';
@@ -21,7 +19,6 @@ export class RpcError extends Error {
   constructor(code, message, data) { super(message); this.code = code; this.data = data; }
 }
 
-/** Простой мьютекс: исполнение EVM и сборка блока не должны пересекаться. */
 function createLock() {
   let tail = Promise.resolve();
   return (fn) => { const run = tail.then(fn, fn); tail = run.catch(() => {}); return run; };
@@ -34,7 +31,6 @@ export async function createChain({ store, config, keys, logger = console }) {
   const lock = createLock();
   const startedAt = Date.now();
 
-  // ---------- Блоки: кэш декодированных блоков ----------
   const blockCache = new Map();
   function blockByNumber(n) {
     n = Number(n);
@@ -47,7 +43,6 @@ export async function createChain({ store, config, keys, logger = console }) {
     return b;
   }
   const hashCache = new Map();
-  /** Для опкода BLOCKHASH: EVM запрашивает только hash(). */
   const blockchain = {
     async getBlock(n) {
       n = Number(n);
@@ -64,7 +59,6 @@ export async function createChain({ store, config, keys, logger = console }) {
     return new MerkleStateManager({ trie, common });
   }
 
-  // ---------- Генезис ----------
   let head;
   const headNumber = store.meta.get('head');
   if (headNumber == null) {
@@ -100,7 +94,6 @@ export async function createChain({ store, config, keys, logger = console }) {
   const sm = await stateManagerAt(head.header.stateRoot);
   const vm = await createVM({ common, stateManager: sm, blockchain });
 
-  // ---------- Сохранение блока ----------
   function persistBlock(block, results, { burnt, rewards }) {
     const hash = bytesToHex(block.hash());
     const sig = secp256k1.sign(block.hash(), validatorKey);
@@ -144,8 +137,7 @@ export async function createChain({ store, config, keys, logger = console }) {
 
   const effectivePrice = (tx, baseFee) => (tx.type >= 2 ? baseFee + tx.getEffectivePriorityFee(baseFee) : tx.gasPrice);
 
-  // ---------- Мемпул ----------
-  const pool = new Map(); // hash -> { tx, from, nonce, tip, raw, at }
+  const pool = new Map();
   const MAX_POOL = 5000;
   const nextBaseFee = () => head.header.calcNextBaseFee();
 
@@ -196,7 +188,6 @@ export async function createChain({ store, config, keys, logger = console }) {
     return n;
   }
 
-  // ---------- Производство блоков ----------
   let producing = false;
   let lastBlockAt = Date.now();
   async function produceBlock() {
@@ -216,7 +207,6 @@ export async function createChain({ store, config, keys, logger = console }) {
           blockOpts: { putBlockIntoBlockchain: false, calcDifficultyFromHeader: parent.header },
         });
         const baseFee = parent.header.calcNextBaseFee();
-        // Очередь: по отправителям, по nonce; среди готовых — с наибольшим чаевым.
         const bySender = new Map();
         for (const [h, p] of pool) { if (!bySender.has(p.from)) bySender.set(p.from, []); bySender.get(p.from).push({ h, ...p }); }
         for (const list of bySender.values()) list.sort((a, b) => (a.nonce < b.nonce ? -1 : 1));
@@ -283,7 +273,6 @@ export async function createChain({ store, config, keys, logger = console }) {
   }
   const stopProducing = () => { clearInterval(timer); timer = null; };
 
-  // ---------- Состояние на высоте ----------
   function resolveBlockTag(tag = 'latest') {
     if (tag && typeof tag === 'object') {
       if (tag.blockHash) { const r = store.get('SELECT number FROM blocks WHERE hash = ?', lower(tag.blockHash)); if (!r) throw new RpcError(-32001, 'block not found'); return r.number; }
@@ -329,7 +318,6 @@ export async function createChain({ store, config, keys, logger = console }) {
     });
   }
 
-  /** eth_call: исполнение на копии состояния, изменения откатываются. */
   async function call(params = {}, tag) {
     return lock(async () => {
       const { sm: base, block } = await stateAt(tag);
@@ -370,7 +358,6 @@ export async function createChain({ store, config, keys, logger = console }) {
       try {
         return await vmEstimateGas(evm, { tx, sender: from, block: pseudo, skipBalance: true, skipNonce: true, skipBlockGasLimitValidation: true, skipHardForkValidation: true });
       } catch (e) {
-        // Данные revert берём из пробного вызова — чтобы кошельки показали понятную причину (как geth).
         let data = e.returnValue ? bytesToHex(e.returnValue) : undefined;
         if (!data) {
           try {
@@ -378,14 +365,13 @@ export async function createChain({ store, config, keys, logger = console }) {
             const vm2 = await createVM({ common, stateManager: s2, blockchain });
             const r = await vm2.evm.runCall({ caller: from, to: params.to ? createAddressFromString(params.to) : undefined, data: hexToBytes(params.data ?? params.input ?? '0x'), value: params.value ? BigInt(params.value) : 0n, gasLimit: BigInt(config.gasLimit), gasPrice: 0n, block: pseudo, skipBalance: true });
             if (r.execResult.exceptionError?.error === 'revert') data = bytesToHex(r.execResult.returnValue);
-          } catch { /* ignore */ }
+          } catch { }
         }
         throw new RpcError(3, `${data || /revert/i.test(e.message) ? 'execution reverted' : e.message}${data ? decodeRevert(data) : ''}`, data);
       }
     });
   }
 
-  // ---------- Чтение блоков, транзакций, квитанций, событий ----------
   const qty = (v) => bigIntToHex(BigInt(v));
   function blockJson(n, full = false) {
     const b = blockByNumber(n);
@@ -477,7 +463,6 @@ export async function createChain({ store, config, keys, logger = console }) {
     return { oldestBlock: qty(first), baseFeePerGas: baseFees, gasUsedRatio: ratios, ...(percentiles.length ? { reward: rewards } : {}), baseFeePerBlobGas: baseFees.map(() => '0x1'), blobGasUsedRatio: ratios.map(() => 0) };
   }
 
-  // ---------- Статистика для обозревателя ----------
   function stats() {
     const h = Number(head.header.number);
     const recent = store.all('SELECT number, timestamp, tx_count, gas_used FROM blocks WHERE number > ? ORDER BY number', Math.max(0, h - 100));
@@ -506,7 +491,6 @@ export async function createChain({ store, config, keys, logger = console }) {
   };
 }
 
-/** Error(string) из revert-данных — для понятных сообщений. */
 function decodeRevert(hex) {
   if (!hex || !hex.startsWith('0x08c379a0') || hex.length < 138) return '';
   try {

@@ -41,17 +41,14 @@ test('мессенджер: приглашение к диалогу без др
   let r = await a.postJson('/messenger/dm-invite/ms_ben', { note: 'по поводу тикета' });
   assert.equal(r.json().status, 'invite_sent');
   assert.equal((await a.postJson('/me/messages/ms_ben', { body: 'привет' })).status, 403);
-  // Бен видит приглашение в списке и на странице диалога
   r = await b.get('/messenger');
   assert.match(r.text, /по поводу тикета/);
   r = await b.get('/messenger/@ms_ann');
   assert.match(r.text, /приглашает вас к диалогу/);
   assert.equal((await b.postJson('/messenger/dm-invite/ms_ann/accept', {})).json().status, 'open');
-  // Теперь пишут оба, не будучи друзьями
   assert.equal((await a.postJson('/me/messages/ms_ben', { body: 'привет' })).status, 200);
   assert.equal((await b.postJson('/me/messages/ms_ann', { body: 'здравствуй' })).status, 200);
   assert.equal((await a.get('/me/messages/ms_ben/poll')).json().status, 'open');
-  // Закрыть диалог — снова нельзя
   await b.postJson('/messenger/dm-invite/ms_ann/drop', {});
   assert.equal((await a.postJson('/me/messages/ms_ben', { body: 'эй' })).status, 403);
 });
@@ -71,7 +68,6 @@ test('мессенджер: беседы — создание, друзья и �
   const res = Object.fromEntries(r.json().results.map((x) => [x.username, x.result]));
   assert.deepEqual(res, { gc_friend: 'added', gc_stranger: 'invited' });
 
-  // Друг сразу внутри и может писать; незнакомец — только приглашение
   r = await fr.postJson(`/me/chats/${id}`, { body: 'всем привет' });
   assert.equal(r.status, 200);
   const m1 = r.json().message.id;
@@ -83,7 +79,6 @@ test('мессенджер: беседы — создание, друзья и �
   assert.equal(r.status, 200);
   assert.equal((await st.postJson(`/me/chats/${id}`, { body: 'теперь да' })).status, 200);
 
-  // Опрос: сообщения других с отправителем, системные сообщения
   const poll = (await own.get(`/me/chats/${id}/poll`)).json();
   const bodies = poll.messages.map((m) => m.body);
   assert.ok(bodies.includes('всем привет') && bodies.includes('теперь да'));
@@ -93,17 +88,14 @@ test('мессенджер: беседы — создание, друзья и �
   assert.ok(poll.messages.some((m) => m.kind === 'system'));
   assert.ok(t.ctx.chats.unreadTotal(t.ctx.users.byName('gc_friend').id) >= 1);
 
-  // Права: участник не может переименовать и исключать, владелец назначает админа
   assert.equal((await fr.postJson(`/me/chats/${id}/update`, { title: 'Захват' })).status, 403);
   assert.equal((await st.postJson(`/me/chats/${id}/members/gc_friend/remove`, {})).status, 403);
   assert.equal((await own.postJson(`/me/chats/${id}/members/gc_friend/role`, { role: 'admin' })).json().role, 'admin');
   assert.equal((await fr.postJson(`/me/chats/${id}/update`, { title: 'Команда' })).json().title, 'Команда');
-  // Админ не может исключить владельца, но может участника
   assert.equal((await fr.postJson(`/me/chats/${id}/members/gc_owner/remove`, {})).status, 403);
   assert.equal((await fr.postJson(`/me/chats/${id}/members/gc_stranger/remove`, {})).status, 200);
   assert.equal((await st.get(`/me/chats/${id}/poll`)).status, 404);
 
-  // Ссылка-приглашение
   r = await own.postJson(`/me/chats/${id}/link`, {});
   const link = r.json().link;
   assert.match(link, /^\/messenger\/join\//);
@@ -112,9 +104,8 @@ test('мессенджер: беседы — создание, друзья и �
   r = await lk.postJson(link, {});
   assert.equal(r.json().id, id);
   await own.postJson(`/me/chats/${id}/link/revoke`, {});
-  assert.equal((await t.agent().get(link)).status, 302); // гость — на вход
+  assert.equal((await t.agent().get(link)).status, 302);
 
-  // Пересылка из беседы в личный диалог с другом и обратно
   r = await own.postJson('/me/forward', { from: `g:${id}`, to: 'u:gc_friend', ids: [m1] });
   assert.equal(r.json().key, 'u:gc_friend');
   const dm = (await fr.get('/me/messages/gc_owner/poll')).json();
@@ -122,19 +113,15 @@ test('мессенджер: беседы — создание, друзья и �
   const dmId = dm.messages.at(-1).id;
   r = await fr.postJson('/me/forward', { from: 'u:gc_owner', to: `g:${id}`, ids: [dmId] });
   assert.equal(r.json().key, `g:${id}`);
-  // В беседу, где тебя нет, переслать нельзя
   assert.equal((await st.postJson('/me/forward', { from: 'u:gc_owner', to: `g:${id}`, ids: [dmId] })).status, 404);
 
-  // Список чатов и живое обновление
   r = await own.get('/messenger/list');
   assert.match(r.json().html, /Команда/);
   assert.equal(typeof r.json().unread, 'number');
-  // Поиск участников
   r = await own.get('/messenger/users?q=gc_');
   assert.ok(r.json().users.some((u) => u.username === 'gc_link'));
   assert.ok(!r.json().users.some((u) => u.username === 'gc_owner'));
 
-  // Владелец выходит — владение переходит админу
   await own.postJson(`/me/chats/${id}/leave`, {});
   const info = (await fr.get(`/me/chats/${id}/info`)).json();
   assert.equal(info.role, 'owner');

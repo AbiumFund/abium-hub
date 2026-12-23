@@ -1,5 +1,3 @@
-// Abium Hub — оболочка мессенджера: список чатов, «Новый чат», панель беседы. Переписку ведёт social.js.
-// Строгая CSP: без inline-кода; пользовательский текст — только через textContent.
 (() => {
   const root = document.querySelector('[data-messenger]');
   if (!root) return;
@@ -37,7 +35,6 @@
     });
   };
 
-  // ---------- Список: поиск и вкладки ----------
   const list = $('[data-ms-list]');
   const filterIn = $('[data-ms-filter]');
   let tab = 'all';
@@ -60,10 +57,8 @@
     $$('[data-ms-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
     applyFilter();
   }));
-  // Активный чат — в видимой части списка
   requestAnimationFrame(() => { const a = $('.conv.active', list); if (a && list) list.scrollTop = Math.max(0, a.offsetTop - list.clientHeight / 3); });
 
-  // Живое обновление списка (новые сообщения, приглашения); не мешаем, пока пользователь фильтрует
   async function refreshList() {
     if (document.hidden || !list) return;
     try {
@@ -77,12 +72,11 @@
       list.scrollTop = top;
       applyFilter();
       setCounter(d.unread);
-    } catch { /* сеть моргнула */ }
+    } catch { }
   }
   setInterval(refreshList, 6000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshList(); });
 
-  // ---------- Приглашение к диалогу (не друг) ----------
   $('[data-dm-invite-open]')?.addEventListener('click', (e) => {
     const f = $('[data-dm-invite-form]');
     f?.classList.toggle('hidden');
@@ -90,7 +84,6 @@
     e.currentTarget.classList.toggle('hidden', !f?.classList.contains('hidden'));
   });
 
-  // ---------- «Новый чат»: написать участнику / собрать беседу ----------
   const dlg = $('[data-new-dialog]');
   const ncList = dlg && $('[data-nc-list]', dlg);
   const ncSearch = dlg && $('[data-nc-search]', dlg);
@@ -98,9 +91,9 @@
   const ncCreate = dlg && $('[data-nc-create]', dlg);
   const ncName = dlg && $('[data-nc-name]', dlg);
   const friendRows = ncList ? [...ncList.children] : [];
-  let mode = 'dm'; // dm | group | add
-  let addTo = 0; // id беседы для режима «Добавить участников»
-  const picked = new Map(); // username -> { name, friend }
+  let mode = 'dm';
+  let addTo = 0;
+  const picked = new Map();
 
   function setMode(m) {
     mode = m;
@@ -216,7 +209,6 @@
     errs.forEach((r) => toast(r.error, 'error'));
   }
 
-  // ---------- Панель беседы: участники, роли, ссылка, название ----------
   const info = $('[data-ms-info]');
   const chatId = info?.dataset.chatId;
   function toggleInfo(on) {
@@ -289,7 +281,6 @@
       loadInfo();
     } catch (err) { toast(err.message, 'error'); }
   });
-  // Ссылка-приглашение
   $('[data-link-make]', info ?? document)?.addEventListener('click', async () => {
     const had = Boolean($('[data-link-input]', info).value);
     if (had && !confirm('Создать новую ссылку? Старая перестанет работать.')) return;
@@ -303,7 +294,6 @@
     if (!v) return toast('Сначала создайте ссылку', 'error');
     try { await navigator.clipboard.writeText(v); toast('Ссылка скопирована'); } catch { toast('Не удалось скопировать', 'error'); }
   });
-  // Название и описание
   const ren = $('[data-rename]', info ?? document);
   if (ren && !ren.classList.contains('ro')) {
     const save = $('[data-rename-save]', ren);

@@ -1,4 +1,3 @@
-// Админ-панель: тикеты разработки и отчётность по ним.
 import express, { Router } from 'express';
 import { HttpError, clientIp, paginate } from '../lib/util.js';
 import { intParam, wantsJson } from './helpers.js';
@@ -22,7 +21,6 @@ export function ticketRoutes(ctx) {
     res.flash(type, msg);
     res.redirect(`/admin/tickets/${id}`);
   };
-  /** Действие над тикетом: ошибки проверки (4xx) из формы показываем уведомлением на странице тикета, а не страницей ошибки. */
   const action = (fn) => async (req, res) => {
     const id = intParam(req.params.id);
     try {
@@ -37,7 +35,6 @@ export function ticketRoutes(ctx) {
   const readFilters = (q) => {
     const f = Object.fromEntries(FILTERS.filter((k) => q[k]).map((k) => [k, String(q[k]).slice(0, 80)]));
     if (!q.status && !q.q && !q.overdue && q.all === undefined) f.status = 'open';
-    // Во вкладке «Новые» сверху — самые свежие, а не по приоритету (DEV-38)
     if (f.status === 'new' && !f.sort) f.sort = 'created';
     return f;
   };

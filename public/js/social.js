@@ -1,4 +1,3 @@
-// Abium Hub — друзья и личные сообщения. Без inline-кода (строгая CSP); весь пользовательский текст — через textContent.
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -45,7 +44,6 @@
     setTimeout(() => el.remove(), 4500);
   }
 
-  // ---------- Эффекты ----------
   function fly(fromEl) {
     if (reduce || !fromEl) return;
     const b = fromEl.getBoundingClientRect();
@@ -58,7 +56,6 @@
     setTimeout(() => el.remove(), 1000);
   }
 
-  /** Два бегемотика бодаются носами — «теперь вы друзья». */
   function boop(name) {
     const mark = $('.logo-mark');
     if (reduce || !mark) return;
@@ -90,7 +87,6 @@
     setTimeout(() => o.remove(), 2300);
   }
 
-  // ---------- Кнопка дружбы ----------
   function fbHtml(user, status, next) {
     const form = (action, inner, extra = '') => `<form method="post" action="/me/friends/${encodeURIComponent(user)}/${action}" data-friend-form${extra}><input type="hidden" name="_csrf" value="${esc(csrf())}"><input type="hidden" name="next" value="${esc(next)}">${inner}</form>`;
     switch (status) {
@@ -117,7 +113,6 @@
     box.classList.remove('fb-enter'); void box.offsetWidth; box.classList.add('fb-enter');
   }
 
-  /** Подпись в заблокированном чате под текущее состояние заявки. */
   const LOCK_TEXT = {
     none: ['Вы не друзья', 'Писать можно только друзьям — отправьте заявку.'],
     outgoing: ['Заявка отправлена', 'Чат откроется, как только её примут.'],
@@ -135,7 +130,6 @@
     if (fb && fb.dataset.status !== st) setFriendBtn(fb, st);
   }
 
-  // ---------- Страница друзей ----------
   const page = $('[data-friends-page]');
   function refreshSections() {
     if (!page) return;
@@ -181,7 +175,6 @@
         if (data.status === 'friends' && card.classList.contains('fr-incoming')) friendCard(card);
         removeCard(card);
       }
-      // В чате: дружба открывает переписку
       const locked = form.closest('[data-locked]');
       if (locked && data.status === 'friends') unlockChat();
       else if (locked) setLockText(data.status);
@@ -193,7 +186,6 @@
     }
   });
 
-  // Добавление по логину
   const addForm = $('[data-friend-add]');
   addForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -229,9 +221,7 @@
     }
   });
 
-  // ---------- Жалоба на участника ----------
   const dlg = $('[data-report-dialog]');
-  /** Открыть окно жалобы с приложенными сообщениями из чата (задаётся ниже, если окно есть на странице). */
   let openReportWith = null;
   let onReported = null;
   if (dlg && typeof dlg.showModal === 'function') {
@@ -265,7 +255,7 @@
       if (fileIn && !f) fileIn.value = '';
       const img = $('[data-preview]', dlg);
       img.removeAttribute('src');
-      if (file) { const fr = new FileReader(); fr.onload = () => { if (file === f) img.src = fr.result; }; fr.readAsDataURL(file); } // CSP: img-src 'self' data:
+      if (file) { const fr = new FileReader(); fr.onload = () => { if (file === f) img.src = fr.result; }; fr.readAsDataURL(file); }
       preview.classList.toggle('hidden', !file);
       empty.classList.toggle('hidden', !!file);
       fileIn.style.display = file ? 'none' : '';
@@ -323,7 +313,6 @@
     });
   }
 
-  // ---------- Счётчики в шапке ----------
   function setCounter(name, n) {
     const a = $(`[data-counter="${name}"]`);
     const c = a && $('.count', a);
@@ -341,12 +330,10 @@
     }, 25_000);
   }
 
-  // ---------- Чат ----------
   if (!chatEl) return;
   const dataEl = $('#chat-data');
   const D = JSON.parse(dataEl?.textContent || '{}');
   dataEl?.remove();
-  // Один и тот же чат для личного диалога (kind=dm) и беседы (kind=group): различаются адрес API и подписи.
   const kind = chatEl.dataset.kind === 'group' ? 'group' : 'dm';
   const isGroup = kind === 'group';
   const peer = chatEl.dataset.peer || '';
@@ -362,7 +349,7 @@
   const chatSec = chatEl.closest('.chat');
   let status = chatEl.dataset.status;
   let lastId = 0;
-  let since = Date.now() - 5000; // изменения (удаления, реакции, правки) после загрузки страницы
+  let since = Date.now() - 5000;
   let readUpTo = Number(D.readUpTo) || 0;
   let lastDay = '';
   const EDIT_WINDOW = D.editWindow ?? 48 * 3600_000;
@@ -378,15 +365,13 @@
     edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
     image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
   };
-  const store = new Map(); // id -> данные сообщения
+  const store = new Map();
   const msgOf = (id) => $(`.msg[data-id="${id}"]`, chatEl);
 
   const nearBottom = () => chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 140;
   const toBottom = (smooth = true) => chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: smooth && !reduce ? 'smooth' : 'auto' });
 
-  // Ссылки в тексте — кликабельные (только http/https, текст вставляется через textContent)
   const URL_RE = /\bhttps?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/gi;
-  // Эмодзи и стикеры (DEV-17): тот же набор и лимиты, что на форуме; картинки только из /static/emoji
   const EMO_SET = (() => { try { return JSON.parse(document.getElementById('emoji-set')?.textContent || 'null'); } catch { return null; } })();
   const EMO_UNI = EMO_SET ? new Map(Object.entries(EMO_SET.e).filter(([, v]) => v[2]).map(([k, v]) => [v[2], k])) : new Map();
   const EMO_UNI_RE = EMO_UNI.size ? new RegExp(`(${[...EMO_UNI.keys()].map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\uFE0F?`, 'gu') : null;
@@ -448,7 +433,7 @@
       el.dataset.sender = m.sender.username;
       el.classList.add('from');
       const av = document.createElement('a'); av.className = 'msg-ava'; av.href = `/u/${encodeURIComponent(m.sender.username)}`; av.tabIndex = -1;
-      av.innerHTML = m.sender.avatar; // готовая разметка аватара с сервера (имя экранировано)
+      av.innerHTML = m.sender.avatar;
       el.append(av);
       const nm = document.createElement('a'); nm.className = 'msg-name'; nm.href = av.href; nm.textContent = m.sender.name;
       nm.style.setProperty('--h', m.sender.hue);
@@ -471,7 +456,6 @@
       const a = document.createElement('a'); a.className = 'photo'; a.href = m.image.url; a.dataset.photo = '';
       const img = document.createElement('img'); img.src = m.image.url; img.alt = 'Фото'; img.loading = 'lazy';
       if (m.image.w && m.image.h) {
-        // компактный размер, как в мессенджерах: не шире 280 px и не выше 320 px, пропорции сохраняются
         const k = Math.min(1, 280 / m.image.w, 320 / m.image.h);
         const w = Math.max(120, Math.round(m.image.w * k));
         img.width = w; img.height = Math.round(m.image.h * k);
@@ -503,7 +487,6 @@
     el.append(b);
     return el;
   }
-  /** Перерисовать уже показанное сообщение (правка, реакция, удаление, закрепление). */
   function update(m, { pop = false } = {}) {
     const old = msgOf(m.id);
     if (!old) return;
@@ -560,7 +543,6 @@
     $$('.msg.mine[data-id]', chatEl).forEach((m) => { if (Number(m.dataset.id) <= n) m.classList.add('read'); });
   }
 
-  /** В беседе подряд идущие сообщения одного автора — одной группой: имя у первого, аватар у последнего. */
   function regroup() {
     if (!isGroup) return;
     const list = $$('.msg, .msg-sys, .chat-day, .unread-sep', chatEl);
@@ -573,7 +555,6 @@
     });
   }
 
-  // Первичная отрисовка
   const moreBtn = document.createElement('button');
   moreBtn.type = 'button'; moreBtn.className = 'btn btn-ghost btn-xs chat-more'; moreBtn.textContent = 'Показать раньше';
   if (D.hasMore) chatEl.append(moreBtn);
@@ -594,7 +575,6 @@
     else toBottom(false);
   });
 
-  /** Прокрутить только ленту чата (scrollIntoView двигал бы всю страницу). */
   function scrollToEl(el, smooth = true, at = 0.5) {
     const top = el.getBoundingClientRect().top - chatEl.getBoundingClientRect().top + chatEl.scrollTop;
     chatEl.scrollTo({ top: Math.max(0, top - chatEl.clientHeight * at + el.offsetHeight / 2), behavior: smooth && !reduce ? 'smooth' : 'auto' });
@@ -603,7 +583,6 @@
     scrollToEl(el);
     el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
   }
-  /** Перейти к сообщению: если оно не загружено — открыть переписку вокруг него. */
   function jump(id) {
     const el = msgOf(id);
     if (el) return flash(el);
@@ -618,7 +597,6 @@
     if (ph && !selected.size) { e.preventDefault(); openLightbox(ph.href); }
   });
 
-  // Кнопка «вниз» со счётчиком новых
   const fab = $('[data-to-bottom]');
   function updateFab() {
     const show = !nearBottom();
@@ -643,9 +621,8 @@
     if (locked) { locked.classList.remove('hidden'); setLockText(s); }
   }
 
-  // ---------- Ответ / редактирование ----------
   const ctxBox = $('[data-ctx]');
-  let ctx = null; // { mode: 'reply' | 'edit', id }
+  let ctx = null;
   let draftBeforeEdit = '';
   function setCtx(next) {
     if (ctx?.mode === 'edit' && next?.mode !== 'edit') { ta.value = draftBeforeEdit; autosize(); }
@@ -665,11 +642,10 @@
   $('[data-ctx-close]', ctxBox)?.addEventListener('click', () => setCtx(null));
   ctxBox?.addEventListener('click', (e) => { if (!e.target.closest('[data-ctx-close]') && ctx) jump(ctx.id); });
 
-  // ---------- Поле ввода: автовысота, черновики, «печатает», Enter ----------
   const DRAFT = isGroup ? `abium-draft:${chatKey}` : `abium-draft:${peer.toLowerCase()}`;
   function autosize() { if (!ta) return; ta.style.height = 'auto'; ta.style.height = `${Math.min(180, ta.scrollHeight)}px`; }
-  try { if (ta && !ta.value) { ta.value = localStorage.getItem(DRAFT) ?? ''; autosize(); } } catch { /* приватный режим */ }
-  const saveDraft = () => { try { if (ctx?.mode === 'edit') return; if (ta.value.trim()) localStorage.setItem(DRAFT, ta.value); else localStorage.removeItem(DRAFT); } catch { /* */ } };
+  try { if (ta && !ta.value) { ta.value = localStorage.getItem(DRAFT) ?? ''; autosize(); } } catch { }
+  const saveDraft = () => { try { if (ctx?.mode === 'edit') return; if (ta.value.trim()) localStorage.setItem(DRAFT, ta.value); else localStorage.removeItem(DRAFT); } catch { } };
   let typingSent = 0;
   ta?.addEventListener('input', () => {
     autosize(); saveDraft();
@@ -681,7 +657,7 @@
   ta?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); composer.requestSubmit(); return; }
     if (e.key === 'Escape' && ctx) { e.preventDefault(); setCtx(null); return; }
-    if (e.key === 'ArrowUp' && !ta.value && !ctx) { // как в Telegram: ↑ в пустом поле — изменить последнее своё
+    if (e.key === 'ArrowUp' && !ta.value && !ctx) {
       const mine = $$('.msg.mine:not(.deleted)', chatEl).reverse().map((x) => store.get(Number(x.dataset.id))).find((m) => canEdit(m));
       if (mine) { e.preventDefault(); setCtx({ mode: 'edit', id: mine.id }); }
     }
@@ -705,7 +681,6 @@
     return true;
   }
 
-  // Эмодзи — в поле ввода, стикер — сразу отдельным сообщением (набранный текст остаётся)
   const dmEmo = $('[data-dm-emoji]'), dmPop = dmEmo && $('[data-emoji-pop]', dmEmo), dmTog = composer && $('[data-emoji-toggle]', composer);
   if (dmPop && dmTog) {
     const show = (on) => { dmPop.classList.toggle('hidden', !on); dmTog.setAttribute('aria-expanded', String(on)); };
@@ -780,10 +755,8 @@
     }
   });
 
-  // ---------- Фото: кнопка, вставка из буфера, перетаскивание ----------
   const photoDlg = $('[data-photo-dialog]');
   const fileIn = $('[data-attach-input]');
-  // До 20 фото за раз, каждое не больше 10 МБ; уходят отдельными сообщениями по очереди.
   const PHOTO_MAX = 20;
   const PHOTO_MB = 10;
   let photoFiles = [];
@@ -804,7 +777,6 @@
     const more = $('[data-photo-more]', photoDlg); if (more) more.classList.toggle('hidden', n >= PHOTO_MAX);
   }
   function dropPhotos() { photoFiles = []; }
-  // превью через data:-адрес: blob: запрещён политикой безопасности сайта (CSP)
   const readUrl = (file) => new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(''); fr.readAsDataURL(file); });
   async function openPhotos(list) {
     if (!photoDlg) return;
@@ -863,7 +835,6 @@
         headers: { 'Content-Type': file.type, Accept: 'application/json', 'X-CSRF-Token': csrf(), 'X-Caption': encodeURIComponent(caption), ...(reply ? { 'X-Reply-To': String(reply) } : {}) },
       });
       const d = await res.json().catch(() => ({}));
-      // защита от флуда на сервере (5 сообщений за 2 с): подождать и повторить
       if (res.status === 429 && attempt < 4) { await pause(1200); continue; }
       if (!res.ok) throw Object.assign(new Error(d.error || `Ошибка ${res.status}`), { status: res.status });
       return d.message;
@@ -883,7 +854,6 @@
     try {
       for (const [i, p] of queue.entries()) {
         const started = Date.now();
-        // подпись и ответ — у первого фото, как у альбома
         append(await uploadPhoto(p.file, i === 0 ? caption : '', i === 0 ? reply : null));
         sent++;
         if (queue.length > 1) $('[data-photo-title]', photoDlg).textContent = `Отправлено ${sent} из ${queue.length}`;
@@ -895,7 +865,6 @@
       if (caption && caption === ta.value.trim()) { ta.value = ''; autosize(); saveDraft(); }
       if (reply) setCtx(null);
     } catch (err) {
-      // уже отправленные убираем из списка, чтобы повтор их не продублировал
       photoFiles.splice(0, sent);
       if (sent) { $('[data-photo-caption]', photoDlg).value = ''; renderPhotos(); }
       toast(sent ? `Отправлено ${sent} из ${queue.length}: ${err.message}` : err.message, 'error');
@@ -906,7 +875,6 @@
     }
   });
 
-  // Просмотр фото
   const lb = $('[data-lightbox]');
   function openLightbox(url) {
     if (!lb) return window.open(url, '_blank', 'noopener');
@@ -915,7 +883,6 @@
   }
   lb?.addEventListener('click', () => lb.close());
 
-  // ---------- Опрос: новые, изменения, «печатает», закреплённые ----------
   const presenceText = $('[data-presence-text]');
   const typingEl = $('[data-typing]');
   async function poll() {
@@ -942,12 +909,11 @@
         else status = d.status;
       }
       setCounter('messages', d.unread);
-    } catch { /* сеть моргнула — попробуем в следующий раз */ }
+    } catch { }
   }
   setInterval(poll, 2500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 
-  // Подгрузка истории
   moreBtn.addEventListener('click', async () => {
     const first = $('.msg[data-id]', chatEl);
     if (!first) return moreBtn.remove();
@@ -962,7 +928,6 @@
         if (key !== day) { day = key; frag.append(dayEl(m.created_at)); }
         frag.append(msgEl(m, { animate: false }));
       });
-      // убрать дубль разделителя дня на стыке
       const nextDay = moreBtn.nextElementSibling;
       if (nextDay?.classList.contains('chat-day') && nextDay.dataset.day === day) nextDay.remove();
       moreBtn.after(frag);
@@ -972,7 +937,6 @@
     } catch (err) { toast(err.message, 'error'); moreBtn.disabled = false; }
   });
 
-  // ---------- Закреплённые сообщения ----------
   const pinBar = $('[data-pin-bar]');
   let pins = [];
   let pinIdx = 0;
@@ -997,7 +961,7 @@
     const m = pins[pinIdx];
     if (!m) return;
     jump(m.id);
-    pinIdx = (pinIdx + 1) % pins.length; // как в Telegram: следующий клик — к предыдущему закреплённому
+    pinIdx = (pinIdx + 1) % pins.length;
     renderPin();
   });
   async function togglePin(id, on) {
@@ -1013,7 +977,6 @@
   $('[data-pin-unpin]', pinBar)?.addEventListener('click', unpinCur);
   $('[data-pin-unpin]', pinBar)?.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') unpinCur(e); });
 
-  // ---------- Поиск по переписке ----------
   const sBox = $('[data-search]');
   const sIn = $('[data-search-input]');
   const sRes = $('[data-search-results]');
@@ -1051,7 +1014,6 @@
   });
   sRes?.addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) { sRes.classList.add('hidden'); jump(Number(b.dataset.id)); } });
 
-  // ---------- Настройки диалога: закрепить, без звука ----------
   let prefs = D.prefs ?? { pinned: false, muted: false };
   $$('[data-pref]').forEach((b) => b.addEventListener('click', async () => {
     const key = b.dataset.pref;
@@ -1069,7 +1031,6 @@
     } catch (err) { toast(err.message, 'error'); }
   }));
 
-  // ---------- Выделение сообщений и действия ----------
   const bar = $('[data-select-bar]');
   const delPop = $('[data-del-pop]', bar);
   const reactPop = $('[data-react-pop]', bar);
@@ -1123,11 +1084,11 @@
     const msg = e.target.closest('.msg[data-id]');
     if (!msg || e.target.closest('a:not([data-photo]), button')) return;
     if (e.target.closest('[data-photo]') && !selected.size) return;
-    if (String(getSelection?.() ?? '').length) return; // выделяют текст — не мешаем
+    if (String(getSelection?.() ?? '').length) return;
     e.preventDefault();
     toggle(msg);
   });
-  chatEl.addEventListener('contextmenu', (e) => { // правый клик — выделить одно сообщение и показать действия
+  chatEl.addEventListener('contextmenu', (e) => {
     const msg = e.target.closest('.msg[data-id]');
     if (!msg || e.target.closest('a:not([data-photo])')) return;
     e.preventDefault();
@@ -1137,7 +1098,7 @@
     const msg = e.target.closest?.('.msg[data-id]');
     if (msg && (e.key === 'Enter' || e.key === ' ') && e.target === msg) { e.preventDefault(); toggle(msg); }
   });
-  chatEl.addEventListener('dblclick', (e) => { // двойной клик — бегемотик
+  chatEl.addEventListener('dblclick', (e) => {
     const msg = e.target.closest('.msg[data-id]:not(.deleted)');
     if (!msg || e.target.closest('button, a')) return;
     getSelection?.()?.removeAllRanges();
@@ -1145,7 +1106,6 @@
     const m = store.get(Number(msg.dataset.id));
     if (!m?.reactions?.some((r) => r.mine && r.emoji === 'hippo')) react(m.id, 'hippo');
   });
-  // Свайп влево на телефоне — ответить
   let sw = null;
   chatEl.addEventListener('touchstart', (e) => { const msg = e.target.closest('.msg[data-id]:not(.deleted)'); sw = msg ? { msg, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0 } : null; }, { passive: true });
   chatEl.addEventListener('touchmove', (e) => {
@@ -1227,7 +1187,6 @@
     if (!e.target.closest('.act-react')) reactPop?.classList.add('hidden');
   });
 
-  // Пересылка другу
   const fwd = $('[data-forward-dialog]');
   let fwdIds = [];
   function openForward(ids) {

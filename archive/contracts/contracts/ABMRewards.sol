@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: MIT
-// ARCHIVED. DO NOT DEPLOY. Not audited, has known problems, does not belong to the current Abium network.
-// В АРХИВЕ. НЕ ИСПОЛЬЗОВАТЬ. Аудита не было, есть известные проблемы, к текущей сети Abium отношения не имеет.
-// See archive/contracts/README.md
 pragma solidity ^0.8.24;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
@@ -12,11 +9,6 @@ import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
-/// @title ABMRewards — вывод ABM, заработанных на Abium Hub
-/// @notice Сервер Abium Hub после проверки заявки подписывает ваучер EIP-712 Claim(to, amount, nonce, deadline).
-///         Пользователь отправляет его сюда и получает ABM из пула контракта. Каждый nonce (= номер заявки) — один раз.
-/// @dev Защита на случай утечки ключа подписанта: лимит на один ваучер и суточный лимит пула,
-///      пауза ролью PAUSER_ROLE и отзыв роли SIGNER_ROLE администратором.
 contract ABMRewards is EIP712, AccessControl, Pausable, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
@@ -86,7 +78,6 @@ contract ABMRewards is EIP712, AccessControl, Pausable, ReentrancyGuard {
         emit LimitsChanged(maxPerClaim_, dailyLimit_);
     }
 
-    /// @notice Возврат остатка пула (например, при миграции на нативную сеть Abium).
     function withdraw(address to, uint256 amount) external onlyRole(DEFAULT_ADMIN_ROLE) {
         if (to == address(0)) revert ZeroAddress();
         token.safeTransfer(to, amount);

@@ -1,7 +1,3 @@
-// Поддержка (DEV-24): обращения участников и ответы команды, в том числе жалобы на заказы ABM.
-// Обращения про деньги (заказы, кошелёк) видят только администраторы — как и остальные денежные данные (DEV-21).
-// Защита от злоупотреблений: лимит открытых обращений и новых в сутки, не больше 5 сообщений подряд без ответа
-// команды, паузы между сообщениями, длина текста. Закрытое обращение изменить нельзя — можно создать новое.
 import { now } from '../db/index.js';
 import { HttpError } from '../lib/util.js';
 
@@ -22,7 +18,6 @@ export const SUPPORT_LIMITS = { maxOpen: 3, perDay: 10, maxBody: 2000, maxSubjec
 export function createSupport({ db, notifications, audit, mailer, config }) {
   const isAdmin = (u) => u?.role === 'admin';
   const isStaff = (u) => u?.role === 'admin' || u?.role === 'moderator';
-  /** Кто из команды может работать с обращением этой категории. */
   const staffCan = (u, cat) => isAdmin(u) || (u?.role === 'moderator' && !MONEY.has(cat));
 
   const text = (v, max, name) => {
@@ -77,7 +72,6 @@ export function createSupport({ db, notifications, audit, mailer, config }) {
 
   function get(id) { return db.get('SELECT * FROM support_requests WHERE id = ?', id); }
 
-  /** Обращение для участника (только своё) или для команды (по правам категории). */
   function view(u, id, { asStaff = false } = {}) {
     const r = db.get(`SELECT s.*, a.username, a.email, a.avatar_hue, a.avatar_file, a.display_name, a.is_official, c.username closed_by_name
       FROM support_requests s JOIN users a ON a.id = s.user_id LEFT JOIN users c ON c.id = s.closed_by WHERE s.id = ?`, id);
@@ -117,7 +111,7 @@ export function createSupport({ db, notifications, audit, mailer, config }) {
         try {
           mailer.send({ to: owner.email, subject: `Ответ поддержки по обращению #${id} — Abium Hub`,
             text: `Здравствуйте, ${owner.username}!\n\nКоманда Abium ответила на ваше обращение «${r.subject}»:\n\n${msg}\n\nОтветить: ${config.siteUrl}/me/support/${id}\n\n— Abium Hub` });
-        } catch { /* письмо не обязательно — уведомление на сайте уже есть */ }
+        } catch { }
       }
       audit.log('support.reply', { actorId: u.id, targetType: 'support', targetId: id, ip });
     } else if (r.status === 'answered') {

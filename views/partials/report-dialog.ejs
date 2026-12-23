@@ -1,4 +1,3 @@
-<%# Окно жалобы на участника. Без JS — обычная форма (без фото); social.js отправляет её с фото и анимацией. %>
 <dialog class="report-dialog" id="user-report" data-report-dialog aria-labelledby="rd-title">
   <form method="post" action="/me/report/<%= target.username %>" class="rd-form" data-user-report-form data-user="<%= target.username %>">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">

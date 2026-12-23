@@ -1,15 +1,6 @@
 import fs from 'node:fs';
 import { ethers } from 'ethers';
 
-/**
- * Связь с блокчейном.
- *
- * Сейчас токен ABM живёт как ERC-20 (контракты в /archive/contracts, decimals = 8 — как в нативной сети Abium,
- * чтобы будущий мост был 1:1). Нативная сеть Abium (abium-node) пока в разработке — для неё реализовано
- * только чтение статуса (страница «Сеть»). Когда её RPC стабилизируется, достаточно добавить сюда
- * адаптер с тем же интерфейсом: balanceOf / signClaim / verifyClaimTx / info.
- */
-
 const ERC20_ABI = [
   'function balanceOf(address) view returns (uint256)',
   'function totalSupply() view returns (uint256)',
@@ -52,7 +43,6 @@ export function createChain(cfg, logger = console) {
       mode: enabled ? 'evm' : 'off', chainId: cfg.chainId, chainName: cfg.chainName, explorerUrl: cfg.explorerUrl,
       tokenAddress: enabled ? cfg.tokenAddress : '', rewardsAddress: hasRewards ? cfg.rewardsAddress : '', decimals: 8, symbol: 'ABM',
     }),
-    /** Баланс ABM на адресе, в базовых единицах (10^-8). */
     async balanceOf(address) {
       if (!enabled) return null;
       const v = await withTimeout(token.balanceOf(address));
@@ -65,7 +55,6 @@ export function createChain(cfg, logger = console) {
         return { supply: Number(supply), cap: Number(cap) };
       } catch (e) { logger.warn?.(`[chain] tokenStats: ${e.message}`); return null; }
     },
-    /** Подпись ваучера EIP-712: пользователь сам отправляет его в контракт ABMRewards и получает ABM. */
     async signClaim({ to, amount, nonce, deadline }) {
       if (!signer) return null;
       return signer.signTypedData(domain(), CLAIM_TYPES, { to, amount: BigInt(amount), nonce: BigInt(nonce), deadline: BigInt(deadline) });
@@ -78,7 +67,6 @@ export function createChain(cfg, logger = console) {
   };
 }
 
-/** Нативная нода Abium (Go, regtest/testnet): GET /status. Cookie-авторизация для защищённых методов. */
 export function createNativeNode(cfg) {
   const url = cfg.nativeRpcUrl?.replace(/\/$/, '');
   const cookie = () => {

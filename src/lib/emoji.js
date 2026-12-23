@@ -1,9 +1,3 @@
-// Анимированные эмодзи и стикеры форума (DEV-17).
-// Только свой фиксированный набор SVG из public/emoji: пользователь не может загрузить свою картинку,
-// подставить чужой адрес или «тяжёлую» анимацию. Анимация — CSS-трансформации на стороне сайта
-// (дёшево для браузера, выключается при «уменьшении движения»), лимит на количество в одном сообщении.
-
-/** code → [подпись, класс анимации, unicode-эквивалент или null] */
 export const EMOJI = {
   wave: ['Привет', 'emo-wave', '👋'],
   point_down: ['Вниз', 'emo-bob', '👇'],
@@ -46,10 +40,6 @@ const img = (code, label, cls, sticker) => sticker
   ? `<img class="sticker ${cls}" src="/static/emoji/${code}.svg" alt="${label}" title="${label}" width="128" height="128" loading="lazy" decoding="async" draggable="false">`
   : `<img class="emo ${cls}" src="/static/emoji/${code}.svg" alt=":${code}:" title="${label}" width="22" height="22" loading="lazy" decoding="async" draggable="false">`;
 
-/**
- * Подставить картинки вместо :кодов: и известных unicode-эмодзи в уже очищенном HTML.
- * Меняется только текст между тегами и не внутри <code>/<pre>/<a>, поэтому в атрибуты и код ничего не попадает.
- */
 export function applyEmoji(html) {
   let emo = 0, st = 0;
   const parts = String(html).split(/(<[^>]+>)/);
@@ -79,11 +69,9 @@ export function applyEmoji(html) {
   return parts.join('');
 }
 
-/** Превью без картинок: стикер → «Стикер «Привет!»», эмодзи-код → unicode (список чатов, уведомления). */
 export function emojiPlain(text) {
   return String(text ?? '').replace(CODE_RE, (m, code) => (STICKERS[code] ? `Стикер «${STICKERS[code][0]}»` : EMOJI[code] ? (EMOJI[code][2] ?? EMOJI[code][0]) : m));
 }
-/** Набор для браузера (личные сообщения рисуют текст на клиенте). */
 export const emojiClientSet = () => ({
   e: Object.fromEntries(Object.entries(EMOJI).map(([k, [l, c, u]]) => [k, [l, c, u]])),
   s: Object.fromEntries(Object.entries(STICKERS).map(([k, [l, c]]) => [k, [l, c]])),

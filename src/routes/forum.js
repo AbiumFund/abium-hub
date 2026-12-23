@@ -6,7 +6,6 @@ import { HttpError, notFound, forbidden, paginate, parseAbm, clientIp, formatAbm
 import { THREADS_PER_PAGE, POSTS_PER_PAGE } from '../services/forum.js';
 import { handleForm, wantsJson, intParam } from './helpers.js';
 
-// Описание страницы для поисковиков и превью: начало первого сообщения без разметки.
 const snippet = (md, title, cat) => {
   const text = String(md).replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#>*_`~|-]+/g, ' ').replace(/\s+/g, ' ').trim();
   return (text || `${title} — обсуждение в разделе «${cat}» форума Abium`).slice(0, 160);
@@ -76,7 +75,6 @@ export function forumRoutes({ db, forum, limits, settings }) {
     const pg = paginate(total, req.query.page, POSTS_PER_PAGE);
     const { rows } = forum.posts(th.id, req.user, { offset: pg.offset });
     const posts = rows.map((p) => ({ ...p, level: levelOf(p.reputation, p), holder: p.onchain_balance >= settings.get('holder_threshold') }));
-    // Просмотры считаем не чаще раза в час на браузер.
     const seenKey = `abm_seen_${th.id}`;
     if (!req.cookies[seenKey]) { forum.bumpViews(th.id); res.cookie(seenKey, '1', { maxAge: 3600_000, httpOnly: true, sameSite: 'lax', path: `/forum/t/${th.id}` }); }
     const related = db.all('SELECT id, slug, title, reply_count FROM threads WHERE category_id = ? AND id != ? AND deleted = 0 ORDER BY last_post_at DESC LIMIT 5', th.category_id, th.id);
@@ -168,7 +166,6 @@ export function forumRoutes({ db, forum, limits, settings }) {
     res.redirect(th.deleted ? '/forum' : `/forum/t/${th.id}/${th.slug}`);
   });
 
-  // Превью markdown для редактора
   r.post('/forum/preview', requireUser, limits.api, async (req, res) => {
     const { renderMarkdown } = await import('../lib/markdown.js');
     res.json({ html: renderMarkdown(String(req.body.body ?? '').slice(0, 30000)) });

@@ -9,7 +9,6 @@ const msgJson = (m) => ({
   image: m.image ?? null, reply: m.reply ?? null,
 });
 
-/** Друзья и личные сообщения (/me/friends, /me/messages). */
 export function socialRoutes({ users, friends, userReports, limits }) {
   const r = Router();
   r.use(requireUser);
@@ -20,7 +19,6 @@ export function socialRoutes({ users, friends, userReports, limits }) {
     return u;
   };
 
-  // ---------- Друзья ----------
   r.get('/friends', (req, res) => {
     const me = req.user.id;
     res.page('me/friends', {
@@ -38,7 +36,6 @@ export function socialRoutes({ users, friends, userReports, limits }) {
   };
   const okText = { outgoing: 'Заявка отправлена', friends: 'Теперь вы друзья — можно переписываться', none: 'Готово', blocked: 'Участник заблокирован', incoming: 'Готово' };
 
-  /** Форма «добавить по логину» на странице друзей. */
   r.post('/friends', limits.write, (req, res, next) => {
     req.params.username = String(req.body.username ?? '').trim().replace(/^@/, '').slice(0, 40);
     req.params.action = 'add';
@@ -70,15 +67,12 @@ export function socialRoutes({ users, friends, userReports, limits }) {
     res.redirect(safeNext(req.body.next ?? `/u/${o.username}`));
   }
 
-  // ---------- Сообщения ----------
-  // Страница переписки переехала в мессенджер (/messenger/@логин); здесь остался API личных диалогов.
   r.get('/messages/:username', (req, res) => {
     const o = other(req);
     const at = intParam(req.query.at);
     res.redirect(301, `/messenger/@${o.username}${at ? `?at=${at}` : ''}`);
   });
 
-  /** Новые сообщения (опрос раз в несколько секунд) + статус дружбы и прочтения. */
   r.get('/messages/:username/poll', (req, res) => {
     const o = other(req);
     const me = req.user.id;
@@ -144,7 +138,6 @@ export function socialRoutes({ users, friends, userReports, limits }) {
     res.sendFile(file, (err) => { if (err && !res.headersSent) res.status(404).end(); });
   });
 
-  // ---------- Действия с сообщениями ----------
   r.post('/messages/:username/react', limits.write, (req, res) => {
     other(req);
     const m = friends.react(req.user, intParam(req.body.id), String(req.body.emoji ?? 'hippo'));
@@ -168,7 +161,6 @@ export function socialRoutes({ users, friends, userReports, limits }) {
     res.redirect(`/messenger/@${o.username}`);
   });
 
-  // ---------- Жалобы на участников ----------
   r.post('/report/:username', limits.write, (req, res, next) => {
     let o;
     try {

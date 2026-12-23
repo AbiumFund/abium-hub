@@ -1,7 +1,6 @@
 import { now } from '../db/index.js';
 import { UNIT } from '../lib/util.js';
 
-/** Стартовая структура форума — создаётся один раз, дальше админ правит разделы в панели. */
 export const DEFAULT_CATEGORIES = [
   { slug: 'news', title: 'Новости и анонсы', description: 'Официальные новости команды Abium: релизы, обновления сети, партнёрства.', icon: 'megaphone', color: '#5b8cff', staff_only: 1 },
   { slug: 'general', title: 'Общее обсуждение', description: 'Всё о проекте Abium и распределённых реестрах.', icon: 'chat', color: '#8fb0ff' },

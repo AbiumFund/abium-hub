@@ -4,7 +4,6 @@ import { startApp, registerUser } from './helpers.js';
 import { totpAt } from '../src/lib/crypto.js';
 import { UNIT } from '../src/lib/util.js';
 
-// DEV-21: защиты, добавленные по аудиту безопасности.
 test('аудит: блокировка после 5 неверных кодов 2FA, лимиты переводов и условия вывода', async () => {
   const t = await startApp();
   try {
@@ -17,7 +16,6 @@ test('аудит: блокировка после 5 неверных кодов 
     await a.get('/me/security');
     assert.equal((await a.post('/me/security/2fa/enable', { code: totpAt(secret, Math.floor(Date.now() / 30000)) })).status, 200);
 
-    // 2FA: подбор кода с одного аккаунта блокируется независимо от IP
     const b = t.agent();
     await b.get('/login');
     assert.equal((await b.post('/login', { login: 'secuser', password: 'correct horse battery' })).location, '/login/2fa');
@@ -30,7 +28,6 @@ test('аудит: блокировка после 5 неверных кодов 
     assert.equal((await c.post('/login', { login: 'secuser', password: 'correct horse battery' })).status, 429, 'вход с другого адреса тоже закрыт');
     assert.ok(t.ctx.db.get("SELECT 1 FROM notifications WHERE user_id = ? AND text LIKE '%заблокирован%'", u.id), 'владелец получил уведомление');
 
-    // Суточный лимит переводов
     const other = t.agent();
     await registerUser(other, 'receiver');
     t.ctx.settings.set('transfer_daily_max', 10 * UNIT);
@@ -40,7 +37,6 @@ test('аудит: блокировка после 5 неверных кодов 
     assert.throws(() => t.ctx.ledger.transfer(u.id, rid, 6 * UNIT), /Лимит переводов/);
     t.ctx.ledger.transfer(u.id, rid, 4 * UNIT);
 
-    // Вывод: 2FA обязательна, пауза после привязки кошелька, суточный лимит
     t.ctx.settings.set('withdraw_min_account_age_days', 0);
     const noTfa = t.ctx.users.byName('receiver');
     t.ctx.db.run("UPDATE users SET wallet_address = '0x00000000000000000000000000000000000000aa', wallet_linked_at = 1 WHERE id = ?", rid);

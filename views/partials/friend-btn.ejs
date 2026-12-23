@@ -1,7 +1,3 @@
-<%#
-  Кнопка дружбы. Работает и без JS (обычные формы); social.js перехватывает отправку и анимирует смену состояния.
-  Параметры: target (участник), fstatus: none | outgoing | incoming | friends
-%>
 <% const act = (a) => `/me/friends/${target.username}/${a}`; const next = `/u/${target.username}`; %>
 <div class="friend-btn" data-friend-btn data-user="<%= target.username %>" data-status="<%= fstatus %>">
   <% if (fstatus === 'blocked') { %>

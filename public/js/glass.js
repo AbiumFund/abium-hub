@@ -1,4 +1,3 @@
-// Liquid Glass: блик на стекле следует за курсором или пальцем (переменные --lx/--ly).
 (() => {
   const SEL = '.btn, .nav a, .card, .bal-chip, .pill, .seg a, .tabs a';
   let el = null, raf = 0, ev = null;

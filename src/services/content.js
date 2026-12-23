@@ -1,8 +1,3 @@
-// Справочные данные сайта в базе: правовые документы и реквизиты оператора, уровни и опыт,
-// справочники (категории жалоб, типы и области тикетов).
-// Начальные значения берутся из src/db/seed/content.json только для пустой базы — существующие записи
-// никогда не перезаписываются. Править можно только из админ-панели (администратор + 2FA);
-// каждая правка сохраняется в неизменяемой истории content_history и в журнале аудита.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,9 +20,7 @@ export const DICTS = {
   'dict.ticket_areas': { title: 'Области тикетов', cols: ['key', 'label'] },
 };
 
-// ---------- Безопасный HTML для правовых текстов ----------
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-/** Оставляет только <b>, <i>, <code>, <br> и ссылки на свой сайт / https / якоря. Всё остальное экранируется. */
 export function cleanHtml(input) {
   const s = String(input ?? '').replace(/&(?!(?:amp|lt|gt|quot|#\d+|nbsp|laquo|raquo|mdash|ndash);)/g, '&amp;');
   return s.split(/(<[^>]*>)/g).map((part) => {
@@ -41,12 +34,6 @@ export function cleanHtml(input) {
   }).join('');
 }
 
-// ---------- Текстовый формат редактора документа ----------
-// ## id | Заголовок раздела
-// > вступление (необязательно)
-// - пункт
-// - [warn] пункт с мерой
-// - пункт || ст. 29 (ссылка на норму)
 export function docToText(doc) {
   return doc.sections.map((s) => [
     `## ${s.id} | ${s.title}`,
@@ -98,7 +85,6 @@ const ICON_RE = /^[a-zA-Z]{1,24}$/;
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 export function createContent({ db, audit }) {
-  // Начальное заполнение пустой базы
   const seed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
   const ins = db.prepare('INSERT OR IGNORE INTO content(key, value, updated_at) VALUES (?, ?, ?)');
   for (const [k, v] of Object.entries(seed)) ins.run(k, JSON.stringify(v), now());
@@ -118,7 +104,6 @@ export function createContent({ db, audit }) {
   }
   apply();
 
-  /** Запись с историей и аудитом. Старое значение уходит в content_history. */
   function save(key, value, { actorId = null, ip = null } = {}) {
     const json = JSON.stringify(value);
     db.tx(() => {
@@ -133,16 +118,13 @@ export function createContent({ db, audit }) {
     audit.log('admin.content_changed', { actorId, targetType: 'content', ip, meta: { key } });
   }
 
-  // ---------- Правовые документы ----------
   function legal() {
     const L = isEn() ? 'en' : 'ru';
     if (legalCache[L]) return legalCache[L];
     const op = get('legal.operator') ?? {};
-    // Незаполненный реквизит (пусто или заготовка «[ИНН]») не показываем: пункт с ним скрывается целиком.
     const has = (k) => typeof op[k] === 'string' && op[k].trim() !== '' && !/^\[.*\]$/.test(op[k].trim());
     const fill = (s) => (typeof s === 'string' ? s.replace(/\{\{operator\.(\w+)\}\}/g, (_, k) => esc(has(k) ? op[k] : '')) : s);
     const usable = (s) => typeof s !== 'string' || [...s.matchAll(/\{\{operator\.(\w+)\}\}/g)].every(([, k]) => has(k));
-    // английская версия документа — из src/i18n/legal.en.json (правки в админке меняют только русскую)
     const docs = db.all("SELECT key FROM content WHERE key LIKE 'legal.doc.%'").map((r) => get(r.key))
       .map((d) => { const en = L === 'en' ? legalDocEn(d.slug) : null; return en ? { ...d, ...en, slug: d.slug, path: d.path, icon: d.icon, position: d.position } : d; })
       .sort((a, b) => a.position - b.position)
@@ -185,7 +167,6 @@ export function createContent({ db, audit }) {
     save('legal.edition', edition, who);
   }
 
-  // ---------- Уровни ----------
   const levelsText = () => get('levels').map((l) => `${l.min} | ${l.title} | ${l.color}`).join('\n');
   function saveLevels(form, who) {
     const rows = String(form.levels ?? '').replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean).map((line, i) => {
@@ -209,7 +190,6 @@ export function createContent({ db, audit }) {
     save('levels.xp_rules', xp, who);
   }
 
-  // ---------- Справочники ----------
   const dictText = (key) => get(key).map((r) => DICTS[key].cols.map((c) => r[c] ?? '').join(' | ')).join('\n');
   function saveDict(key, text, who) {
     const def = DICTS[key];
@@ -227,7 +207,6 @@ export function createContent({ db, audit }) {
       if ('color' in row && !COLOR_RE.test(row.color)) throw new HttpError(400, `Строка ${i + 1}: цвет в формате #rrggbb`);
       return row;
     });
-    // Ключи, на которые уже ссылаются жалобы и тикеты, удалять нельзя — только переименовывать.
     const missing = [...old].filter((k) => !seen.has(k));
     if (missing.length) throw new HttpError(400, `Нельзя удалить ключи: ${missing.join(', ')} — на них ссылаются записи. Можно изменить название.`);
     if (key === 'dict.report_categories' && !seen.has('other')) throw new HttpError(400, 'Нужна категория other');

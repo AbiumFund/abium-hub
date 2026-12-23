@@ -1,8 +1,3 @@
-// Хранилище ноды Abium: SQLite (node:sqlite).
-//  - kv            — узлы Merkle Patricia Trie (состояние аккаунтов, код, storage). Узлы не удаляются,
-//                    поэтому доступно состояние на любой высоте (архивная нода).
-//  - blocks/txs/logs — индекс блоков, транзакций, квитанций и событий для RPC и обозревателя.
-//  - meta           — голова цепи и служебные значения.
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -70,7 +65,7 @@ export function openStore(dataDir) {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA cache_size = -65536;');
   db.exec(SCHEMA);
-  try { fs.chmodSync(file, 0o600); } catch { /* ignore */ }
+  try { fs.chmodSync(file, 0o600); } catch { }
 
   const cache = new Map();
   const q = (sql) => { let st = cache.get(sql); if (!st) { st = db.prepare(sql); cache.set(sql, st); } return st; };
@@ -84,12 +79,10 @@ export function openStore(dataDir) {
     try { const out = fn(); depth--; db.exec('COMMIT'); return out; } catch (e) { depth--; db.exec('ROLLBACK'); throw e; }
   };
 
-  // Ключи trie хранятся как строки (hex), значения — байты или строки (как их отдаёт MPT).
   const enc = (v) => (typeof v === 'string' ? `s:${v}` : v);
   const dec = (v) => (v == null ? undefined : typeof v === 'string' ? v.slice(2) : new Uint8Array(v));
   const keyOf = (k) => (typeof k === 'string' ? k : Buffer.from(k).toString('hex'));
 
-  /** Реализация интерфейса DB из @ethereumjs/util поверх таблицы kv. */
   class TrieDB {
     async get(k) { return dec(get('SELECT v FROM kv WHERE k = ?', keyOf(k))?.v); }
     async put(k, v) { run('INSERT OR REPLACE INTO kv(k, v) VALUES (?, ?)', keyOf(k), enc(v)); }

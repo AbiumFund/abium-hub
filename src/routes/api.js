@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { requireUser } from '../middleware/auth.js';
 import { notFound } from '../lib/util.js';
 
-/** Публичный JSON API (только чтение) + /me для авторизованных. Для партнёров, ботов и мобильного клиента. */
 export function apiRoutes({ db, forum, chain, limits }) {
   const r = Router();
   r.use(limits.api);

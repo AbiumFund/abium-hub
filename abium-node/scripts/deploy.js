@@ -1,5 +1,3 @@
-// Деплой контрактов в сеть Abium (идемпотентно: уже развёрнутое не трогается).
-// Ключи читаются из data/keys и не выводятся. Результат — data/deployments.json (адреса и ABI для сайта).
 import fs from 'node:fs';
 import path from 'node:path';
 import { ethers } from 'ethers';
@@ -58,7 +56,6 @@ await deploy('wabm', 'WABM', [], 'WABM — обёрнутый ABM (ERC-20)');
 await deploy('multicall', 'AbiumMulticall', [], 'AbiumMulticall');
 await fund('vesting', vesting.address, E(3_150_000), 'Доля команды в вестинг (15%)');
 await fund('operator', operator, E(1_000), 'Газ для оператора выплат');
-// Остаток казны (≈ 40% эмиссии) — в пул наград; 100 ABM остаются казне на газ для административных действий.
 if (!out.funded?.vault) {
   const left = (await provider.getBalance(addr(keys.treasury))) - E(100);
   await fund('vault', vault.address, left, 'Пул наград сообщества (≈40%)');

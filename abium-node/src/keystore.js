@@ -1,10 +1,3 @@
-// Зашифрованное хранилище ключей сети Abium: data/keys/keystore.json.
-// Каждый ключ шифруется отдельно: scrypt(пароль, соль) → AES-256-GCM (подлинность проверяется тегом).
-// Пароль не хранится рядом с ключами. Он берётся (по порядку):
-//   1) из systemd credential  $CREDENTIALS_DIRECTORY/abium-keypass (LoadCredential=, виден только сервису);
-//   2) из файла, путь в ABIUM_KEY_PASSPHRASE_FILE;
-//   3) из переменной ABIUM_KEY_PASSPHRASE (только для разработки).
-// Модуль без внешних зависимостей: им пользуются и нода, и сайт (сайту нужен только ключ operator).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -24,7 +17,6 @@ function kdf(passphrase, salt) {
   return crypto.scryptSync(passphrase.normalize('NFKC'), salt, 32, SCRYPT);
 }
 
-/** Шифрует набор ключей { name: hex } и атомарно записывает keystore.json (права 0600). */
 export function writeKeystore(dataDir, keysHex, passphrase) {
   const entries = {};
   for (const [name, hex] of Object.entries(keysHex)) {
@@ -42,7 +34,6 @@ export function writeKeystore(dataDir, keysHex, passphrase) {
 
 export const hasKeystore = (dataDir) => fs.existsSync(keystoreFile(dataDir));
 
-/** Расшифровывает ключи (все или только перечисленные). Возвращает { name: '0x…' }. */
 export function readKeystore(dataDir, passphrase, names = null) {
   if (!passphrase) throw new Error('Ключи сети зашифрованы, но пароль хранилища не передан (ABIUM_KEY_PASSPHRASE_FILE или systemd LoadCredential=abium-keypass)');
   const ks = JSON.parse(fs.readFileSync(keystoreFile(dataDir), 'utf8'));
@@ -63,7 +54,6 @@ export function readKeystore(dataDir, passphrase, names = null) {
   return out;
 }
 
-/** Ключ для сайта: из хранилища, а без него (разработка) — из открытого файла keys/<name>.key. */
 export function readKey(dataDir, name, { env = process.env } = {}) {
   if (hasKeystore(dataDir)) return readKeystore(dataDir, readPassphrase(env), [name])[name];
   if (env.ABIUM_REQUIRE_ENCRYPTED_KEYS === '1') throw new Error('Требуются зашифрованные ключи (keystore.json), а найдены только открытые');

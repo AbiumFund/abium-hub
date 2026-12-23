@@ -64,10 +64,8 @@ test('аватар и шапка: загрузка, перекодировани
   const noCsrf = await fetch(`${t.base}/me/profile/avatar`, { method: 'POST', body: png, headers: { 'content-type': 'image/png', cookie: [...a.jar].map(([k, v]) => `${k}=${v}`).join('; ') } });
   assert.equal(noCsrf.status, 403);
 
-  // профиль показывает фото
   const page = await a.get('/u/pic_owner');
   assert.match(page.text, /class="avatar avatar-img" src="\/media\/avatar-/);
-  // повторная загрузка удаляет старый файл
   await send('avatar', png);
   assert.equal(fs.existsSync(file), false);
 });
@@ -123,7 +121,6 @@ test('анимированный аватар остаётся анимацие�
   assert.equal(meta.format, 'webp');
   assert.equal(meta.pages, 4, 'все кадры сохранены');
 
-  // неизвестная рамка не принимается, известная — сохраняется и рисуется у других
   const bad = await a.post('/me/profile', { display_name: '', bio: '', location: '', website: '', avatar_hue: '200', avatar_frame: '<script>' });
   assert.notEqual(t.ctx.users.byName('anim_owner').avatar_frame, '<script>');
   assert.ok(bad.status === 400 || bad.status === 200 || bad.status === 302);
@@ -131,7 +128,6 @@ test('анимированный аватар остаётся анимацие�
   assert.equal(t.ctx.users.byName('anim_owner').avatar_frame, 'fire');
   const seen = await v.get('/u/anim_owner');
   assert.match(seen.text, /class="av-fx fx-fire"/);
-  // снятие рамки
   await a.post('/me/profile', { display_name: '', bio: '', location: '', website: '', avatar_hue: '200', avatar_frame: '' });
   assert.doesNotMatch((await v.get('/u/anim_owner')).text, /av-fx fx-fire/);
 });

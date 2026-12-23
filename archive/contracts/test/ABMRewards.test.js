@@ -2,9 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { network } from 'hardhat';
 
-// DEV-21: ваучеры вывода ABMRewards (EIP-712) — повтор, другая сеть, подмена получателя, срок, лимиты, пауза.
 const { ethers } = await network.create();
-const E = (n) => ethers.parseUnits(String(n), 8); // у ABM 8 знаков
+const E = (n) => ethers.parseUnits(String(n), 8);
 const TYPES = { Claim: [{ name: 'to', type: 'address' }, { name: 'amount', type: 'uint256' }, { name: 'nonce', type: 'uint256' }, { name: 'deadline', type: 'uint256' }] };
 
 async function deploy() {

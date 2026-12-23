@@ -18,13 +18,9 @@ export function adminRoutes(ctx) {
   r.use(requireRole('admin', 'moderator'), requireAdmin2fa(config));
   const adminOnly = requireRole('admin');
   r.use('/tickets', ticketRoutes(ctx));
-  // Администраторы равны между собой и на сайте друг друга не трогают: назначать и снимать админов,
-  // менять им баланс, 2FA, фото и уровень можно только командой на сервере (npm run admin:role).
-  // Так взломанный админ-аккаунт не сможет захватить платформу или выгнать остальных.
   const protectAdmin = (req, target) => {
     if (target.role === 'admin' && target.id !== req.user.id) throw new HttpError(403, 'Действия над другим администратором выполняются только на сервере');
   };
-  // Иерархия: модератор и разработчик не трогают главного разработчика, главный — администраторов и т.д.
   const protectRank = (req, target) => {
     protectAdmin(req, target);
     if (!canActOn(req.user, target)) throw new HttpError(403, 'Нельзя выполнять это действие над участником с равной или более высокой ролью');
@@ -50,7 +46,6 @@ export function adminRoutes(ctx) {
     res.page('admin/dashboard', { title: 'Админ-панель', stats, counts, days, signups, recent, mismatches, tokenStats: await chain.tokenStats(), canSign: chain.canSignClaims });
   });
 
-  // ---------- Пользователи ----------
   r.get('/users', (req, res) => {
     const q = String(req.query.q ?? '').trim().slice(0, 60);
     const role = ['user', 'moderator', 'developer', 'lead_developer', 'admin'].includes(req.query.role) ? req.query.role : '';
@@ -75,7 +70,6 @@ export function adminRoutes(ctx) {
     const target = loadUser(req);
     res.page('admin/user', {
       title: `@${target.username}`, target,
-      // Деньги участника (баланс, кошелёк, операции, выводы) видит только администратор
       history: req.user.role === 'admin' ? ledger.history(target.id, { limit: 30 }).rows : [],
       sessions: users.listSessions(target.id),
       events: audit.list({ actorId: target.id, limit: 30 }).rows,
@@ -87,7 +81,6 @@ export function adminRoutes(ctx) {
   r.post('/users/:id/role', adminOnly, (req, res) => {
     const target = loadUser(req);
     const choice = z.enum(['user', 'moderator', 'developer', 'lead_developer', 'admin']).parse(req.body.role);
-    // Разработчики — модераторы по правам, отличаются рангом (хромированная плашка, у главного — галочка).
     const role = choice === 'developer' || choice === 'lead_developer' ? 'moderator' : choice;
     const devRank = choice === 'lead_developer' ? 2 : choice === 'developer' ? 1 : 0;
     if (target.id === req.user.id) throw new HttpError(400, 'Нельзя менять собственную роль');
@@ -109,7 +102,6 @@ export function adminRoutes(ctx) {
     const until = Number.isFinite(days) && days > 0 ? now() + days * 86400000 : null;
     const reason = String(req.body.reason ?? '').trim().slice(0, 300) || 'Нарушение правил';
     db.run("UPDATE users SET status = 'banned', ban_reason = ?, banned_until = ? WHERE id = ?", reason, until, target.id);
-    // Сессии не удаляем: при следующем запросе участник увидит экран блокировки с причиной и сроком.
     audit.log('admin.user_banned', { actorId: req.user.id, targetType: 'user', targetId: target.id, ip: ip(req), meta: { reason, days: days || 'навсегда' } });
     res.flash('ok', `@${target.username} заблокирован`);
     res.redirect(`/admin/users/${target.id}`);
@@ -145,7 +137,6 @@ export function adminRoutes(ctx) {
     res.flash('ok', '2FA сброшена');
     res.redirect(`/admin/users/${target.id}`);
   });
-  // Модерация фото: удалить аватар или шапку (модераторы тоже могут)
   r.post('/users/:id/media/:kind/remove', (req, res) => {
     const target = loadUser(req);
     if (!['avatar', 'banner'].includes(req.params.kind)) throw new HttpError(404, 'Не найдено');
@@ -155,7 +146,6 @@ export function adminRoutes(ctx) {
     res.flash('ok', 'Изображение удалено');
     res.redirect(`/admin/users/${target.id}`);
   });
-  // Особый уровень и звание (например, «Ур. 100 · Профессионал»)
   r.post('/users/:id/level', adminOnly, (req, res) => {
     const target = loadUser(req);
     protectAdmin(req, target);
@@ -180,7 +170,6 @@ export function adminRoutes(ctx) {
     res.redirect(`/admin/users/${target.id}`);
   });
 
-  // ---------- Жалобы ----------
   r.get('/reports', (req, res) => {
     const status = ['open', 'resolved', 'dismissed'].includes(req.query.status) ? req.query.status : 'open';
     const kind = req.query.kind === 'posts' ? 'posts' : 'users';
@@ -218,7 +207,6 @@ export function adminRoutes(ctx) {
     res.redirect('/admin/reports?kind=users');
   });
 
-  // ---------- Поддержка (DEV-24): заказы и кошелёк — только админы ----------
   r.get('/support', (req, res) => {
     const status = ['open', 'answered', 'closed'].includes(req.query.status) ? req.query.status : 'open';
     res.page('admin/support', { title: 'Поддержка', status, rows: ctx.support.listStaff(req.user, status), counts: ctx.support.staffCounts(req.user), categoryLabel: supportCategoryLabel });
@@ -240,7 +228,6 @@ export function adminRoutes(ctx) {
     res.redirect('/admin/support');
   });
 
-  /** Фото к жалобам — только для команды, не через публичный /media. */
   r.get('/report-media/:file', (req, res) => {
     const file = userReports.imagePath(String(req.params.file));
     if (!file) throw notFound();
@@ -248,7 +235,6 @@ export function adminRoutes(ctx) {
     res.sendFile(file, (err) => { if (err && !res.headersSent) res.status(404).end(); });
   });
 
-  // ---------- Выводы ----------
   r.get('/withdrawals', adminOnly, (req, res) => {
     const status = ['pending', 'approved', 'rejected', 'claimed'].includes(req.query.status) ? req.query.status : 'pending';
     const rows = db.all(`SELECT w.*, u.username, u.created_at user_created_at, u.post_count, u.reputation, a.username admin
@@ -264,7 +250,6 @@ export function adminRoutes(ctx) {
     res.redirect('/admin/withdrawals');
   });
 
-  // ---------- Разделы форума ----------
   r.get('/categories', (req, res) => {
     res.page('admin/categories', { title: 'Разделы форума', rows: forum.categories(req.user), edit: forum.categoryById(intParam(req.query.edit)) ?? null });
   });
@@ -299,8 +284,6 @@ export function adminRoutes(ctx) {
     res.redirect('/admin/categories');
   });
 
-  // ---------- Настройки ----------
-  // ---------- Документы и справочники (данные в базе, правка — только админ с 2FA, всё в истории) ----------
   r.get('/content', adminOnly, (req, res) => res.page('admin/content', {
     title: 'Документы и справочники', docs: ctx.content.legal().list, operator: ctx.content.get('legal.operator'), edition: ctx.content.get('legal.edition'),
     OPERATOR_FIELDS, DICTS, levelsText: ctx.content.levelsText(), xp: ctx.content.get('levels.xp_rules'),
@@ -327,12 +310,10 @@ export function adminRoutes(ctx) {
   r.post('/content/levels', adminOnly, (req, res) => { ctx.content.saveLevels(req.body, who(req)); res.flash('ok', 'Уровни сохранены'); res.redirect('/admin/content#levels'); });
   r.post('/content/dict/:key', adminOnly, (req, res) => { ctx.content.saveDict(String(req.params.key), req.body.rows, who(req)); res.flash('ok', 'Справочник сохранён'); res.redirect('/admin/content#dicts'); });
 
-  // ---------- ABM Reward ----------
   r.get('/rewards', adminOnly, (req, res) => res.page('admin/rewards', {
     title: 'ABM Reward', draws: ctx.weeklyReward.recent(12), eligible: ctx.weeklyReward.eligible(Date.now()).length, next: ctx.weeklyReward.nextDraw(),
   }));
 
-  // ---------- Покупка ABM ----------
   r.get('/exchange', adminOnly, async (req, res) => {
     const status = Object.keys(ORDER_STATUS).includes(req.query.status) ? req.query.status : null;
     res.page('admin/exchange', {
@@ -383,7 +364,6 @@ export function adminRoutes(ctx) {
     res.redirect('/admin/settings');
   });
 
-  // ---------- Журналы ----------
   r.get('/audit', adminOnly, (req, res) => {
     const action = String(req.query.action ?? '').replace(/[^a-z_.]/g, '');
     const total = audit.list({ limit: 1, action }).total;
@@ -398,7 +378,6 @@ export function adminRoutes(ctx) {
     res.page('admin/ledger', { title: 'Реестр ABM', rows, pg, byKind, mismatches: ledger.reconcile() });
   });
   r.get('/mail', adminOnly, (req, res) => res.page('admin/mail', { title: 'Исходящая почта', mails: mailer.list(30), smtpOn: mailer.enabled, smtpHost: config.mail.smtp?.host ?? '' }));
-  // Проверка SMTP и тестовое письмо на свою почту (DEV-24)
   r.post('/mail/test', adminOnly, async (req, res) => {
     const v = await mailer.verify();
     if (!v.ok) { res.flash('error', `SMTP не отвечает: ${v.error}`); return res.redirect('/admin/mail'); }

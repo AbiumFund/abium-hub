@@ -4,10 +4,7 @@ import sanitizeHtml from 'sanitize-html';
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const marked = new Marked({ gfm: true, breaks: true });
-// Сырой HTML пользователя не исполняется, а показывается как текст.
 marked.use({ renderer: { html: ({ text }) => esc(text) } });
-// Жирный и курсив «как пишут люди»: строгий CommonMark не выделяет «** текст **» (пробел у звёздочек)
-// и «слово**"цитата"**» (кавычка рядом со звёздочками). Разбираем такие случаи сами — в пределах одной строки.
 const looseEmphasis = (name, marker, tag) => ({
   name,
   level: 'inline',
@@ -23,13 +20,8 @@ const looseEmphasis = (name, marker, tag) => ({
 });
 marked.use({ extensions: [looseEmphasis('looseStrong', '**', 'strong')] });
 
-/**
- * Markdown → безопасный HTML. Сырые HTML-теги пользователя выводятся как текст,
- * затем результат проходит белый список sanitize-html (вторая линия защиты от XSS).
- */
 export function renderMarkdown(md) {
   let html = marked.parse(String(md));
-  // @упоминания → ссылки на профили
   html = html.replace(/(^|[\s>(])@([a-zA-Z0-9_]{3,24})\b/g, '$1<a class="mention" href="/u/$2">@$2</a>');
   html = sanitizeHtml(html, {
     allowedTags: ['p', 'br', 'strong', 'em', 'del', 'code', 'pre', 'blockquote', 'ul', 'ol', 'li', 'a', 'h3', 'h4', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'span'],
@@ -46,11 +38,9 @@ export function renderMarkdown(md) {
     },
     allowedSchemesAppliedToAttributes: ['href'],
   });
-  // Анимированные эмодзи и стикеры из своего набора — после очистки, только в тексте (DEV-17)
   return applyEmoji(html);
 }
 
-/** Упомянутые логины в тексте поста. */
 export function extractMentions(md) {
   const set = new Set();
   for (const m of String(md).matchAll(/(?:^|[\s(])@([a-zA-Z0-9_]{3,24})\b/g)) set.add(m[1].toLowerCase());

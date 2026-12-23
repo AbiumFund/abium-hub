@@ -1,5 +1,4 @@
 import { createRequire } from 'node:module';
-/** Хелперы для шаблонов: иконки (stroke-SVG в стиле lucide), аватары, бейджи. Всё, что попадает в HTML, экранируется. */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const P = {
@@ -83,35 +82,28 @@ export function icon(name, size = 18, cls = '') {
   return `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] ?? P.chat}</svg>`;
 }
 
-// Анимированный логотип Abium для официальных аккаунтов без своего фото
 let logoSeq = 0;
-// У каждого логотипа свой id градиента: при общем id браузер теряет градиент, если первый логотип на странице скрыт, и буква «A» пропадает.
 const officialLogo = () => { const g = `offg${++logoSeq}`; return OFFICIAL_LOGO.replaceAll('id="offg"', `id="${g}"`).replaceAll('url(#offg)', `url(#${g})`); };
 const OFFICIAL_LOGO = `<svg class="off-logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="offg" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse"><stop stop-color="#E8ECF4"/><stop offset=".5" stop-color="#8FB0FF"/><stop offset="1" stop-color="#5B8CFF"/></linearGradient></defs><rect width="64" height="64" fill="#0f1a2e"/><g class="off-orbit"><circle cx="32" cy="32" r="25" fill="none" stroke="#8FB0FF" stroke-opacity=".25" stroke-dasharray="2 5"/><circle cx="32" cy="7" r="2.2" fill="#f2a5b8"/></g><path class="off-a" d="M32 15 19 48M32 15l13 33M24 37h16" stroke="url(#offg)" stroke-width="5" stroke-linecap="round" fill="none"/><circle class="off-n off-n1" cx="32" cy="15" r="5" fill="#E8ECF4"/><circle class="off-n off-n2" cx="19" cy="48" r="5" fill="#5B8CFF"/><circle class="off-n off-n3" cx="45" cy="48" r="5" fill="#5B8CFF"/></svg>`;
 
-/** Галочка верифицированного аккаунта — как в Telegram: синяя «розетка» с белой галочкой рядом с ником. */
 const VERIFIED_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#3e9cf5" d="M12 1.6l2.4 1.8 3-.2 1 2.8 2.6 1.6-.6 2.9L21.9 13l-1.9 2.3.1 3-2.8 1-1.6 2.6-2.9-.6L12 22.4l-2.3-1.9-3 .1-1-2.8-2.6-1.6.6-2.9L2.1 11l1.9-2.3-.1-3 2.8-1L8.4 2.1l2.9.6z"/><path d="M7.6 12.4l3 3 5.8-6.2" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 export function verified(u) {
   if (u?.is_official || u?.author_official) return `<span class="verified" title="Официальный аккаунт Abium" role="img" aria-label="Подтверждённый аккаунт">${VERIFIED_SVG}</span>`;
   if (Number(u?.dev_rank ?? u?.author_dev_rank) === 2) return `<span class="verified" title="Главный разработчик Abium" role="img" aria-label="Подтверждённый аккаунт: главный разработчик">${VERIFIED_SVG}</span>`;
   return '';
 }
-/** Совместимость: раньше была плашка «Официальный» — теперь галочка выводится рядом с именем. */
 export function officialBadge() { return ''; }
 
-// ---------- Страна по IP (DEV-42): офлайн-база GeoLite2 из пакета geoip-country, без запросов наружу ----------
 const require_ = createRequire(import.meta.url);
 let geoip = null;
 try { geoip = require_('geoip-country'); } catch { geoip = null; }
 const regionNames = { ru: new Intl.DisplayNames(['ru'], { type: 'region' }), en: new Intl.DisplayNames(['en'], { type: 'region' }) };
 const PRIVATE_IP = /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|fc|fd|fe80)/i;
-/** Код страны ('RU') для IP или null. */
 export function ipCountry(ip) {
   const addr = String(ip || '').replace(/^::ffff:/, '');
   if (!addr || !geoip || PRIVATE_IP.test(addr)) return null;
   try { return geoip.lookup(addr)?.country || null; } catch { return null; }
 }
-/** IP с флагом и страной: «137.184.184.52 🇺🇸 США». Страна определяется примерно (по VPN — страна VPN). */
 export function ipGeo(ip, lang = 'ru') {
   if (!ip) return '';
   const cc = ipCountry(ip);
@@ -119,11 +111,10 @@ export function ipGeo(ip, lang = 'ru') {
   if (!cc) return addr;
   const flag = String.fromCodePoint(...[...cc].map((c) => 0x1f1a5 + c.charCodeAt(0)));
   let name = cc;
-  try { name = (regionNames[lang] || regionNames.ru).of(cc) || cc; } catch { /* оставляем код */ }
+  try { name = (regionNames[lang] || regionNames.ru).of(cc) || cc; } catch { }
   return `${addr} <span class="ip-geo" title="${esc(name)} · ${cc}" data-noi18n><span aria-hidden="true">${flag}</span> ${esc(name)}</span>`;
 }
 
-/** Анимированные рамки вокруг аватара (выбираются в профиле). Ключ хранится в users.avatar_frame. */
 export const AVATAR_FRAMES = [
   ['', 'Без рамки'],
   ['glow', 'Сияние'],
@@ -136,8 +127,6 @@ export const AVATAR_FRAMES = [
   ['sparkle', 'Звёзды'],
 ];
 const FRAME_KEYS = new Set(AVATAR_FRAMES.map(([k]) => k).filter(Boolean));
-// Рамки участников по логину: аватар рисуется из строк самых разных запросов (автор темы, отправитель,
-// участник беседы…), и не во всех есть колонка avatar_frame. Поэтому выбранные рамки держим в памяти.
 const frameByName = new Map();
 export function setAvatarFrames(rows) {
   frameByName.clear();
@@ -169,7 +158,6 @@ export function avatar(user, size = 40) {
   return frame ? `<span class="av-fx fx-${frame}" style="--s:${size}px">${inner}</span>` : inner;
 }
 
-/** Аватар с точкой присутствия: зелёная — в сети, серая — не в сети. p — результат presenceOf. */
 export function presenceAvatar(user, size, p) {
   const av = avatar(user, size);
   if (!p) return av;
@@ -179,7 +167,6 @@ export function presenceAvatar(user, size, p) {
 }
 
 export const ROLE_LABELS = { admin: 'Администратор', moderator: 'Модератор', user: 'Участник', developer: 'Разработчик', lead_developer: 'Главный разработчик' };
-/** Роль для отображения: разработчики — это модераторы с рангом разработчика. */
 export const roleKey = (role, devRank) => (role === 'moderator' && Number(devRank) === 2 ? 'lead_developer' : role === 'moderator' && Number(devRank) === 1 ? 'developer' : role);
 const CHROME = (text, lead) => `<span class="badge badge-chrome${lead ? ' lead' : ''}" title="${lead ? 'Главный разработчик Abium' : 'Разработчик Abium'} — права модератора"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>${text}</span>`;
 export function roleBadge(role, isSystem = false, devRank = 0) {
@@ -193,13 +180,8 @@ export function roleBadge(role, isSystem = false, devRank = 0) {
 
 export { esc };
 
-// Наборы для выбора в редакторе (DEV-17)
 export { EMOJI as emojiSet, STICKERS as stickerSet, emojiClientSet, emojiPlain } from './emoji.js';
 
-/**
- * Куда ведёт уведомление (DEV-26). У новых уведомлений ссылка хранится в базе,
- * для старых — выводится из вида и текста (номер заказа, тикета, обращения).
- */
 export function notifLink(n) {
   if (n.link) return n.link;
   if (n.post_id) return `/forum/p/${n.post_id}`;

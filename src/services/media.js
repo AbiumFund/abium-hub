@@ -1,6 +1,3 @@
-// Аватарки и шапки профиля: проверка формата, перекодирование, автоматическая проверка на непристойность.
-// Перекодирование через sharp убирает EXIF (геометку), скрытые данные и «полиглоты» — на диск попадает
-// только чистый WebP фиксированного размера со случайным именем.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -12,12 +9,10 @@ const KINDS = {
   banner: { w: 1600, h: 480, column: 'banner_file', label: 'Шапка профиля' },
 };
 const MAX_BYTES = 8 * 1024 * 1024;
-// Анимированный аватар (GIF или анимированный WebP): до 200 кадров, итоговый файл до 1,5 МБ
 const ANIM_MAX_FRAMES = 200;
 const ANIM_MAX_OUT = 1.5 * 1024 * 1024;
 const FORMATS = new Set(['jpeg', 'png', 'webp', 'gif', 'avif', 'heif']);
 
-// Пороги: «порно»/«хентай» — явный контент, «sexy» — откровенные фото без явного контента.
 const LIMITS = { unsafe: 0.4, sexy: 0.7 };
 
 let modelPromise = null;
@@ -28,11 +23,10 @@ async function loadModel() {
   await tf.setBackend('cpu');
   const nsfw = await import('nsfwjs');
   const origWarn = console.warn, origLog = console.log, origInfo = console.info;
-  console.warn = console.log = console.info = () => {};   // библиотека шумит в консоль при загрузке
+  console.warn = console.log = console.info = () => {};
   try { return { tf, model: await nsfw.load('MobileNetV2') }; } finally { console.warn = origWarn; console.log = origLog; console.info = origInfo; }
 }
 
-/** Оценивает изображение (Buffer RGB 224×224). Последовательно — чтобы не перегружать CPU. */
 function classify(rgb) {
   const run = queue.then(async () => {
     modelPromise ??= loadModel().catch((e) => { modelPromise = null; throw e; });
@@ -53,7 +47,6 @@ export function createMedia({ db, config, settings, audit }) {
 
   async function moderate(input) {
     if (!settings.get('automod_images')) return { checked: false };
-    // проверяем и кадр целиком, и центр — чтобы не спрятать содержимое полями
     const views = [
       await sharp(input).resize(224, 224, { fit: 'contain', background: '#000' }).removeAlpha().raw().toBuffer(),
       await sharp(input).resize(224, 224, { fit: 'cover' }).removeAlpha().raw().toBuffer(),
@@ -69,7 +62,6 @@ export function createMedia({ db, config, settings, audit }) {
     return { checked: true, ...worst, ok: worst.unsafe < LIMITS.unsafe && worst.sexy < LIMITS.sexy };
   }
 
-  /** Принимает загруженный файл, проверяет и сохраняет. Возвращает имя нового файла. */
   async function upload(user, kind, buf, { ip } = {}) {
     const k = KINDS[kind];
     if (!k) throw new HttpError(400, 'Неизвестный тип изображения');
@@ -89,14 +81,12 @@ export function createMedia({ db, config, settings, audit }) {
     let out;
     if (animated) {
       if (pages > ANIM_MAX_FRAMES) throw new HttpError(400, `В анимации слишком много кадров (${pages}). Можно до ${ANIM_MAX_FRAMES}.`);
-      // проверяем несколько кадров по всей длине анимации, а не только первый
       const sample = [...new Set([0, Math.floor(pages / 3), Math.floor((2 * pages) / 3), pages - 1])];
       for (const page of sample) {
         const frame = await sharp(buf, { limitInputPixels: 50e6, page, pages: 1 }).png().toBuffer();
         const verdict = await moderate(frame);
         if (verdict.checked && !verdict.ok) reject(verdict);
       }
-      // ужимаем, пока файл не станет лёгким: аватар показывается во многих местах сразу
       for (const [size, quality] of [[256, 72], [200, 62], [160, 50]]) {
         out = await sharp(buf, { limitInputPixels: 200e6, animated: true }).resize(size, size, { fit: 'cover' })
           .webp({ quality, effort: 4, loop: 0 }).toBuffer();
@@ -104,7 +94,6 @@ export function createMedia({ db, config, settings, audit }) {
       }
       if (out.length > ANIM_MAX_OUT) throw new HttpError(413, 'Анимация слишком тяжёлая даже после сжатия. Возьмите GIF покороче или поменьше.');
     } else {
-      // первый кадр, с учётом поворота из EXIF
       const base = await sharp(buf, { limitInputPixels: 50e6, animated: false }).rotate().toBuffer();
       const verdict = await moderate(base);
       if (verdict.checked && !verdict.ok) reject(verdict);
@@ -121,10 +110,9 @@ export function createMedia({ db, config, settings, audit }) {
 
   function removeFile(name) {
     if (!/^[\w.-]+\.webp$/.test(name)) return;
-    try { fs.rmSync(path.join(dir, name), { force: true }); } catch { /* файл уже удалён */ }
+    try { fs.rmSync(path.join(dir, name), { force: true }); } catch { }
   }
 
-  /** Удаляет аватар/шапку (сам пользователь или модератор). */
   function clear(userId, kind, { actorId, ip } = {}) {
     const k = KINDS[kind];
     if (!k) throw new HttpError(400, 'Неизвестный тип изображения');

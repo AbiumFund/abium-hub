@@ -1,4 +1,3 @@
-// Abium Hub — клиентский JS. Без фреймворков и без inline-кода (строгая CSP).
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -16,7 +15,6 @@
     return data;
   }
 
-  // Лента меню кабинета на телефоне: активная вкладка сразу видна
   if (matchMedia('(max-width: 899px)').matches) {
     const cur = document.querySelector('.layout-left > aside .side-nav a[aria-current="page"]');
     if (cur) cur.parentElement.scrollLeft = cur.offsetLeft - 12;
@@ -32,7 +30,6 @@
   }
   $$('.toast').forEach((t) => setTimeout(() => t.remove(), 6000));
 
-  // Меню
   $$('[data-toggle]').forEach((b) => b.addEventListener('click', () => {
     const t = $(b.dataset.toggle);
     const open = t.classList.toggle('hidden') === false;
@@ -42,7 +39,6 @@
     $$('details.menu[open]').forEach((d) => { if (!d.contains(e.target)) d.removeAttribute('open'); });
   });
 
-  // Поддержка: выбор заказа показывается только для темы «Заказ ABM» (DEV-24)
   $$('[data-support-form]').forEach((f) => {
     const cat = $('[data-support-cat]', f), box = $('[data-support-order]', f);
     if (!cat || !box) return;
@@ -50,13 +46,11 @@
     cat.addEventListener('change', sync); sync();
   });
 
-  // Подтверждение опасных действий
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-confirm]');
     if (b && !window.confirm(b.dataset.confirm)) { e.preventDefault(); e.stopPropagation(); }
   }, true);
 
-  // Пароли: показать / сила
   $$('[data-reveal]').forEach((b) => b.addEventListener('click', () => {
     const i = $(b.dataset.reveal);
     i.type = i.type === 'password' ? 'text' : 'password';
@@ -77,7 +71,6 @@
     });
   });
 
-  // Регистрация: проверка логина
   const reg = $('[data-register]');
   if (reg) {
     const u = $('#username', reg);
@@ -94,7 +87,6 @@
     });
   }
 
-  // Бегемотик
   const PHRASES = ['Привет! Я охраняю блоки.', 'Блокчейн — моя любимая лужа.', 'Ed25519 и BLAKE3 — мои друзья.', 'Ещё один блок — и обед!', 'Включите 2FA, пожалуйста 🙏', 'Сид-фразу никому не говори!'];
   $$('[data-hippo]').forEach((w) => {
     const svg = $('svg', w);
@@ -118,7 +110,6 @@
     });
   });
 
-  // Редактор Markdown
   $$('[data-editor]').forEach((ed) => {
     const ta = $('textarea', ed);
     const pv = $('.preview', ed);
@@ -140,7 +131,6 @@
       pv.classList.toggle('hidden', !on); ta.classList.toggle('hidden', on);
     });
     ta.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') ta.form?.requestSubmit(); });
-    // Эмодзи и стикеры: вставляется код вида :fire:, картинку подставляет сервер (DEV-17)
     const pop = $('[data-emoji-pop]', ed), tog = $('[data-emoji-toggle]', ed);
     if (pop && tog) {
       const show = (on) => { pop.classList.toggle('hidden', !on); tog.setAttribute('aria-expanded', String(on)); };
@@ -154,7 +144,6 @@
         if (!b) return;
         const { selectionStart: s, selectionEnd: en, value } = ta;
         const before = value.slice(0, s);
-        // стикер — отдельной строкой, эмодзи — через пробел от текста
         const ins = b.hasAttribute('data-block')
           ? `${before && !before.endsWith('\n') ? '\n' : ''}${b.dataset.emoji}\n`
           : `${before && !/\s$/.test(before) ? ' ' : ''}${b.dataset.emoji}`;
@@ -168,7 +157,6 @@
     }
   });
 
-  // Лайки
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-like]');
     if (!b) return;
@@ -181,7 +169,6 @@
     b.disabled = false;
   });
 
-  // Закладки
   $$('[data-bookmark]').forEach((b) => b.addEventListener('click', async () => {
     try {
       const r = await post(`/forum/t/${b.dataset.bookmark}/bookmark`);
@@ -190,7 +177,6 @@
     } catch (err) { toast(err.message, 'error'); }
   }));
 
-  // Цитирование
   $$('[data-quote]').forEach((b) => b.addEventListener('click', () => {
     const src = $(`#src${b.dataset.quote}`)?.content.textContent ?? '';
     const ta = $('#reply-body');
@@ -200,7 +186,6 @@
     ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }));
 
-  // Диалоги
   $$('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   const tipDlg = $('#tip-dialog');
   let tipPost = null;
@@ -231,15 +216,11 @@
     try { await post(`/forum/p/${repPost}/report`, { reason: $('#report-reason').value }); repDlg.close(); toast('Жалоба отправлена модераторам'); } catch (ex) { toast(ex.message, 'error'); }
   });
 
-  // Копирование
   $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
     await navigator.clipboard.writeText($(b.dataset.copy).innerText.replace(/\s+/g, '\n'));
     toast('Скопировано');
   }));
 
-  // ---------- Просмотр фото в том же окне (вложения тикетов, жалобы, картинки в постах) ----------
-  // Ссылка на картинку больше не открывает новую вкладку: фото раскрывается поверх страницы,
-  // листается стрелками/свайпом, закрывается Esc, кликом по фону или крестиком.
   const IMG_URL = /\.(webp|png|jpe?g|gif|avif)(\?.*)?$|\/(media|report-media|chat-media|dm-media)\//i;
   const svg = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   let pv = null;
@@ -297,9 +278,7 @@
     const img = e.target.closest('img');
     if (!img || img.closest('.pv, [data-lightbox], .avatar, .avatar-official, .av-fx, .emoji, .sticker, .msg, [data-no-pv]')) return;
     const a = img.closest('a');
-    // картинка-ссылка на другую страницу (профиль, тема) — не трогаем
     if (a && !(a.origin === location.origin && IMG_URL.test(a.pathname))) return;
-    // без ссылки раскрываем только картинки из текста постов и тикетов
     if (!a && !img.closest('.prose, .post-body, .tk-body, .md')) return;
     const scope = img.closest('.tk-files, .prose, .post-body, .tk-body, .md, .ur-photos, .card, main') || document.body;
     const imgs = [...scope.querySelectorAll('img')].filter((x) => !x.closest('.avatar, .avatar-official, .av-fx, .emoji, .sticker') && (x.closest('a') ? IMG_URL.test(x.closest('a').pathname) : x.closest('.prose, .post-body, .tk-body, .md')));
@@ -310,14 +289,12 @@
     viewer().open(list, i);
   });
 
-  // ---------- Telegram-бот (DEV-31): привязка в «Безопасности» и вход через Telegram ----------
   const postJson = async (url, body = {}) => {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf() }, body: JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Не удалось выполнить действие');
     return data;
   };
-  // окно открываем сразу по клику (иначе браузер заблокирует всплывающее окно), адрес подставляем после ответа
   const openTg = (url, w) => { if (w && !w.closed) w.location.href = url; else window.open(url, '_blank', 'noopener'); };
 
   $('[data-tg-link]')?.addEventListener('click', async (e) => {
@@ -373,14 +350,12 @@
     } catch (ex) { w?.close(); st.textContent = ex.message; st.className = 'small err'; btn.disabled = false; }
   });
 
-  // Профиль: цвет аватара
   const hue = $('[data-hue]');
   hue?.addEventListener('input', () => {
     $('[data-avatar-preview] .avatar')?.style.setProperty('--h', hue.value);
     $('[data-banner-preview]')?.style.setProperty('--h', hue.value);
   });
 
-  // Профиль: анимированная рамка вокруг аватара — сразу показываем на большом превью
   const framePick = $('[data-frame-pick]');
   const applyFrame = () => {
     const box = $('[data-avatar-preview]');
@@ -398,7 +373,6 @@
   };
   framePick?.addEventListener('change', applyFrame);
 
-  // ---------- Загрузка аватарки и шапки (файл уходит как есть, проверка и обработка — на сервере) ----------
   document.querySelectorAll('[data-upload]').forEach((input) => input.addEventListener('change', async () => {
     const file = input.files?.[0];
     const kind = input.dataset.upload;
@@ -430,41 +404,26 @@
     finally { preview?.classList.remove('is-busy'); }
   }));
 
-  // Перевод: получатель из ссылки ?to=
   const toInput = $('#to');
   const qTo = new URLSearchParams(location.search).get('to');
   if (toInput && qTo) toInput.value = `@${qTo.replace(/[^\w]/g, '')}`;
 
-  // ---------- Кошелёк (EIP-1193: MetaMask, Rabby и др.) ----------
   const eth = () => window.ethereum;
   async function ensureChain(chainId) {
     const hex = `0x${Number(chainId).toString(16)}`;
     const cur = await eth().request({ method: 'eth_chainId' });
     if (cur !== hex) await eth().request({ method: 'wallet_switchEthereumChain', params: [{ chainId: hex }] });
   }
-  /**
-   * Привязать кошелёк к аккаунту подписью (без газа). Используется на странице кошелька
-   * и после кнопки «Добавить сеть и ABM в MetaMask» на страницах токена и сети.
-   */
-  // 4100 — «The requested account and/or method has not been authorized by the user»: сайту не выдан доступ
-  // к аккаунту (в новом MetaMask — ещё и к сети). Это не отказ пользователя, а повод запросить доступ заново.
   const notAuthorized = (e) => e?.code === 4100 || /not been authorized|unauthorized|address|account/i.test(e?.message || '');
   const NO_ACCESS = 'MetaMask не дал сайту доступ к аккаунту. В MetaMask нажмите значок сайта вверху → «Подключить» (Connect), отметьте нужный аккаунт и сеть Abium, затем нажмите кнопку ещё раз.';
   async function askAccess(chainHex) {
-    // Новый MetaMask выдаёт доступ к сетям отдельно (endowment:permitted-chains); другие кошельки такого разрешения не знают
     const perms = chainHex ? [{ eth_accounts: {}, 'endowment:permitted-chains': { caveats: [{ type: 'restrictNetworkSwitching', value: [chainHex] }] } }] : null;
     if (perms) { try { await eth().request({ method: 'wallet_requestPermissions', params: perms }); return; } catch (e) { if (e?.code === 4001) throw e; } }
     await eth().request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] });
   }
-  /**
-   * Привязать кошелёк к аккаунту подписью (без газа). Используется на странице кошелька
-   * и после кнопки «Добавить сеть и ABM в MetaMask» на страницах токена и сети.
-   */
   async function linkWallet(chainId, base = '/me/wallet') {
     if (!eth()) throw new Error('Кошелёк не найден. Установите MetaMask или откройте сайт в браузере кошелька.');
     const chainHex = chainId ? `0x${Number(chainId).toString(16)}` : null;
-    // Сначала подключаемся (отказ пользователя — 4001 — показываем как есть), потом переключаем сеть:
-    // переключение и подпись без подключения MetaMask отклоняет с кодом 4100.
     let accounts = [];
     try { accounts = await eth().request({ method: 'eth_requestAccounts' }); } catch (e) { if (e?.code === 4001) throw e; }
     if (!accounts?.length) {
@@ -484,7 +443,6 @@
       signed = await sign(address);
     } catch (e) {
       if (e?.code === 4001 || !notAuthorized(e)) throw e;
-      // Доступ к аккаунту не выдан — просим разрешение заново и подписываем тем аккаунтом, который выбрал пользователь
       try { await askAccess(chainHex); } catch (e2) { throw e2?.code === 4001 ? e2 : new Error(NO_ACCESS); }
       const [again] = await eth().request({ method: 'eth_accounts' }).catch(() => []);
       if (!again) throw new Error(NO_ACCESS);
@@ -496,7 +454,6 @@
   }
   window.abiumLinkWallet = linkWallet;
 
-  // Страница из персонального QR (/w/код): телефон в браузере MetaMask, вход на сайт не нужен.
   const qrBtn = $('[data-qr-link]');
   if (qrBtn) {
     const cfg = JSON.parse(qrBtn.dataset.qrLink);
@@ -522,11 +479,9 @@
       } finally { busy = false; qrBtn.disabled = false; }
     };
     qrBtn.addEventListener('click', run);
-    // В MetaMask запускаем сразу, без лишнего нажатия
     if (eth()) addEventListener('load', () => setTimeout(run, 300), { once: true });
   }
 
-  // Персональный QR на компьютере: обновляем код до истечения и перезагружаем страницу, когда кошелёк привязан.
   const myQr = $('[data-link-qr]');
   if (myQr) {
     setInterval(() => { myQr.src = `/me/wallet/link-qr.svg?t=${Date.now()}`; }, 8 * 60 * 1000);
@@ -583,8 +538,6 @@
     } catch (ex) { toast(ex.message, 'error'); }
   });
 
-  // Видеобаннер (DEV-33): ролик грузится, только когда баннер на экране, и стоит на паузе вне экрана.
-  // Качество — по ширине экрана; при «уменьшении движения» и экономии трафика — постер и кнопка «Смотреть».
   document.querySelectorAll('[data-promo-video]').forEach((v) => {
     const box = v.closest('.promo-v');
     const chips = [...box.querySelectorAll('[data-promo-seek]')];
@@ -610,7 +563,6 @@
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: 0.35 }).observe(box);
     btn.addEventListener('click', () => { wanted = !wanted || v.paused; if (!visible) visible = true; sync(); });
     chips.forEach((c, i) => c.addEventListener('click', () => { wanted = true; visible = true; load(); const go = () => { v.currentTime = starts[i]; }; v.readyState ? go() : v.addEventListener('loadedmetadata', go, { once: true }); sync(); }));
-    // прогресс по сценам
     v.addEventListener('timeupdate', () => {
       const t = v.currentTime;
       chips.forEach((c, i) => {
@@ -623,7 +575,6 @@
     sync();
   });
 
-  // Присутствие «в сети»: пока вкладка открыта и видна, раз в минуту отмечаемся на сервере.
   if ($('meta[name="csrf-token"]') && document.querySelector('[data-user-menu], .user-menu, a[href="/me"]')) {
     const ping = () => { if (document.visibilityState === 'visible') fetch('/me/ping', { credentials: 'same-origin', cache: 'no-store' }).catch(() => {}); };
     setInterval(ping, 60_000);

@@ -6,9 +6,9 @@ import {
 import { HttpError } from '../lib/util.js';
 import { setAvatarFrame } from '../lib/view.js';
 
-const LOCK_AFTER = 8;              // неудачных попыток подряд
-const LOCK_MS = 15 * 60 * 1000;    // на 15 минут
-const MFA_LOCK_AFTER = 5;          // неверных кодов 2FA подряд — тоже блокировка на 15 минут
+const LOCK_AFTER = 8;
+const LOCK_MS = 15 * 60 * 1000;
+const MFA_LOCK_AFTER = 5;
 const SESSION_SHORT = 12 * 3600 * 1000;
 const SESSION_LONG = 30 * 24 * 3600 * 1000;
 const MFA_PENDING_MS = 5 * 60 * 1000;
@@ -20,7 +20,6 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
 
   const byId = (id) => db.get('SELECT * FROM users WHERE id = ?', id);
   const byName = (name) => db.get('SELECT * FROM users WHERE username = ?', name);
-  /** Поиск по началу логина или имени (для мессенджера): сначала точные и по логину. */
   const searchByName = (q, limit = 10) => {
     const like = `${String(q).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
     return db.all(`SELECT id, username, display_name, avatar_hue, avatar_file, is_official, dev_rank, is_system, status FROM users
@@ -54,11 +53,6 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
     return byId(id);
   }
 
-  /**
-   * Проверка логина/пароля. Одинаковое сообщение для «нет пользователя» и «неверный пароль»;
-   * при отсутствии пользователя всё равно считаем scrypt, чтобы время ответа не выдавало,
-   * существует ли аккаунт. После 8 ошибок подряд — блокировка на 15 минут.
-   */
   async function authenticate(login, password, { ip } = {}) {
     const generic = new HttpError(401, 'Неверный логин или пароль');
     const u = byLogin(login);
@@ -79,8 +73,6 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
       if (u.banned_until && u.banned_until < now()) {
         db.run("UPDATE users SET status = 'active', ban_reason = NULL, banned_until = NULL WHERE id = ?", u.id);
       }
-      // Действующий бан не мешает войти: после входа участник видит только экран блокировки
-      // с причиной и сроком (см. banGuard в app.js) и может выйти из аккаунта.
     }
     if (config.requireEmailVerification && !u.email_verified) {
       throw new HttpError(403, 'Подтвердите почту — ссылка в письме после регистрации.');
@@ -89,9 +81,7 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
     return byId(u.id);
   }
 
-  // ---- Сессии: в cookie — случайный токен, в БД — только его SHA-256 ----
   let securityHook = null;
-  /** Дополнительный канал для уведомлений безопасности (Telegram-бот). */
   function onSecurityNotice(fn) { securityHook = fn; }
 
   function createSession(userId, { remember = false, mfaPending = false, ip, ua } = {}) {
@@ -113,16 +103,10 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
     return s;
   }
 
-  /**
-   * Отметка активности. Сессия скользящая: пока участник заходит, срок продлевается
-   * («Запомнить меня» — снова 30 дней с последнего визита, обычная — 12 часов).
-   * Возвращает maxAge, если cookie нужно перевыпустить с новым сроком.
-   */
   function touchSession(s, ip) {
     const t = now();
     let renewed = null;
     const ttl = s.remember ? SESSION_LONG : SESSION_SHORT;
-    // Продлеваем не чаще раза в час (обычная) / раза в сутки (долгая), чтобы не писать в БД на каждый запрос.
     const step = s.remember ? 24 * 3600 * 1000 : 3600 * 1000;
     if (t + ttl - s.expires_at > step) {
       db.run('UPDATE sessions SET expires_at = ? WHERE id_hash = ?', t + ttl, s.id_hash);
@@ -146,7 +130,6 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
     db.run('DELETE FROM sessions WHERE expires_at < ?', now());
   }
 
-  // ---- Почтовые токены: подтверждение и сброс пароля ----
   function issueEmailToken(userId, kind, ttlMs) {
     const token = randomToken(32);
     db.run('DELETE FROM email_tokens WHERE user_id = ? AND kind = ?', userId, kind);
@@ -165,7 +148,7 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
   }
   function requestPasswordReset(login, ip) {
     const u = byLogin(login);
-    if (!u) return; // ответ одинаковый — не раскрываем, есть ли аккаунт
+    if (!u) return;
     const token = issueEmailToken(u.id, 'reset', 3600 * 1000);
     mailer.send({ to: u.email, subject: 'Сброс пароля — Abium Hub', text: `Запрошен сброс пароля для ${u.username} (IP ${ip}).\n\nНовый пароль: ${config.siteUrl}/reset/${token}\n\nСсылка действует 1 час. Если это были не вы — просто проигнорируйте письмо.` });
   }
@@ -191,7 +174,6 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
   }
   const checkPassword = async (userId, password) => verifyPassword(password, byId(userId).password_hash, pepper);
 
-  // ---- 2FA (TOTP) ----
   function beginTotp(userId) {
     const secret = newTotpSecret();
     db.run('UPDATE users SET totp_secret_enc = ?, totp_enabled = 0 WHERE id = ?', encrypt(secret, pepper), userId);
@@ -212,7 +194,6 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
     return codes;
     securityNotice(u, 'Двухфакторная защита (2FA) включена. Сохраните резервные коды в надёжном месте.');
   }
-  /** Проверка второго фактора: TOTP или одноразовый резервный код. */
   function verifySecondFactor(userId, code, ip) {
     const u = byId(userId);
     if (!u.totp_enabled) return true;
@@ -229,7 +210,6 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
     }
     return false;
   }
-  /** Неверный код 2FA: считаем по аккаунту (не только по IP). После 5 ошибок — блокировка входа на 15 минут. */
   function noteSecondFactorFail(userId, ip) {
     const u = byId(userId);
     const fails = u.failed_logins + 1;
@@ -239,10 +219,9 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
     if (lock) securityNotice(u, 'Вход в аккаунт заблокирован на 15 минут: подряд введено несколько неверных кодов 2FA. Если это были не вы — ваш пароль известен посторонним, смените его.');
     return !!lock;
   }
-  /** Письмо и уведомление о важном действии с аккаунтом (пароль, 2FA, кошелёк). */
   function securityNotice(u, text) {
-    try { securityHook?.(u, text); } catch { /* Telegram не критичен */ }
-    try { mailer.send({ to: u.email, subject: 'Безопасность аккаунта — Abium Hub', text: `Здравствуйте, ${u.username}!\n\n${text}\n\nЕсли это были вы — ничего делать не нужно.\n\nAbium Hub` }); } catch { /* письмо не критично */ }
+    try { securityHook?.(u, text); } catch { }
+    try { mailer.send({ to: u.email, subject: 'Безопасность аккаунта — Abium Hub', text: `Здравствуйте, ${u.username}!\n\n${text}\n\nЕсли это были вы — ничего делать не нужно.\n\nAbium Hub` }); } catch { }
     db.run('INSERT INTO notifications(user_id, kind, actor_id, text, created_at) VALUES (?, ?, NULL, ?, ?)', u.id, 'system', text.slice(0, 300), now());
   }
 
@@ -252,7 +231,6 @@ export function createUsers({ db, config, ledger, settings, audit, mailer, autom
     db.run("UPDATE users SET totp_enabled = 0, totp_secret_enc = NULL, backup_codes = '[]', totp_last_step = 0 WHERE id = ?", userId);
     audit.log(actorId === userId ? 'auth.2fa_disabled' : 'admin.2fa_reset', { actorId, targetType: 'user', targetId: userId, ip });
   }
-  /** Подтвердить сессию после второго фактора: старый токен уничтожается, выдаётся новый. */
   function promoteSession(oldToken, userId, { remember, ip, ua }) {
     destroySession(oldToken);
     return createSession(userId, { remember, ip, ua });

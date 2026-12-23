@@ -6,12 +6,9 @@ import { MESSAGE_MAX, REACTIONS, EDIT_WINDOW } from '../services/friends.js';
 import { REPORT_CATEGORIES } from '../services/userReports.js';
 import { isEn, translate, translateHtml } from '../lib/i18n.js';
 
-/** Сообщение в JSON для браузера (личное или из беседы). */
-/** Системные сообщения бесед хранятся по-русски и переводятся при показе; текст участников не трогаем. */
 const sysText = (m) => {
   if (m.kind !== 'system' || !isEn()) return m.body;
   const kept = [];
-  // названия бесед в «…» — текст участников, его не переводим
   const out = translate(String(m.body).replace(/«([^»]*)»/g, (_, x) => `«qz${kept.push(x) - 1}qz»`));
   return out.replace(/qz(\d+)qz/g, (_, i) => kept[Number(i)] ?? '');
 };
@@ -26,11 +23,6 @@ const ONLINE_MS = 180_000;
 const isOnline = (u) => Boolean(u && !u.hide_online && u.last_seen_at && Date.now() - u.last_seen_at < ONLINE_MS);
 const WRITABLE = new Set(['friends', 'open']);
 
-/**
- * Мессенджер: /messenger — список чатов и переписка на весь экран.
- * Личные диалоги — /messenger/@логин (данные в direct_messages), беседы — /messenger/g/:id (chat_messages).
- * API бесед — /me/chats/:id/* в том же формате, что и /me/messages/:логин/*.
- */
 export function messengerRoutes({ users, friends, chats, limits }) {
   const r = Router();
   const auth = [requireUser];
@@ -46,10 +38,8 @@ export function messengerRoutes({ users, friends, chats, limits }) {
     return id;
   };
 
-  /** Непрочитанные для значка в шапке: личные + беседы + приглашения. */
   const unreadAll = (uid) => friends.unreadMessages(uid) + chats.unreadTotal(uid) + friends.incomingInviteCount(uid) + chats.invitationCount(uid);
 
-  /** Список чатов слева: личные и беседы вперемешку по времени, закреплённые сверху. */
   function sidebar(me) {
     const dms = friends.conversations(me.id).map((c) => ({
       key: `u:${c.username.toLowerCase()}`, kind: 'dm', href: `/messenger/@${c.username}`, title: c.display_name || c.username, sub: `@${c.username}`,
@@ -72,7 +62,6 @@ export function messengerRoutes({ users, friends, chats, limits }) {
     };
   }
 
-  /** Получатели для «Переслать» и «Новая беседа»: друзья, собеседники с открытым диалогом и мои беседы. */
   function targets(me) {
     const seen = new Set();
     const people = [];
@@ -92,10 +81,8 @@ export function messengerRoutes({ users, friends, chats, limits }) {
     });
   }
 
-  // ---------- Старые адреса ----------
   r.get('/me/messages', ...auth, (req, res) => res.redirect(301, '/messenger'));
 
-  // ---------- Страницы ----------
   r.get('/messenger', ...auth, (req, res) => page(req, res, { view: 'empty' }));
 
   r.get('/messenger/@:username', ...auth, (req, res) => {
@@ -148,11 +135,10 @@ export function messengerRoutes({ users, friends, chats, limits }) {
     });
   });
 
-  /** Ссылка-приглашение в беседу: предпросмотр и кнопка «Вступить». */
   r.get('/messenger/join/:token', ...auth, (req, res) => {
     const chat = chats.byToken(req.params.token);
     if (!chat) throw notFound('Ссылка-приглашение недействительна или отключена');
-    try { chats.access(req.user, chat.id); return res.redirect(`/messenger/g/${chat.id}`); } catch { /* ещё не участник */ }
+    try { chats.access(req.user, chat.id); return res.redirect(`/messenger/g/${chat.id}`); } catch { }
     page(req, res, { title: chat.title, view: 'join', joinChat: { ...chat, count: chats.memberCount(chat.id) }, token: req.params.token });
   });
   r.post('/messenger/join/:token', ...auth, limits.write, (req, res) => {
@@ -161,7 +147,6 @@ export function messengerRoutes({ users, friends, chats, limits }) {
     res.redirect(`/messenger/g/${chat.id}`);
   });
 
-  // ---------- Живое обновление списка ----------
   r.get('/messenger/list', ...auth, (req, res, next) => {
     const me = req.user;
     res.render('partials/messenger-list', { ...res.locals, side: sidebar(me), activeKey: String(req.query.active ?? '') }, (err, html) => {
@@ -170,7 +155,6 @@ export function messengerRoutes({ users, friends, chats, limits }) {
     });
   });
 
-  /** Поиск участников по логину (для «Новый чат» и «Добавить в беседу»). */
   r.get('/messenger/users', ...auth, (req, res) => {
     const q = String(req.query.q ?? '').trim().replace(/^@/, '').slice(0, 40);
     if (q.length < 2) return res.json({ users: [] });
@@ -184,7 +168,6 @@ export function messengerRoutes({ users, friends, chats, limits }) {
     });
   });
 
-  // ---------- Приглашение к личному диалогу ----------
   r.post('/messenger/dm-invite/:username', ...auth, limits.write, (req, res) => {
     const o = userByName(req.params.username);
     const status = friends.invite(req.user, o, req.body.note);
@@ -202,7 +185,6 @@ export function messengerRoutes({ users, friends, chats, limits }) {
     res.redirect(`/messenger/@${o.username}`);
   });
 
-  // ---------- Беседы: создание и управление ----------
   const usersFrom = (list) => (Array.isArray(list) ? list : String(list ?? '').split(/[\s,]+/)).map((x) => String(x).trim().replace(/^@/, '')).filter(Boolean).slice(0, 50)
     .map((name) => users.byName(name)).filter(Boolean);
 
@@ -245,7 +227,6 @@ export function messengerRoutes({ users, friends, chats, limits }) {
     res.redirect('/messenger');
   });
 
-  // ---------- Беседы: сообщения (тот же формат, что у личных) ----------
   r.get('/me/chats/:id/poll', ...auth, (req, res) => {
     const me = req.user;
     const id = chatId(req);
@@ -298,8 +279,6 @@ export function messengerRoutes({ users, friends, chats, limits }) {
   }));
   r.post('/me/chats/:id', ...auth, limits.write, json((req) => ({ message: msgJson(chats.send(req.user, chatId(req), req.body.body, { replyTo: intParam(req.body.reply_to) || null }), req.user.id) })));
 
-  // ---------- Пересылка между любыми чатами ----------
-  /** from / to: 'u:логин' — личный диалог, 'g:id' — беседа. */
   r.post('/me/forward', ...auth, limits.write, (req, res) => {
     const me = req.user;
     const ids = [...new Set((Array.isArray(req.body.ids) ? req.body.ids : []).map((x) => Number.parseInt(x, 10)).filter((x) => x > 0))].slice(0, 20);
@@ -321,7 +300,6 @@ export function messengerRoutes({ users, friends, chats, limits }) {
     res.json({ ok: true, key, label, to: label });
   });
 
-  /** Счётчики для шапки. */
   r.get('/me/social/counters', ...auth, (req, res) => {
     res.json({ messages: unreadAll(req.user.id), requests: friends.incomingCount(req.user.id) });
   });

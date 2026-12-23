@@ -3,12 +3,6 @@ import path from 'node:path';
 import nodemailer from 'nodemailer';
 import { isEn, translate } from './i18n.js';
 
-/**
- * Почта (DEV-24). Если в .env заданы SMTP_HOST и SMTP_USER/SMTP_PASS, письма уходят по-настоящему через SMTP
- * (TLS обязателен). Копия каждого письма всё равно кладётся в data/outbox/*.eml со статусом отправки —
- * админ видит её в панели «Исходящая почта». Без SMTP работает как раньше: только outbox.
- * send() не ждёт сервер: ошибка SMTP не ломает регистрацию или ответ поддержки, а пишется в лог и в .eml.
- */
 export function createMailer({ outboxDir, from, smtp = null }, logger = console) {
   fs.mkdirSync(outboxDir, { recursive: true, mode: 0o700 });
   const transport = smtp?.host ? nodemailer.createTransport({
@@ -25,9 +19,7 @@ export function createMailer({ outboxDir, from, smtp = null }, logger = console)
   return {
     outboxDir,
     enabled: Boolean(transport),
-    /** Отправка; возвращает промис (его можно не ждать). */
     send({ to, subject, text }) {
-      // письмо с английской версии сайта уходит на английском (построчно по словарю)
       if (isEn()) { subject = translate(subject); text = String(text).split('\n').map((l) => translate(l)).join('\n'); }
       const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.eml`;
       const file = path.join(outboxDir, name);
@@ -49,7 +41,6 @@ export function createMailer({ outboxDir, from, smtp = null }, logger = console)
           return { sent: false, error: err.message };
         });
     },
-    /** Проверка соединения и входа на SMTP (для панели и команды на сервере). */
     async verify() {
       if (!transport) return { ok: false, error: 'SMTP не настроен (SMTP_HOST в .env)' };
       try { await transport.verify(); return { ok: true }; } catch (err) { return { ok: false, error: `${err.code ?? ''} ${err.message}`.trim() }; }
